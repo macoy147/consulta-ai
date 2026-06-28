@@ -1,0 +1,237 @@
+:root {
+    --primary: #0f3b64;
+    --primary-dark: #092b4a;
+    --muted: #667085;
+    --border: #e5e7eb;
+    --bg: #f5f7fb;
+    --card: #ffffff;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    background: var(--bg);
+    color: #1f2937;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+a {
+    text-decoration: none;
+}
+
+.navbar-brand {
+    font-weight: 700;
+    letter-spacing: .2px;
+}
+
+.logo-mark {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: var(--primary);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    font-weight: 800;
+}
+
+.hero {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 48px;
+    box-shadow: 0 10px 30px rgba(15, 59, 100, .06);
+}
+
+.prototype-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(15, 59, 100, .04);
+}
+
+.auth-card {
+    max-width: 460px;
+    margin: 40px auto;
+}
+
+.dashboard-shell {
+    display: flex;
+    min-height: 100vh;
+}
+
+.sidebar {
+    width: 260px;
+    background: var(--primary-dark);
+    color: #fff;
+    padding: 22px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+}
+
+.sidebar .brand {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 26px;
+    font-weight: 700;
+}
+
+.sidebar a {
+    display: block;
+    color: #dbeafe;
+    padding: 11px 12px;
+    border-radius: 10px;
+    margin-bottom: 6px;
+}
+
+.sidebar a:hover,
+.sidebar a.active {
+    background: rgba(255,255,255,.12);
+    color: #fff;
+}
+
+.main-content {
+    flex: 1;
+    padding: 26px;
+}
+
+.topbar {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 18px;
+    margin-bottom: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.page-heading h1 {
+    margin-bottom: 4px;
+    font-size: 28px;
+    font-weight: 700;
+}
+
+.page-heading p {
+    color: var(--muted);
+    margin-bottom: 22px;
+}
+
+.metric-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+}
+
+.metric-number {
+    font-size: 30px;
+    font-weight: 700;
+}
+
+.text-muted {
+    color: var(--muted) !important;
+}
+
+.status-badge,
+.priority-badge {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.priority-high {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.priority-moderate {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.priority-low {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.status-pending {
+    background: #f3f4f6;
+    color: #374151;
+}
+
+.status-scheduled,
+.status-approved,
+.status-available {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.status-rescheduled {
+    background: #ffedd5;
+    color: #9a3412;
+}
+
+.status-booked {
+    background: #ede9fe;
+    color: #5b21b6;
+}
+
+.status-completed {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.status-cancelled,
+.status-missed,
+.status-expired {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.table-scroll {
+    max-height: 360px;
+    overflow: auto;
+    border-top: 1px solid var(--border);
+}
+
+.table th {
+    font-size: 13px;
+    color: #475467;
+    background: #f9fafb;
+}
+
+.action-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 900px) {
+    .dashboard-shell {
+        display: block;
+    }
+
+    .sidebar {
+        width: 100%;
+        height: auto;
+        position: relative;
+    }
+
+    .main-content {
+        padding: 16px;
+    }
+
+    .hero {
+        padding: 28px;
+    }
+}
