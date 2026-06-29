@@ -9,6 +9,7 @@ use App\Models\SystemNotification;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class StudentController extends Controller
 {
@@ -26,7 +27,7 @@ class StudentController extends Controller
         return view('student.dashboard', [
             'totalRequests' => (clone $requests)->count(),
             'pendingRequests' => (clone $requests)->where('request_status', 'pending')->count(),
-            'scheduledRequests' => (clone $requests)->where('request_status', 'scheduled')->count(),
+            'scheduledRequests' => (clone $requests)->whereIn('request_status', ['scheduled', 'rescheduled'])->count(),
             'recentRequests' => ConsultationRequest::where('student_id', Auth::id())
                 ->with('faculty')
                 ->latest()
@@ -58,9 +59,14 @@ class StudentController extends Controller
         $validated = $request->validate([
             'concern_title' => ['required', 'string', 'max:255'],
             'concern_description' => ['required', 'string', 'min:10'],
-            'assigned_faculty_id' => ['nullable', 'exists:users,id'],
-            'preferred_date' => ['nullable', 'date'],
-            'preferred_time' => ['nullable'],
+            'assigned_faculty_id' => [
+                'nullable',
+                Rule::exists('users', 'id')->where(fn ($query) => $query
+                    ->where('role', 'faculty')
+                    ->where('account_status', 'active')),
+            ],
+            'preferred_date' => ['nullable', 'date', 'after_or_equal:today'],
+            'preferred_time' => ['nullable', 'date_format:H:i'],
             'preferred_mode' => ['required', 'in:Face-to-face,Online'],
         ]);
 

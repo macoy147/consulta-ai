@@ -106,7 +106,7 @@ return new class extends Migration
 
         Schema::create('appointment_schedules', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('consultation_request_id')->constrained('consultation_requests')->cascadeOnDelete();
+            $table->foreignId('consultation_request_id')->unique()->constrained('consultation_requests')->cascadeOnDelete();
             $table->foreignId('appointment_slot_id')->nullable()->constrained('appointment_slots')->nullOnDelete();
             $table->foreignId('student_id')->constrained('users')->cascadeOnDelete();
             $table->foreignId('faculty_id')->constrained('users')->cascadeOnDelete();

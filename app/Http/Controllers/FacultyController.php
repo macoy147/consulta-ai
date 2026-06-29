@@ -210,11 +210,7 @@ class FacultyController extends Controller
     public function showRequest(ConsultationRequest $consultationRequest)
     {
         $this->ensureFaculty();
-
-        abort_unless(
-            $consultationRequest->assigned_faculty_id === Auth::id() || is_null($consultationRequest->assigned_faculty_id),
-            403
-        );
+        $this->authorizeFacultyRequest($consultationRequest);
 
         $this->expirePastSlots();
 
@@ -232,60 +228,89 @@ class FacultyController extends Controller
     public function approveRequest(Request $request, ConsultationRequest $consultationRequest)
     {
         $this->ensureFaculty();
+        $this->authorizeFacultyRequest($consultationRequest);
+        $this->expirePastSlots();
 
         $validated = $request->validate([
             'appointment_slot_id' => ['required', 'exists:appointment_slots,id'],
             'faculty_note' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        DB::transaction(function () use ($validated, $consultationRequest) {
-            $slot = AppointmentSlot::where('id', $validated['appointment_slot_id'])
-                ->where('faculty_id', Auth::id())
-                ->where('slot_status', 'available')
-                ->whereDate('slot_date', '>=', Carbon::today())
-                ->lockForUpdate()
-                ->firstOrFail();
+        try {
+            DB::transaction(function () use ($validated, $consultationRequest) {
+                $lockedRequest = ConsultationRequest::whereKey($consultationRequest->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
-            $schedule = AppointmentSchedule::create([
-                'consultation_request_id' => $consultationRequest->id,
-                'appointment_slot_id' => $slot->id,
-                'student_id' => $consultationRequest->student_id,
-                'faculty_id' => Auth::id(),
-                'scheduled_date' => $slot->slot_date,
-                'start_time' => $slot->start_time,
-                'end_time' => $slot->end_time,
-                'meeting_mode' => $slot->consultation_mode,
-                'location_or_link' => $slot->location_or_link,
-                'appointment_status' => 'scheduled',
-                'faculty_note' => $validated['faculty_note'] ?? null,
-                'approved_by' => Auth::id(),
-                'approved_at' => now(),
-            ]);
+                $this->authorizeFacultyRequest($lockedRequest);
 
-            $slot->update(['slot_status' => 'booked']);
+                if (! in_array($lockedRequest->request_status, ['pending'], true)) {
+                    abort(422, 'This request can no longer be approved.');
+                }
 
-            $consultationRequest->update([
-                'assigned_faculty_id' => Auth::id(),
-                'request_status' => 'scheduled',
-                'faculty_note' => $validated['faculty_note'] ?? null,
-                'reviewed_at' => now(),
-            ]);
+                if ($lockedRequest->appointmentSchedule()->exists()) {
+                    abort(422, 'This request already has an appointment schedule.');
+                }
 
-            AppointmentStatusLog::create([
-                'consultation_request_id' => $consultationRequest->id,
-                'appointment_schedule_id' => $schedule->id,
-                'user_id' => Auth::id(),
-                'status' => 'scheduled',
-                'message' => 'Faculty approved the request and selected an appointment slot.',
-            ]);
+                $slot = AppointmentSlot::where('id', $validated['appointment_slot_id'])
+                    ->where('faculty_id', Auth::id())
+                    ->where('slot_status', 'available')
+                    ->whereDate('slot_date', '>=', Carbon::today())
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
-            SystemNotification::create([
-                'user_id' => $consultationRequest->student_id,
-                'title' => 'Appointment scheduled',
-                'message' => 'Your consultation request has been scheduled.',
-                'notification_type' => 'appointment',
-            ]);
-        });
+                if ($this->slotIsPast($slot)) {
+                    $slot->update([
+                        'slot_status' => 'expired',
+                        'expired_at' => now(),
+                    ]);
+
+                    abort(422, 'This slot is already past. Please select another slot.');
+                }
+
+                $schedule = AppointmentSchedule::create([
+                    'consultation_request_id' => $lockedRequest->id,
+                    'appointment_slot_id' => $slot->id,
+                    'student_id' => $lockedRequest->student_id,
+                    'faculty_id' => Auth::id(),
+                    'scheduled_date' => $slot->slot_date,
+                    'start_time' => $slot->start_time,
+                    'end_time' => $slot->end_time,
+                    'meeting_mode' => $slot->consultation_mode,
+                    'location_or_link' => $slot->location_or_link,
+                    'appointment_status' => 'scheduled',
+                    'faculty_note' => $validated['faculty_note'] ?? null,
+                    'approved_by' => Auth::id(),
+                    'approved_at' => now(),
+                ]);
+
+                $slot->update(['slot_status' => 'booked']);
+
+                $lockedRequest->update([
+                    'assigned_faculty_id' => Auth::id(),
+                    'request_status' => 'scheduled',
+                    'faculty_note' => $validated['faculty_note'] ?? null,
+                    'reviewed_at' => now(),
+                ]);
+
+                AppointmentStatusLog::create([
+                    'consultation_request_id' => $lockedRequest->id,
+                    'appointment_schedule_id' => $schedule->id,
+                    'user_id' => Auth::id(),
+                    'status' => 'scheduled',
+                    'message' => 'Faculty approved the request and selected an appointment slot.',
+                ]);
+
+                SystemNotification::create([
+                    'user_id' => $lockedRequest->student_id,
+                    'title' => 'Appointment scheduled',
+                    'message' => 'Your consultation request has been scheduled.',
+                    'notification_type' => 'appointment',
+                ]);
+            });
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
+            return back()->withErrors(['request' => $exception->getMessage()]);
+        }
 
         return redirect()
             ->route('faculty.queue.index')
@@ -295,51 +320,110 @@ class FacultyController extends Controller
     public function rescheduleRequest(Request $request, ConsultationRequest $consultationRequest)
     {
         $this->ensureFaculty();
+        $this->authorizeFacultyRequest($consultationRequest);
 
         $validated = $request->validate([
-            'requested_date' => ['required', 'date'],
-            'requested_time' => ['required'],
+            'requested_date' => ['required', 'date', 'after_or_equal:today'],
+            'requested_time' => ['required', 'date_format:H:i'],
             'reason' => ['required', 'string', 'max:500'],
         ]);
 
-        DB::transaction(function () use ($validated, $consultationRequest) {
-            RescheduleRequest::create([
-                'consultation_request_id' => $consultationRequest->id,
-                'appointment_schedule_id' => optional($consultationRequest->appointmentSchedule)->id,
-                'requested_by' => Auth::id(),
-                'faculty_id' => Auth::id(),
-                'old_date' => $consultationRequest->preferred_date,
-                'old_start_time' => $consultationRequest->preferred_time,
-                'requested_date' => $validated['requested_date'],
-                'requested_time' => $validated['requested_time'],
-                'reason' => $validated['reason'],
-                'reschedule_status' => 'proposed',
-            ]);
+        try {
+            DB::transaction(function () use ($validated, $consultationRequest) {
+                $lockedRequest = ConsultationRequest::whereKey($consultationRequest->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
-            $consultationRequest->update([
-                'assigned_faculty_id' => Auth::id(),
-                'request_status' => 'rescheduled',
-                'reviewed_at' => now(),
-            ]);
+                $this->authorizeFacultyRequest($lockedRequest);
 
-            AppointmentStatusLog::create([
-                'consultation_request_id' => $consultationRequest->id,
-                'user_id' => Auth::id(),
-                'status' => 'rescheduled',
-                'message' => 'Faculty proposed a different schedule.',
-            ]);
+                if (! in_array($lockedRequest->request_status, ['pending', 'scheduled', 'rescheduled'], true)) {
+                    abort(422, 'This request can no longer be rescheduled.');
+                }
 
-            SystemNotification::create([
-                'user_id' => $consultationRequest->student_id,
-                'title' => 'Schedule update',
-                'message' => 'Your consultation request has a proposed new schedule.',
-                'notification_type' => 'appointment',
-            ]);
-        });
+                $requestedStart = Carbon::parse($validated['requested_date'] . ' ' . $validated['requested_time']);
+                if ($requestedStart->lessThanOrEqualTo(now())) {
+                    abort(422, 'The new schedule must be in the future.');
+                }
+
+                $existingSchedule = $lockedRequest->appointmentSchedule()->lockForUpdate()->first();
+                $requestedEnd = $this->calculateRescheduleEndTime($requestedStart, $existingSchedule);
+
+                $hasConflict = AppointmentSchedule::where('faculty_id', Auth::id())
+                    ->whereDate('scheduled_date', $requestedStart->toDateString())
+                    ->whereTime('start_time', $requestedStart->format('H:i:s'))
+                    ->whereIn('appointment_status', ['scheduled', 'rescheduled'])
+                    ->when($existingSchedule, fn ($query) => $query->where('id', '!=', $existingSchedule->id))
+                    ->lockForUpdate()
+                    ->exists();
+
+                if ($hasConflict) {
+                    abort(422, 'You already have an appointment at that date and time.');
+                }
+
+                if ($existingSchedule?->slot) {
+                    $existingSchedule->slot->update(['slot_status' => 'available']);
+                }
+
+                $schedule = AppointmentSchedule::updateOrCreate(
+                    ['consultation_request_id' => $lockedRequest->id],
+                    [
+                        'appointment_slot_id' => null,
+                        'student_id' => $lockedRequest->student_id,
+                        'faculty_id' => Auth::id(),
+                        'scheduled_date' => $requestedStart->toDateString(),
+                        'start_time' => $requestedStart->format('H:i:s'),
+                        'end_time' => $requestedEnd->format('H:i:s'),
+                        'meeting_mode' => $lockedRequest->preferred_mode ?? 'Face-to-face',
+                        'location_or_link' => $existingSchedule?->location_or_link ?? 'To be confirmed by faculty',
+                        'appointment_status' => 'rescheduled',
+                        'faculty_note' => $validated['reason'],
+                        'approved_by' => Auth::id(),
+                        'approved_at' => now(),
+                    ]
+                );
+
+                RescheduleRequest::create([
+                    'consultation_request_id' => $lockedRequest->id,
+                    'appointment_schedule_id' => $schedule->id,
+                    'requested_by' => Auth::id(),
+                    'faculty_id' => Auth::id(),
+                    'old_date' => $existingSchedule?->scheduled_date ?? $lockedRequest->preferred_date,
+                    'old_start_time' => $existingSchedule?->start_time ?? $lockedRequest->preferred_time,
+                    'requested_date' => $requestedStart->toDateString(),
+                    'requested_time' => $requestedStart->format('H:i:s'),
+                    'reason' => $validated['reason'],
+                    'reschedule_status' => 'approved',
+                ]);
+
+                $lockedRequest->update([
+                    'assigned_faculty_id' => Auth::id(),
+                    'request_status' => 'rescheduled',
+                    'faculty_note' => $validated['reason'],
+                    'reviewed_at' => now(),
+                ]);
+
+                AppointmentStatusLog::create([
+                    'consultation_request_id' => $lockedRequest->id,
+                    'appointment_schedule_id' => $schedule->id,
+                    'user_id' => Auth::id(),
+                    'status' => 'rescheduled',
+                    'message' => 'Faculty rescheduled the appointment.',
+                ]);
+
+                SystemNotification::create([
+                    'user_id' => $lockedRequest->student_id,
+                    'title' => 'Appointment rescheduled',
+                    'message' => 'Your consultation appointment has been rescheduled.',
+                    'notification_type' => 'appointment',
+                ]);
+            });
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
+            return back()->withErrors(['request' => $exception->getMessage()]);
+        }
 
         return redirect()
             ->route('faculty.queue.index')
-            ->with('success', 'Reschedule update sent.');
+            ->with('success', 'Appointment rescheduled.');
     }
 
     public function appointments()
@@ -361,6 +445,12 @@ class FacultyController extends Controller
         $this->ensureFaculty();
 
         abort_unless($appointmentSchedule->faculty_id === Auth::id(), 403);
+
+        if (! in_array($appointmentSchedule->appointment_status, ['scheduled', 'rescheduled'], true)) {
+            return back()->withErrors([
+                'appointment' => 'This appointment cannot be completed again.',
+            ]);
+        }
 
         $appointmentSchedule->update([
             'appointment_status' => 'completed',
@@ -409,6 +499,14 @@ class FacultyController extends Controller
         abort_unless($facultyAvailability->faculty_id === Auth::id(), 403);
     }
 
+    private function authorizeFacultyRequest(ConsultationRequest $consultationRequest): void
+    {
+        abort_unless(
+            $consultationRequest->assigned_faculty_id === Auth::id() || is_null($consultationRequest->assigned_faculty_id),
+            403
+        );
+    }
+
     private function availabilityHasBookedSlot(FacultyAvailability $availability): bool
     {
         return $availability->slots()
@@ -424,7 +522,13 @@ class FacultyController extends Controller
 
         AppointmentSlot::where('faculty_id', Auth::id())
             ->where('slot_status', 'available')
-            ->whereDate('slot_date', '<', Carbon::today())
+            ->where(function ($query) {
+                $query->whereDate('slot_date', '<', Carbon::today())
+                    ->orWhere(function ($todayQuery) {
+                        $todayQuery->whereDate('slot_date', Carbon::today())
+                            ->whereTime('end_time', '<=', now()->format('H:i:s'));
+                    });
+            })
             ->update([
                 'slot_status' => 'expired',
                 'expired_at' => now(),
@@ -459,6 +563,11 @@ class FacultyController extends Controller
             while ($start->copy()->addMinutes($duration)->lessThanOrEqualTo($end)) {
                 $slotEnd = $start->copy()->addMinutes($duration);
 
+                if ($slotEnd->lessThanOrEqualTo(now())) {
+                    $start = $slotEnd;
+                    continue;
+                }
+
                 AppointmentSlot::firstOrCreate([
                     'faculty_id' => $availability->faculty_id,
                     'slot_date' => $date->toDateString(),
@@ -474,5 +583,24 @@ class FacultyController extends Controller
                 $start = $slotEnd;
             }
         }
+    }
+
+    private function slotIsPast(AppointmentSlot $slot): bool
+    {
+        return Carbon::parse($slot->slot_date->toDateString() . ' ' . $slot->end_time)
+            ->lessThanOrEqualTo(now());
+    }
+
+    private function calculateRescheduleEndTime(Carbon $requestedStart, ?AppointmentSchedule $existingSchedule): Carbon
+    {
+        if ($existingSchedule) {
+            $oldStart = Carbon::parse($existingSchedule->start_time);
+            $oldEnd = Carbon::parse($existingSchedule->end_time);
+            $minutes = max($oldStart->diffInMinutes($oldEnd), 15);
+
+            return $requestedStart->copy()->addMinutes($minutes);
+        }
+
+        return $requestedStart->copy()->addMinutes(60);
     }
 }
