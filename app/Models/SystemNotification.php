@@ -11,6 +11,8 @@ class SystemNotification extends Model
         'title',
         'message',
         'notification_type',
+        'action_url',
+        'priority',
         'is_read',
         'read_at',
     ];
@@ -21,5 +23,10 @@ class SystemNotification extends Model
             'is_read' => 'boolean',
             'read_at' => 'datetime',
         ];
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
     }
 }

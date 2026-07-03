@@ -1,54 +1,24 @@
 @extends('layouts.public')
-@section('title', 'CONSULTA.AI')
+@section('title', 'CONSULTA.AI - 10% Functional Prototype')
 
 @section('content')
-<section class="hero mt-3">
-    <div class="row align-items-center g-4">
-        <div class="col-lg-7">
-            <h1 class="display-5 fw-bold">Student-Faculty Consultation Scheduling</h1>
-            <p class="lead text-muted">
-                A web-based system for consultation requests, faculty availability, appointment scheduling, and status tracking.
-            </p>
-
-            <div class="d-flex gap-2 mt-4">
-                <a href="{{ route('register') }}" class="btn btn-primary btn-lg">Register as Student</a>
-                <a href="{{ route('login') }}" class="btn btn-outline-primary btn-lg">Login</a>
+<div class="hero-wrap">
+    <section class="hero">
+        <div>
+            <span class="type-badge mb-3">Five-role 10% functional prototype</span>
+            <h1>From student concern to a confirmed smart schedule.</h1>
+            <p>The working demonstration covers verified consultation routing, human review, conflict-aware smart scheduling, and student confirmation. Full-system features remain visible and are clearly marked as work in progress.</p>
+            <div class="action-row">
+                <a class="btn btn-charcoal btn-lg" href="{{ route('login') }}">Sign in to your workspace</a>
+                <a class="btn btn-outline-charcoal btn-lg" href="{{ route('register') }}">Register as a student</a>
+            </div>
+            <div class="feature-strip">
+                <div><strong>Smart scheduling · Core</strong><span>Availability, verified class conflicts, appointment conflicts, ranking, and confirmation.</span></div>
+                <div><strong>Five protected roles</strong><span>Student, Faculty, Dean, Guidance/SAO, and Administrator.</span></div>
+                <div><strong>Full-system preview · WIP</strong><span>Cases, referrals, outcomes, action plans, follow-ups, and reports remain visible for storyboarding.</span></div>
             </div>
         </div>
-
-        <div class="col-lg-5">
-            <div class="prototype-card p-4">
-                <h5>Prototype Flow</h5>
-                <ol class="mb-0 text-muted">
-                    <li>Student submits a consultation request.</li>
-                    <li>The system assigns category and priority.</li>
-                    <li>Faculty reviews the request queue.</li>
-                    <li>Faculty approves or reschedules.</li>
-                    <li>Student checks the appointment update.</li>
-                </ol>
-            </div>
-        </div>
-    </div>
-</section>
-
-<div class="row g-3 mt-3">
-    <div class="col-md-4">
-        <div class="prototype-card p-4 h-100">
-            <h5>Student Requests</h5>
-            <p class="text-muted mb-0">Students submit concerns and track their request status.</p>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="prototype-card p-4 h-100">
-            <h5>Faculty Scheduling</h5>
-            <p class="text-muted mb-0">Faculty sets availability and uses generated slots for appointments.</p>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="prototype-card p-4 h-100">
-            <h5>Admin Accounts</h5>
-            <p class="text-muted mb-0">Faculty accounts are created by an admin, not through public registration.</p>
-        </div>
-    </div>
+        <img src="{{ asset('images/consulta-logo.jpg') }}" alt="CONSULTA handshake mark" class="hero-logo">
+    </section>
 </div>
 @endsection

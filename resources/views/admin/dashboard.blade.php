@@ -1,38 +1,8 @@
 @extends('layouts.dashboard')
-@section('title', 'Admin Dashboard - CONSULTA.AI')
-
+@section('title','System administration - CONSULTA.AI')
 @section('content')
-<div class="page-heading">
-    <h1>Admin Dashboard</h1>
-    <p>Manage faculty accounts for the prototype.</p>
-</div>
-
-<div class="row g-3 mb-4">
-    <div class="col-md-4"><div class="metric-card"><div class="text-muted">Students</div><div class="metric-number">{{ $students }}</div></div></div>
-    <div class="col-md-4"><div class="metric-card"><div class="text-muted">Faculty</div><div class="metric-number">{{ $faculty }}</div></div></div>
-    <div class="col-md-4"><div class="metric-card"><div class="text-muted">Active Faculty</div><div class="metric-number">{{ $activeFaculty }}</div></div></div>
-</div>
-
-<div class="prototype-card p-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h4 class="mb-0">Faculty Accounts</h4>
-        <a href="{{ route('admin.faculty.create') }}" class="btn btn-primary btn-sm">Create Faculty</a>
-    </div>
-
-    <div class="table-responsive">
-        <table class="table align-middle">
-            <thead><tr><th>Name</th><th>Email</th><th>Position</th><th>Status</th></tr></thead>
-            <tbody>
-            @foreach($facultyAccounts as $faculty)
-                <tr>
-                    <td>{{ $faculty->name }}</td>
-                    <td>{{ $faculty->email }}</td>
-                    <td>{{ $faculty->position_title }}</td>
-                    <td><span class="status-badge status-approved">{{ $faculty->account_status }}</span></td>
-                </tr>
-            @endforeach
-            </tbody>
-        </table>
-    </div>
-</div>
+<div class="page-heading"><div><h1>System administration</h1><p>Manage access, academic routing data, operational settings, audit records, and safe aggregate reporting.</p></div><div class="page-actions"><a href="{{ route('admin.users.create') }}" class="btn btn-charcoal">Create user account</a></div></div>
+<div class="row g-3 mb-4"><div class="col-6 col-xl"><div class="metric-card"><div class="metric-label">Active users</div><div class="metric-number">{{ $activeUsers }}</div></div></div><div class="col-6 col-xl"><div class="metric-card"><div class="metric-label">Open cases</div><div class="metric-number">{{ $activeCases }}</div></div></div><div class="col-6 col-xl"><div class="metric-card"><div class="metric-label">Pending requests</div><div class="metric-number">{{ $pendingRequests }}</div></div></div><div class="col-6 col-xl"><div class="metric-card"><div class="metric-label">Pending referrals</div><div class="metric-number">{{ $pendingReferrals }}</div></div></div></div>
+<div class="row g-4 mb-4"><div class="col-xl-7"><section class="app-card"><div class="section-title"><div><h2>Role distribution</h2><p>Five-role access foundation.</p></div><a href="{{ route('admin.users.index') }}" class="btn btn-sm btn-outline-charcoal">Manage users</a></div><div class="row g-2">@foreach(\App\Models\User::ROLES as $role)<div class="col-6 col-md"><div class="form-section text-center"><strong class="d-block fs-4">{{ $roleCounts[$role] ?? 0 }}</strong><span class="small text-muted">{{ \App\Models\User::roleDisplayName($role) }}</span></div></div>@endforeach</div></section></div><div class="col-xl-5"><section class="app-card"><div class="section-title"><div><h2>Administration boundaries</h2><p>Privacy-by-design controls.</p></div></div><div class="privacy-note">Administrators can manage accounts and view operational metadata, but restricted Guidance/Student Affairs note content is not included in administrative reports.</div><div class="action-row mt-3"><a class="btn btn-sm btn-outline-charcoal" href="{{ route('admin.academic.index') }}">Academic routing data</a><a class="btn btn-sm btn-outline-charcoal" href="{{ route('admin.settings') }}">Scheduling settings</a></div></section></div></div>
+<div class="row g-4"><div class="col-xl-6"><section class="app-card"><div class="section-title"><div><h2>Recently added users</h2><p>Newest system accounts.</p></div></div><div class="table-responsive"><table class="table"><thead><tr><th>User</th><th>Role</th><th>Status</th></tr></thead><tbody>@forelse($recentUsers as $user)<tr><td><strong>{{ $user->name }}</strong><br><small class="text-muted">{{ $user->email }}</small></td><td>{{ $user->roleLabel() }}</td><td><span class="status-badge status-{{ $user->account_status }}">{{ ucfirst($user->account_status) }}</span></td></tr>@empty<tr><td colspan="3"><div class="empty-state">No users yet.</div></td></tr>@endforelse</tbody></table></div></section></div><div class="col-xl-6"><section class="app-card"><div class="section-title"><div><h2>Recent audit activity</h2><p>Security and workflow events.</p></div><a href="{{ route('admin.audit.index') }}" class="btn btn-sm btn-outline-charcoal">Full log</a></div><div class="timeline">@forelse($recentAuditLogs as $log)<div class="timeline-item"><strong>{{ str($log->action)->replace('_',' ')->title() }}</strong><p>{{ $log->actor?->name ?? 'System' }} · {{ $log->occurred_at?->format('M d, g:i A') }}</p></div>@empty<div class="empty-state">No audit activity yet.</div>@endforelse</div></section></div></div>
 @endsection

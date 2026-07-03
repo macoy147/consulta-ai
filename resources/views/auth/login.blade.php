@@ -1,37 +1,37 @@
 @extends('layouts.public')
-@section('title', 'Login - CONSULTA.AI')
+@section('title', 'Sign in - CONSULTA.AI')
 
 @section('content')
-<div class="auth-card prototype-card p-4">
-    <h3 class="mb-1">Login</h3>
-    <p class="text-muted">Use your CONSULTA.AI account.</p>
+<section class="auth-card app-card">
+    <span class="type-badge mb-3">Secure role-based access</span>
+    <h1>Welcome back</h1>
+    <p>Sign in with your CONSULTA.AI account to open the correct role workspace.</p>
 
-    @if($errors->any())
-        <div class="alert alert-danger">{{ $errors->first() }}</div>
-    @endif
-
-    <form method="POST" action="{{ route('login.submit') }}">
+    <form method="POST" action="{{ route('login.submit') }}" class="mt-4">
         @csrf
         <div class="mb-3">
-            <label class="form-label">Email</label>
-            <input type="email" name="email" value="{{ old('email') }}" class="form-control" required autofocus>
+            <label class="form-label" for="email">Email address</label>
+            <input id="email" type="email" name="email" value="{{ old('email') }}" class="form-control" autocomplete="email" required autofocus>
         </div>
-
-        <div class="mb-3">
-            <label class="form-label">Password</label>
-            <input type="password" name="password" class="form-control" required>
+        <div class="mb-4">
+            <label class="form-label" for="password">Password</label>
+            <input id="password" type="password" name="password" class="form-control" autocomplete="current-password" required>
         </div>
-
-        <button class="btn btn-primary w-100" type="submit">Login</button>
+        <button class="btn btn-charcoal w-100 py-2" type="submit">Sign in</button>
     </form>
 
-    <hr>
+    <div class="text-center mt-3 small text-muted">Student without an account? <a href="{{ route('register') }}"><strong>Register here</strong></a></div>
 
-    <div class="small text-muted">
-        Demo accounts:<br>
-        Admin: admin@consulta.ai / password123<br>
-        Faculty: faculty@consulta.ai / password123<br>
-        Student: student@consulta.ai / password123
-    </div>
-</div>
+    <details class="mt-4 privacy-note">
+        <summary><strong>Local demonstration accounts</strong></summary>
+        <div class="mt-2">
+            Admin: admin@consulta.ai<br>
+            Faculty: faculty@consulta.ai<br>
+            Dean: dean@consulta.ai<br>
+            Guidance: guidance@consulta.ai<br>
+            Student: student@consulta.ai<br>
+            Password for local demo accounts: <strong>password123</strong>
+        </div>
+    </details>
+</section>
 @endsection

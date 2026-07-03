@@ -1,0 +1,105 @@
+CONSULTA.AI PROPOSED PRESENTATION DATABASE
+OPTIMIZED 18-CORE-TABLE DESIGN
+============================================================
+
+PURPOSE
+This schema follows the 18 tables listed in the submitted manuscript's
+Data Dictionary while supporting the complete proposal-demo transaction.
+Small lookup and transaction-history tables from the older 42-table design
+were consolidated into the relevant core tables to reduce joins, setup risk,
+and maintenance overhead. Laravel creates its own internal `migrations`
+tracking table; it is not part of the 18-table conceptual design.
+
+THE 18 CORE TABLES
+1. users
+   Authentication, five-role access, account status, profile and office data.
+
+2. subjects
+   Official subject codes, titles and units.
+
+3. academic_terms
+   Current academic year and semester boundaries.
+
+4. study_loads
+   Verified enrollment header for each student and term. Program and section
+   labels are stored directly here instead of separate lookup tables.
+
+5. staff_profiles
+   Employee, office, department and consultation eligibility information.
+
+6. student_profiles
+   Student program, year and section information.
+
+7. class_offerings
+   EDP offering plus its day, time, delivery mode and room/link. Class schedule
+   fields are embedded here, removing the former class_schedules table.
+
+8. faculty_assignments
+   Connects the official faculty member to a class offering.
+
+9. concern_categories
+   Active concern types and default advisory priorities.
+
+10. study_load_items
+    Connects a verified student study load to its official class offerings.
+
+11. consultation_requests
+    Student concern, preferences, faculty decision, status and rejection reason.
+
+12. availability_slots
+    Recurring or date-specific faculty availability windows. Candidate slots
+    are calculated live, removing the former generated appointment_slots table.
+
+13. consultation_cases
+    Case identity, assignee, priority, lifecycle and resolution.
+
+14. routing_decisions
+    Verified destination, routing method/reason and human validation.
+
+15. ai_assessments
+    Advisory category/priority assessment and the faculty's human review.
+    The proposal demo uses transparent rules, not a trained AI model.
+
+16. referrals
+    Future Dean/Guidance/SAO hand-off record with minimum-necessary summary.
+
+17. appointments
+    Proposed/final schedule and the entire confirmation/reschedule transaction.
+    Reschedule preference, reason and faculty decision are stored here instead
+    of separate appointment change and reschedule request tables.
+
+18. case_notes
+    Future authorized consultation/case documentation.
+
+CORE RELATIONSHIP FLOW
+users(student)
+  -> study_loads -> study_load_items -> class_offerings
+  -> consultation_requests -> routing_decisions
+                           -> ai_assessments
+                           -> consultation_cases -> appointments
+                                                 -> referrals
+                                                 -> case_notes
+
+SMART SCHEDULING INPUTS
+- availability_slots for the assigned faculty
+- class_offerings reached through the student's study_load_items
+- class_offerings reached through faculty_assignments
+- active appointments belonging to either the student or faculty
+- the student's preferred date, time and mode
+
+TRANSACTION STATES
+consultation_requests:
+submitted -> faculty_review -> schedule_proposed ->
+reschedule_requested (optional) -> schedule_proposed -> appointment_confirmed
+or submitted/faculty_review -> rejected
+
+appointments:
+pending_student_confirmation -> confirmed
+pending_student_confirmation/confirmed -> reschedule_requested ->
+pending_student_confirmation -> confirmed
+
+MYSQL DATABASE NAME
+consulta_ai_proposal_demo
+
+SOURCE OF TRUTH
+database/migrations/0001_01_01_000000_create_consulta_ai_proposal_tables.php

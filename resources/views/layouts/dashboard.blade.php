@@ -1,53 +1,17 @@
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', 'CONSULTA.AI')</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="{{ asset('css/consulta.css') }}" rel="stylesheet">
-</head>
-<body>
-<div class="dashboard-shell">
-    <aside class="sidebar">
-        <div class="brand">
-            <span class="logo-mark">C</span>
-            <span>CONSULTA.AI</span>
-        </div>
-
-        @if(auth()->user()->role === 'student')
-            <a href="{{ route('student.dashboard') }}">Dashboard</a>
-            <a href="{{ route('student.requests.create') }}">Submit Request</a>
-            <a href="{{ route('student.requests.index') }}">My Requests</a>
-            <a href="{{ route('student.appointments.index') }}">Appointment Status</a>
-        @elseif(auth()->user()->role === 'faculty')
-            <a href="{{ route('faculty.dashboard') }}">Dashboard</a>
-            <a href="{{ route('faculty.availability.index') }}">Manage Availability</a>
-            <a href="{{ route('faculty.queue.index') }}">Request Queue</a>
-            <a href="{{ route('faculty.appointments.index') }}">Appointment Schedule</a>
-        @elseif(auth()->user()->role === 'admin')
-            <a href="{{ route('admin.dashboard') }}">Dashboard</a>
-            <a href="{{ route('admin.faculty.index') }}">Faculty Accounts</a>
-            <a href="{{ route('admin.faculty.create') }}">Create Faculty</a>
-        @endif
-
-        <form method="POST" action="{{ route('logout') }}" class="mt-4">
-            @csrf
-            <button class="btn btn-light w-100" type="submit">Logout</button>
-        </form>
-    </aside>
-
-    <main class="main-content">
-        <div class="topbar">
-            <div>
-                <strong>{{ auth()->user()->display_name ?? auth()->user()->name }}</strong>
-                <div class="text-muted small">{{ ucfirst(auth()->user()->role) }} Account</div>
-            </div>
-            <span class="status-badge status-approved">{{ auth()->user()->account_status }}</span>
-        </div>
-
-        @yield('content')
-    </main>
-</div>
-</body>
-</html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="csrf-token" content="{{ csrf_token() }}"><title>@yield('title','CONSULTA.AI')</title><link href="{{ asset('vendor/bootstrap.min.css') }}" rel="stylesheet"><link href="{{ asset('css/consulta.css') }}" rel="stylesheet"></head>
+<body class="app-body">@php($u=auth()->user())
+<button class="mobile-menu-button" type="button" onclick="document.body.classList.toggle('sidebar-open')">Menu</button><div class="sidebar-scrim" onclick="document.body.classList.remove('sidebar-open')"></div>
+<div class="dashboard-shell"><aside class="sidebar"><a class="brand" href="{{ route('dashboard.redirect') }}"><img src="{{ asset('images/consulta-logo.jpg') }}" class="brand-logo"><span><strong>CONSULTA.AI</strong><small>Student Support System</small></span></a><div class="sidebar-role"><span class="role-dot"></span>{{ $u->roleLabel() }}</div>
+<nav class="sidebar-nav">
+@if($u->isStudent())<span class="nav-heading">Student workspace</span><a class="{{ request()->routeIs('student.dashboard')?'active':'' }}" href="{{ route('student.dashboard') }}">Overview</a><a class="{{ request()->routeIs('student.requests.create')?'active':'' }}" href="{{ route('student.requests.create') }}">New consultation request</a><a class="{{ request()->routeIs('student.requests.index','student.requests.show')?'active':'' }}" href="{{ route('student.requests.index') }}">My requests & cases</a><a class="{{ request()->routeIs('student.study-load')?'active':'' }}" href="{{ route('student.study-load') }}">Verified study load</a><a class="{{ request()->routeIs('student.appointments.*')?'active':'' }}" href="{{ route('student.appointments.index') }}">Appointments</a><a class="{{ request()->routeIs('student.notifications.*')?'active':'' }}" href="{{ route('student.notifications.index') }}">Notifications</a>
+@elseif($u->isFaculty())<span class="nav-heading">Faculty workspace</span><a class="{{ request()->routeIs('faculty.dashboard')?'active':'' }}" href="{{ route('faculty.dashboard') }}">Overview</a><a class="{{ request()->routeIs('faculty.queue.*','faculty.requests.*')?'active':'' }}" href="{{ route('faculty.queue.index') }}">Consultation queue</a><a class="{{ request()->routeIs('faculty.availability.*')?'active':'' }}" href="{{ route('faculty.availability.index') }}">Availability & slots</a><a class="{{ request()->routeIs('faculty.appointments.*')?'active':'' }}" href="{{ route('faculty.appointments.index') }}">Appointment schedule</a><a class="{{ request()->routeIs('faculty.notifications.*')?'active':'' }}" href="{{ route('faculty.notifications.index') }}">Notifications</a>
+@elseif($u->isDean())<span class="nav-heading">Dean workspace</span><a class="{{ request()->routeIs('dean.dashboard')?'active':'' }}" href="{{ route('dean.dashboard') }}">Overview</a><a class="{{ request()->routeIs('dean.cases.*')?'active':'' }}" href="{{ route('dean.cases.index') }}">Academic cases <span class="wip-badge">WIP</span></a><a class="{{ request()->routeIs('dean.referrals.*')?'active':'' }}" href="{{ route('dean.referrals.index') }}">Referral inbox <span class="wip-badge">WIP</span></a><a class="{{ request()->routeIs('dean.reports.*')?'active':'' }}" href="{{ route('dean.reports.index') }}">Department reports <span class="wip-badge">WIP</span></a>
+@elseif($u->isGuidanceSao())<span class="nav-heading">Restricted support workspace</span><a class="{{ request()->routeIs('guidance.dashboard')?'active':'' }}" href="{{ route('guidance.dashboard') }}">Overview</a><a class="{{ request()->routeIs('guidance.cases.*')?'active':'' }}" href="{{ route('guidance.cases.index') }}">Authorized cases <span class="wip-badge">WIP</span></a><a class="{{ request()->routeIs('guidance.referrals.*')?'active':'' }}" href="{{ route('guidance.referrals.index') }}">Referral inbox <span class="wip-badge">WIP</span></a><a class="{{ request()->routeIs('guidance.reports.*')?'active':'' }}" href="{{ route('guidance.reports.index') }}">Restricted reports <span class="wip-badge">WIP</span></a>
+@elseif($u->isAdmin())<span class="nav-heading">Administration</span><a class="{{ request()->routeIs('admin.dashboard')?'active':'' }}" href="{{ route('admin.dashboard') }}">System overview</a><a class="{{ request()->routeIs('admin.users.*')?'active':'' }}" href="{{ route('admin.users.index') }}">Users & roles</a><a class="{{ request()->routeIs('admin.academic.*')?'active':'' }}" href="{{ route('admin.academic.index') }}">Academic routing data <span class="wip-badge">WIP</span></a><a class="{{ request()->routeIs('admin.reports.*')?'active':'' }}" href="{{ route('admin.reports.index') }}">Reports <span class="wip-badge">WIP</span></a><a class="{{ request()->routeIs('admin.audit.*')?'active':'' }}" href="{{ route('admin.audit.index') }}">Audit logs <span class="wip-badge">WIP</span></a><a class="{{ request()->routeIs('admin.settings')?'active':'' }}" href="{{ route('admin.settings') }}">Scheduling settings <span class="wip-badge">WIP</span></a>@endif
+<span class="nav-heading nav-heading-secondary">Account</span>@if($u->isAdmin())<a class="{{ request()->routeIs('admin.notifications.*')?'active':'' }}" href="{{ route('admin.notifications.index') }}">Notifications <span class="wip-badge">WIP</span></a>@elseif($u->isDean())<a class="{{ request()->routeIs('dean.notifications.*')?'active':'' }}" href="{{ route('dean.notifications.index') }}">Notifications <span class="wip-badge">WIP</span></a>@elseif($u->isGuidanceSao())<a class="{{ request()->routeIs('guidance.notifications.*')?'active':'' }}" href="{{ route('guidance.notifications.index') }}">Notifications <span class="wip-badge">WIP</span></a>@endif<a class="{{ request()->routeIs('profile.*')?'active':'' }}" href="{{ route('profile.edit') }}">Profile & password</a></nav>
+<form method="POST" action="{{ route('logout') }}" class="sidebar-logout" onsubmit="return confirm('Are you sure you want to sign out of CONSULTA.AI?')">@csrf<button>Sign out</button></form></aside>
+<main class="main-content"><header class="topbar"><div><strong>{{ $u->display_name??$u->name }}</strong><span>{{ $u->institutional_id }}</span></div><span class="status-badge status-active">Active</span></header>
+<div class="prototype-scope-banner"><strong>10% core transaction:</strong><span>request submission → verified routing → faculty review → smart scheduling → student confirmation.</span></div>
+@if(session('success'))<div class="alert alert-success app-alert">{{ session('success') }}</div>@endif
+@if($errors->any())<div class="alert alert-danger app-alert"><strong>Please check:</strong><ul class="mb-0">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>@endif
+@yield('content')</main></div>@stack('scripts')</body></html>
