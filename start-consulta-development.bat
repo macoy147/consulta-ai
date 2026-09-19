@@ -17,9 +17,9 @@ if errorlevel 1 (
     pause
     exit /b 1
 )
-echo CONSULTA.AI development opens at http://127.0.0.1:8001
+echo CONSULTA.AI development opens at http://127.0.0.1:8002
 echo Keep this window open while using the development copy.
 powershell -NoProfile -File "tools\start-development-reminders.ps1"
 if errorlevel 1 echo Reminder startup failed. Check the development reminder log.
-start "" "http://127.0.0.1:8001"
-php artisan serve --host=127.0.0.1 --port=8001 --no-reload
+start "" "http://127.0.0.1:8002"
+php artisan serve --host=127.0.0.1 --port=8002 --no-reload

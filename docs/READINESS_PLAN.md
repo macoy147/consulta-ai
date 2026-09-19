@@ -1,5 +1,7 @@
 # September 20 system readiness plan
 
+> Versioning decision, September 19: this is active **3.0 development**, branched from the frozen **v2.0.1** milestone. Its own SQLite database, storage and `consulta30_session` cookie use port **8002**. Older port8001/90 Percent Development checkpoints below describe the preserved 2.0 milestone. See VERSION_HANDOFF.md.
+
 Updated: 2026-09-19
 Status: active development. The folder name describes the target, not verified completion.
 

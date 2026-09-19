@@ -1,5 +1,7 @@
 # OCR handoff — development copy and preserved baseline
 
+> Versioning decision, September 19: this is active **3.0 development**, branched from the frozen **v2.0.1** milestone. Its own SQLite database, storage and `consulta30_session` cookie use port **8002**. Older port8001/90 Percent Development checkpoints below describe the preserved 2.0 milestone. See VERSION_HANDOFF.md.
+
 ## Current development checkpoint — 2026-09-19
 
 New work is in `90 Percent Development/Consulta.AI`, using its own SQLite database, storage, cookie and port 8001. The version 2.0 connection/recovery details below are historical. Run `start-consulta-development.bat` in this folder. Do not apply its historical MySQL setup to this copy.

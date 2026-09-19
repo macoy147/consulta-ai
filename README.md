@@ -1,12 +1,14 @@
-# CONSULTA.AI 2.0
+# CONSULTA.AI 3.0 — development
 
-This is the preserved 2.0 source milestone. New feature development continues on version-3.0. The readiness target is September 20, 2026, before Dean checking starts September 21. The folder name is a target, not a measured completion percentage. See [the readiness checklist](docs/READINESS_PLAN.md) for tested milestones and remaining work.
+This is the active version-3.0 development branch, starting from the preserved v2.0.1 milestone (approximately 60% by a planning estimate). The readiness target is September 20, 2026, before Dean checking starts September 21. The folder name is a target, not a measured completion percentage. See [the readiness checklist](docs/READINESS_PLAN.md) for tested milestones and remaining work.
+
+The local 2.0 milestone remains in `90 Percent Development/Consulta.AI` on port 8001. The older folder named `version 2.0` is a separate historical MySQL baseline. See [version handoff](docs/VERSION_HANDOFF.md).
 
 ## Open this copy
 
-Run **start-consulta-development.bat**, then open **http://127.0.0.1:8001**. The older `start-consulta-demo.bat` filename also starts this development copy.
+Run **start-consulta-development.bat**, then open **http://127.0.0.1:8002**. The older `start-consulta-demo.bat` filename also starts this development copy.
 
-The launcher checks that the application uses its own `database/database.sqlite`, private storage, and `consulta90_session` cookie before starting. It does not reset, migrate, or reseed records. Install PHP dependencies with Composer. Browser OCR assets are bundled; no frontend build or MySQL service is needed for this copy.
+The launcher checks that the application uses its own `database/database.sqlite`, private storage, and `consulta30_session` cookie before starting. It does not reset, migrate, or reseed records. Install PHP dependencies with Composer. Browser OCR assets are bundled; no frontend build or MySQL service is needed for this copy.
 
 The preserved version 2.0 folder uses port 8000 and its original MySQL connection. Its machine-specific database recovery notes remain local and are not setup instructions for this release.
 
@@ -17,7 +19,7 @@ Requires PHP 8.3+ with SQLite, DOM/XML, XMLWriter, Zip, mbstring and OpenSSL, pl
 1. Run `composer install`.
 2. Copy `.env.example` to a new `.env` and run `php artisan key:generate`.
 3. Create an empty `database/database.sqlite`, then run `php artisan migrate --seed` for fictional demonstration accounts.
-4. On Windows run `start-consulta-development.bat`. Otherwise use `php artisan serve --host=127.0.0.1 --port=8001`; appointment reminders require a separate local scheduler.
+4. On Windows run `start-consulta-development.bat`. Otherwise use `php artisan serve --host=127.0.0.1 --port=8002`; appointment reminders require a separate local scheduler.
 
 No application key, database, saved OCR draft, session, log or private backup is included in Git. Seeded accounts are fictional demonstration data.
 

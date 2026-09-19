@@ -9,8 +9,8 @@ if (config('database.default') !== 'sqlite' || ! $database || $database !== $exp
     fwrite(STDERR, "Development must use this folder's database/database.sqlite. Check .env before starting.\n");
     exit(1);
 }
-if (realpath(storage_path()) !== realpath(base_path('storage')) || config('session.cookie') !== 'consulta90_session') {
-    fwrite(STDERR, "Development requires its own storage and consulta90_session cookie.\n");
+if (realpath(storage_path()) !== realpath(base_path('storage')) || config('session.cookie') !== 'consulta30_session') {
+    fwrite(STDERR, "Development requires its own storage and consulta30_session cookie.\n");
     exit(1);
 }
 Illuminate\Support\Facades\DB::connection()->getPdo();

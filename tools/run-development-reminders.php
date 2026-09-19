@@ -23,7 +23,7 @@ try {
         if (time() - $lastCheck >= 30) {
             $lastCheck = time();
             $context = stream_context_create(['http' => ['timeout' => 3]]);
-            $response = @file_get_contents('http://127.0.0.1:8001/up', false, $context);
+            $response = @file_get_contents('http://127.0.0.1:8002/up', false, $context);
             if ($response !== false) $lastHealthy = time();
             if (time() - $lastHealthy > 180) break;
         }
