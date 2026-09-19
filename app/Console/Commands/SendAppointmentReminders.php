@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Services\SmartSchedulingService;
+use App\Services\NotificationService;
 use Illuminate\Console\Command;
 
 class SendAppointmentReminders extends Command
@@ -11,10 +11,10 @@ class SendAppointmentReminders extends Command
 
     protected $description = 'Create in-app reminders using the configured appointment reminder lead time';
 
-    public function handle(SmartSchedulingService $scheduling): int
+    public function handle(NotificationService $notifications): int
     {
-        $count = $scheduling->sendDueReminders();
-        $this->info("Created reminders for {$count} appointment(s).");
+        $count = $notifications->sendDueReminders();
+        $this->info("Delivered {$count} in-app reminder(s).");
 
         return self::SUCCESS;
     }

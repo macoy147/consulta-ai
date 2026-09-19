@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\NotificationService;
+use App\Services\AuditService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rules\Password;
 
 class ProfileController extends Controller
@@ -27,11 +30,16 @@ class ProfileController extends Controller
         if ($user->isStudent()) {
             unset($validated['position_title'], $validated['office_location']);
         }
-        $before = $user->only(['name', 'display_name', 'contact_number', 'position_title', 'office_location', 'notification_email_enabled']);
-        $user->update([
-            ...$validated,
-            'notification_email_enabled' => $request->boolean('notification_email_enabled'),
-        ]);
+        DB::transaction(function () use ($user, $validated, $request) {
+            $user->update([
+                ...$validated,
+                'notification_email_enabled' => $request->boolean('notification_email_enabled'),
+            ]);
+            if ($user->wasChanged()) {
+                app(NotificationService::class)->accountChanged($user, 'profile_updated', $user);
+                app(AuditService::class)->log('account.profile_updated', $user, $user, ['changed_fields' => array_keys($user->getChanges())]);
+            }
+        });
 
         return back()->with('success', 'Profile updated.');
     }
@@ -47,7 +55,11 @@ class ProfileController extends Controller
         ]);
 
         $user = $request->user();
-        $user->update(['password' => $validated['password']]);
+        DB::transaction(function () use ($user, $validated) {
+            $user->update(['password' => $validated['password']]);
+            app(NotificationService::class)->accountChanged($user, 'password_changed', $user);
+            app(AuditService::class)->log('account.password_changed', $user, $user);
+        });
 
         return back()->with('success', 'Password changed successfully.');
     }

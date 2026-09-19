@@ -4,7 +4,7 @@
 @section('content')
 <div class="page-heading">
     <h1>Faculty Accounts</h1>
-    <p>Create and manage faculty access.</p>
+
 </div>
 
 @if(session('success'))

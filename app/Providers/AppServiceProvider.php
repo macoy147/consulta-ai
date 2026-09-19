@@ -21,5 +21,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Paginator::useBootstrapFive();
+        \Illuminate\Support\Facades\View::composer('layouts.dashboard', function ($view) {
+            $user = auth()->user();
+            $view->with('notificationUnreadCount', $user
+                ? \App\Models\SystemNotification::visibleTo($user)->where('is_read', false)->count() : 0);
+        });
     }
 }

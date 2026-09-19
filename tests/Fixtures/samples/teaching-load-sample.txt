@@ -1,0 +1,26 @@
+FICTIONAL SAMPLE - NOT AN OFFICIAL SCHOOL RECORD
+IS_SAMPLE: true
+OFFICIAL: false
+
+Document type: Teaching-load input specification for future OCR development
+Faculty name: Jordan Example
+Faculty identifier: SAMPLE-FAC-01
+Department: Sample Computing Department
+Semester: First Semester
+School year: 2026-2027
+
+EDP CODE | SUBJECT | TYPE | SECTION | DAY | START | END | ROOM
+EDP-311-A | IT311 | LEC | 3B | Monday | 08:00 | 09:00 | LAB-1
+EDP-311-A | IT311 | LEC | 3B | Wednesday | 08:00 | 09:00 | LAB-1
+EDP-311-A | IT311 | LEC | 3B | Friday | 08:00 | 09:00 | LAB-1
+EDP-312-A | IT312 | LEC | 3B | Tuesday | 09:00 | 10:30 | LAB-2
+EDP-312-A | IT312 | LEC | 3B | Thursday | 09:00 | 10:30 | LAB-2
+
+All identities, codes, assignments, and schedules above are invented.
+Repeated EDP rows represent meetings of the same offering, not duplicate faculty
+assignments. Any future importer must preserve all meeting days and validate
+term, offering, and official faculty assignment before scheduling uses them.
+
+This is plain text, not an OCR image. It does not prove that teaching-load OCR,
+multi-meeting schedule storage, or verified academic import has been implemented.
+Do not upload it to the current student image-only reader as if it were supported.

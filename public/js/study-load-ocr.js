@@ -1,0 +1,305 @@
+(() => {
+    'use strict';
+    const root = document.getElementById('study-load-ocr');
+    if (!root) return;
+    const el = (id) => document.getElementById(`ocr-${id}`);
+    const fieldNames = ['student_name', 'student_id', 'program', 'year_level', 'section', 'semester', 'school_year', 'enrollment_status'];
+    const subjectNames = ['edp_code', 'subject_code', 'type', 'units', 'days', 'time', 'room'];
+    const subjectLabels = ['EDP code', 'Subject code', 'Type', 'Units', 'Days', 'Time', 'Room'];
+    const subjectLimits = [50, 50, 30, 20, 80, 100, 100];
+    let sourceCanvas = null;
+    let sourceUrl = null;
+    let activeWorker = null;
+    let operation = 0;
+    let busy = false;
+    let saving = false;
+    let dirty = false;
+    let isSample = false;
+    let rawText = '';
+
+    function message(text, kind = 'info') {
+        el('message').textContent = text;
+        el('message').className = `alert alert-${kind}`;
+        el('message').hidden = !text;
+    }
+
+    function updateButtons() {
+        el('read').disabled = busy || saving || !sourceCanvas;
+        el('file').disabled = busy || saving;
+        el('sample').disabled = busy || saving;
+        el('save').disabled = busy || saving;
+        el('export').disabled = busy || saving;
+        el('add-subject').disabled = busy || saving;
+        el('review-form').querySelectorAll('input, .ocr-remove').forEach((input) => { input.disabled = busy || saving; });
+        root.setAttribute('aria-busy', String(busy || saving));
+        el('progress-area').hidden = !busy;
+    }
+
+    function markChanged() {
+        dirty = true;
+        el('reviewed').checked = false;
+        el('save-status').textContent = 'Unsaved changes. Review again before saving.';
+    }
+
+    function addSubject(subject = {}, changed = true) {
+        if (el('subjects').children.length >= 40) {
+            message('Maximum 40 subjects per draft.', 'warning');
+            return;
+        }
+        const row = document.createElement('tr');
+        subjectNames.forEach((key, index) => {
+            const cell = document.createElement('td');
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.dataset.field = key;
+            input.setAttribute('aria-label', subjectLabels[index]);
+            input.maxLength = subjectLimits[index];
+            input.value = subject[key] ?? '';
+            input.required = index < 2;
+            if (key === 'units') input.inputMode = 'decimal';
+            cell.append(input);
+            row.append(cell);
+        });
+        const action = document.createElement('td');
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'ocr-remove';
+        remove.textContent = '×';
+        remove.setAttribute('aria-label', `Remove ${subject.subject_code || 'subject'} row`);
+        remove.addEventListener('click', () => { row.remove(); markChanged(); });
+        action.append(remove);
+        row.append(action);
+        el('subjects').append(row);
+        if (changed) { markChanged(); row.querySelector('input').focus(); }
+    }
+
+    function showResult(result, saved = false) {
+        fieldNames.forEach((name) => { el(name).value = result.fields?.[name] ?? ''; });
+        el('subjects').replaceChildren();
+        (result.subjects || []).forEach((subject) => addSubject(subject, false));
+        el('raw-text').value = rawText;
+        el('sample-result').hidden = !isSample;
+        el('warning-list').replaceChildren();
+        (result.warnings || []).forEach((warning) => {
+            const item = document.createElement('li');
+            item.textContent = warning;
+            el('warning-list').append(item);
+        });
+        el('warnings').hidden = !el('warning-list').children.length;
+        el('empty').hidden = true;
+        el('review-form').hidden = false;
+        el('reviewed').checked = false;
+        dirty = !saved;
+        el('save-status').textContent = saved
+            ? `Saved draft restored${result.saved_at ? ` · ${new Date(result.saved_at).toLocaleString()}` : ''}`
+            : 'Review required before saving.';
+    }
+
+    async function post(url, body) {
+        const response = await fetch(url, {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
+            body: JSON.stringify(body), signal: AbortSignal.timeout(30000),
+        });
+        if (response.redirected || response.status === 401 || response.status === 419) {
+            throw new Error('Your sign-in has expired. Sign in again, then reopen the study-load reader.');
+        }
+        const isJson = response.headers.get('content-type')?.includes('application/json');
+        const result = isJson ? await response.json() : null;
+        if (!response.ok) {
+            if (result?.errors) throw new Error(Object.values(result.errors).flat().join(' '));
+            if (response.status === 429) throw new Error('Please wait a minute before trying again.');
+            throw new Error(result?.message || 'The draft could not be processed. Please try again.');
+        }
+        if (!result) throw new Error('The server returned an unexpected response. Refresh the page and try again.');
+        return result;
+    }
+
+    function confirmReplacement() {
+        return !dirty || window.confirm('Replace your unsaved OCR review? Your previously saved draft will remain available.');
+    }
+
+    async function selectImage(file, sample, current) {
+        if (!file) return false;
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('Choose a JPG, PNG or WebP image. For PDFs, use a screenshot of the page.');
+        if (file.size > 8 * 1024 * 1024) throw new Error('The image is larger than 8 MB. Choose a smaller image.');
+        const nextUrl = URL.createObjectURL(file);
+        try {
+            const image = new Image();
+            image.src = nextUrl;
+            await image.decode();
+            if (current !== operation) { URL.revokeObjectURL(nextUrl); return false; }
+            const width = image.naturalWidth;
+            const height = image.naturalHeight;
+            if (!width || !height || width * height > 24000000 || width > 12000 || height > 12000) throw new Error('Choose an image below 24 megapixels with each side under 12,000 pixels.');
+            const scale = Math.min(1, 3000 / Math.max(width, height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(width * scale);
+            canvas.height = Math.round(height * scale);
+            const context = canvas.getContext('2d');
+            context.fillStyle = '#ffffff';
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            context.drawImage(image, 0, 0, canvas.width, canvas.height);
+            if (sourceUrl) URL.revokeObjectURL(sourceUrl);
+            sourceUrl = nextUrl;
+            sourceCanvas = canvas;
+            isSample = sample;
+            dirty = false;
+            rawText = '';
+            el('preview').src = nextUrl;
+            el('open-image').href = nextUrl;
+            el('preview-container').hidden = false;
+            el('file-name').textContent = `${file.name} · ${sample ? 'Fictional sample' : 'Selected image'}`;
+            el('review-form').hidden = true;
+            el('empty').hidden = false;
+            el('reviewed').checked = false;
+            message(sample ? 'Fictional sample ready.' : 'Image ready. Select “Read image”.');
+            updateButtons();
+            return true;
+        } catch (error) {
+            URL.revokeObjectURL(nextUrl);
+            throw error;
+        }
+    }
+
+    function cancelReading(text = 'Reading cancelled.') {
+        operation++;
+        const worker = activeWorker;
+        activeWorker = null;
+        busy = false;
+        if (worker) Promise.resolve(worker.terminate()).catch(() => {});
+        updateButtons();
+        message(text, 'warning');
+    }
+
+    async function readImage() {
+        if (!sourceCanvas || busy || saving) return;
+        if (!confirmReplacement()) return;
+        if (!window.Tesseract) { message('The image reader could not load. Refresh this page and try again.', 'danger'); return; }
+        const current = ++operation;
+        busy = true;
+        updateButtons();
+        el('progress').value = 0;
+        el('progress-label').textContent = 'Preparing reader…';
+        message('Reading image…');
+        let worker = null;
+        const timer = setTimeout(() => {
+            if (current === operation) cancelReading('Reading took too long. Try a smaller, clearer image.');
+        }, 120000);
+        try {
+            const engine = root.dataset.engineUrl;
+            worker = await Tesseract.createWorker('eng', 1, {
+                workerPath: `${engine}/worker.min.js`, corePath: `${engine}/core`, langPath: `${engine}/lang`, gzip: true, workerBlobURL: false,
+                logger: (event) => {
+                    if (current !== operation) return;
+                    const recognizing = event.status === 'recognizing text';
+                    el('progress-label').textContent = recognizing ? `Reading text · ${Math.round(event.progress * 100)}%` : 'Preparing reader…';
+                    el('progress').value = recognizing ? 15 + event.progress * 75 : Math.min(15, (event.progress || 0) * 15);
+                },
+                errorHandler: () => {},
+            });
+            if (current !== operation) return;
+            activeWorker = worker;
+            await worker.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });
+            const result = await worker.recognize(sourceCanvas);
+            if (current !== operation) return;
+            const extracted = result.data.text.trim();
+            if (!extracted) throw new Error('No readable text was found. Try a clearer, upright photo with the whole page visible.');
+            if (extracted.length > 40000) throw new Error('There is too much text in this image. Choose only the study-load page.');
+            el('progress').value = 95;
+            el('progress-label').textContent = 'Organizing student details and subjects…';
+            const parsed = await post(root.dataset.parseUrl, { raw_text: extracted });
+            if (current !== operation) return;
+            rawText = extracted;
+            isSample = isSample || /FICTIONAL SAMPLE|SAMPLE STUDY LOAD/i.test(extracted);
+            showResult(parsed);
+            el('progress').value = 100;
+            message(`Text read. ${parsed.subjects.length} subject${parsed.subjects.length === 1 ? '' : 's'} detected.`, 'success');
+        } catch (error) {
+            if (current === operation) message(error.name === 'TimeoutError' ? 'The server took too long to respond. Try reading the image again.' : error.message || 'Reading failed. Try a clearer image.', 'danger');
+        } finally {
+            clearTimeout(timer);
+            if (worker) { try { await worker.terminate(); } catch {} }
+            if (current === operation) { activeWorker = null; busy = false; updateButtons(); }
+        }
+    }
+
+    function draftData() {
+        const fields = Object.fromEntries(fieldNames.map((name) => [name, el(name).value.trim()]));
+        const subjects = Array.from(el('subjects').children).map((row) => Object.fromEntries(subjectNames.map((name) => [name, row.querySelector(`[data-field="${name}"]`).value.trim()])));
+        return { fields, subjects, raw_text: rawText, is_sample: isSample, review_confirmed: el('reviewed').checked };
+    }
+
+    function reviewedData() {
+        if (!el('review-form').reportValidity()) return null;
+        const draft = draftData();
+        if (!draft.subjects.length) { message('Add at least one subject and its EDP code before saving a draft.', 'warning'); return null; }
+        return draft;
+    }
+
+    el('file').addEventListener('change', async (event) => {
+        const file = event.target.files[0];
+        event.target.value = '';
+        if (!file || !confirmReplacement()) return;
+        const current = ++operation;
+        busy = true; updateButtons();
+        el('progress-label').textContent = 'Opening image…';
+        el('progress').value = 0;
+        try { await selectImage(file, false, current); }
+        catch (error) { if (current === operation) message(error.message || 'This image could not be opened. Choose another file.', 'danger'); }
+        finally { if (current === operation) { busy = false; updateButtons(); } }
+    });
+    el('sample').addEventListener('click', async () => {
+        if (busy || saving || !confirmReplacement()) return;
+        const current = ++operation;
+        busy = true; updateButtons();
+        el('progress-label').textContent = 'Opening sample…';
+        el('progress').value = 0;
+        try {
+            const response = await fetch(root.dataset.sampleUrl, { signal: AbortSignal.timeout(15000) });
+            if (current !== operation) return;
+            if (!response.ok) throw new Error('The sample image could not load. Please try again.');
+            const file = new File([await response.blob()], 'study-load-sample.png', { type: 'image/png' });
+            if (current !== operation) return;
+            const selected = await selectImage(file, true, current);
+            if (current !== operation) return;
+            busy = false; updateButtons();
+            if (selected) await readImage();
+        } catch (error) { if (current === operation) message(error.message || 'The sample could not load.', 'danger'); }
+        finally { if (current === operation) { busy = false; updateButtons(); } }
+    });
+    el('read').addEventListener('click', readImage);
+    el('cancel').addEventListener('click', () => cancelReading());
+    el('add-subject').addEventListener('click', () => addSubject());
+    el('review-form').addEventListener('input', (event) => { if (event.target.id !== 'ocr-reviewed') markChanged(); });
+    el('review-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (busy || saving) return;
+        const draft = reviewedData();
+        if (!draft) return;
+        saving = true; updateButtons();
+        try {
+            const result = await post(root.dataset.saveUrl, draft);
+            dirty = false;
+            el('save-status').textContent = `Draft saved · ${new Date(result.draft.saved_at).toLocaleString()}`;
+            message('Unverified draft saved.', 'success');
+        } catch (error) { message(error.message || 'The draft could not be saved. Your edits are still here.', 'danger'); }
+        finally { saving = false; updateButtons(); }
+    });
+    el('export').addEventListener('click', () => {
+        const draft = reviewedData();
+        if (!draft) return;
+        delete draft.review_confirmed;
+        const exportData = { ...draft, verified: false, status: 'unverified_review_draft', exported_at: new Date().toISOString() };
+        const url = URL.createObjectURL(new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' }));
+        const link = document.createElement('a');
+        link.href = url; link.download = 'study-load-review-draft.json'; link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+    window.addEventListener('beforeunload', (event) => { if (dirty) { event.preventDefault(); event.returnValue = ''; } });
+    try {
+        const draft = JSON.parse(document.getElementById('ocr-initial-draft').textContent);
+        if (draft) { rawText = draft.raw_text || ''; isSample = Boolean(draft.is_sample); showResult(draft, true); }
+    } catch { message('The saved draft could not be displayed. You can read an image to begin a new draft.', 'warning'); }
+    updateButtons();
+})();

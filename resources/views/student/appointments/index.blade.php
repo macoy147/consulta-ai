@@ -2,7 +2,7 @@
 @section('title', 'Appointments - CONSULTA.AI')
 
 @section('content')
-<div class="page-heading"><div><h1>Appointments</h1><p>Confirm proposed schedules, request a change, and review appointment history.</p></div></div>
+<div class="page-heading"><div><h1>Appointments</h1></div></div>
 
 <div class="app-card">
     <div class="table-responsive"><table class="table">
@@ -26,7 +26,7 @@
                 </td>
             </tr>
         @empty
-            <tr><td colspan="6"><div class="empty-state"><strong>No appointments yet</strong>Appointments appear after an authorized reviewer proposes a conflict-checked slot.</div></td></tr>
+            <tr><td colspan="6"><div class="empty-state"><strong>No appointments yet</strong></div></td></tr>
         @endforelse
         </tbody>
     </table></div>

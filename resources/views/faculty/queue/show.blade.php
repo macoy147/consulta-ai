@@ -25,7 +25,7 @@
 <div class="row g-4">
     <div class="col-xl-7">
         <section class="app-card">
-            <div class="section-title"><div><h2>Student concern</h2><p>Authorized academic and consultation context.</p></div></div>
+            <div class="section-title"><div><h2>Student concern</h2></div></div>
             <div class="detail-grid mb-3">
                 <div class="detail-item"><span>Student</span><strong>{{ $requestItem->student?->name }}</strong></div>
                 <div class="detail-item"><span>Institutional ID</span><strong>{{ $requestItem->student?->institutional_id ?? $requestItem->student?->school_id_number ?? 'Not supplied' }}</strong></div>
@@ -42,8 +42,8 @@
         </section>
 
         <section class="app-card">
-            <div class="section-title"><div><h2>Human review of automated suggestion</h2><p>The rules engine is advisory. Your validated category and priority become the official case values.</p></div></div>
-            <div class="system-note mb-3">Suggested category: <strong>{{ $triage?->detected_category ?? $requestItem->category }}</strong> · Suggested priority: <strong>{{ $triage?->detected_priority ?? $requestItem->priority }}</strong><br><span>{{ $triage?->triage_reason ?? 'Suggestion generated from the request type and authorized routing rules.' }}</span></div>
+            <div class="section-title"><div><h2>Human review of automated suggestion</h2></div></div>
+            <div class="system-note mb-3">Suggested category: <strong>{{ $triage?->detected_category ?? $requestItem->category }}</strong> · Suggested priority: <strong>{{ $triage?->detected_priority ?? $requestItem->priority }}</strong><br><span>{{ $triage?->triage_reason ?? 'Rule-based suggestion' }}</span></div>
             <form method="POST" action="{{ route('faculty.requests.validate', $requestItem) }}">@csrf
                 <div class="row g-3">
                     <div class="col-md-5"><label class="form-label">Official category</label><select name="concern_category_id" class="form-select" required><option value="">Select category</option>@foreach($categories as $category)<option value="{{ $category->id }}" @selected(old('concern_category_id', $requestItem->concern_category_id) == $category->id)>{{ $category->name }}</option>@endforeach</select></div>
@@ -56,21 +56,21 @@
         </section>
 
         @if($case)
-        <section class="app-card wip-section">
-            <div class="section-title"><div><h2>Case progress</h2><p>{{ $case->case_number }} · {{ str($case->case_status)->replace('_', ' ')->title() }}</p></div><span class="wip-badge">Work in Progress</span></div>
+        <section class="app-card">
+            <div class="section-title"><div><h2>Case progress</h2><p>{{ $case->case_number }} · {{ str($case->case_status)->replace('_', ' ')->title() }}</p></div><span class="status-badge status-active">Case follow-up</span></div>
             @forelse($case->actionPlans as $plan)
                 <div class="form-section mb-3"><div class="d-flex justify-content-between gap-2"><strong>{{ $plan->title }}</strong><span class="status-badge status-{{ $plan->student_acknowledgment_status }}">{{ str($plan->student_acknowledgment_status)->replace('_', ' ')->title() }}</span></div><p class="small text-muted mt-2 mb-2">{{ $plan->summary }}</p>@if($plan->items->isNotEmpty())<ol class="small mb-0">@foreach($plan->items as $item)<li>{{ $item->description }}</li>@endforeach</ol>@endif</div>
             @empty
-                <div class="empty-state"><strong>No action plan yet</strong>Document the consultation outcome after the appointment.</div>
+                <div class="empty-state"><strong>No action plan yet</strong></div>
             @endforelse
-            @if($case->notes->isNotEmpty())<div class="privacy-note">{{ $case->notes->count() }} locked faculty/case-team note(s) are stored in this case record.</div>@endif
+            @if($case->notes->isNotEmpty())@endif
         </section>
         @endif
     </div>
 
     <div class="col-xl-5">
         <section class="app-card">
-            <div class="section-title"><div><h2>Smart scheduling</h2><p>Only slots without student, faculty, appointment, or verified class conflicts are listed.</p></div><span class="status-badge status-active">10% core</span></div>
+            <div class="section-title"><div><h2>Smart scheduling</h2></div><span class="status-badge status-active">Conflict-aware scheduling</span></div>
             @if(!$requestItem->human_validated_at)
                 <div class="system-note">Complete the human review before proposing a schedule.</div>
             @elseif(!$appointment)
@@ -80,7 +80,7 @@
                         @forelse($availableSlots as $slot)
                             <label class="form-section d-flex gap-3 align-items-start"><input class="form-check-input mt-1" type="radio" name="appointment_slot_id" value="{{ $slot->id }}" @checked(old('appointment_slot_id') == $slot->id || ($loop->first && !old('appointment_slot_id'))) required><span><strong>{{ $slot->slot_date->format('D, M d, Y') }} · {{ \Carbon\Carbon::parse($slot->start_time)->format('g:i A') }}–{{ \Carbon\Carbon::parse($slot->end_time)->format('g:i A') }}</strong><br><small class="text-muted">{{ $slot->consultation_mode }} · {{ $slot->location_or_link }}<br>Score {{ $slot->recommendation_score }}: {{ $slot->recommendation_reason }}</small></span></label>
                         @empty
-                            <div class="empty-state"><strong>No conflict-free slots</strong>Add or adjust availability first.</div>
+                            <div class="empty-state"><strong>No conflict-free slots</strong></div>
                         @endforelse
                     </div>
                     <label class="form-label">Note for student</label><textarea class="form-control mb-3" name="faculty_note">{{ old('faculty_note') }}</textarea>
@@ -96,8 +96,8 @@
         </section>
 
         @if($appointment && in_array($appointment->appointment_status, ['confirmed','scheduled','rescheduled']))
-        <section class="app-card wip-section">
-            <div class="section-title"><div><h2>Document consultation</h2><p>Record attendance, outcome, action plan, and follow-up in one transaction.</p></div><span class="wip-badge">Work in Progress</span></div>
+        <section class="app-card">
+            <div class="section-title"><div><h2>Document consultation</h2></div><span class="status-badge status-active">Consultation documentation</span></div>
             <form method="POST" action="{{ route('faculty.appointments.complete', $appointment) }}">@csrf
                 <div class="mb-3"><label class="form-label">Attendance</label><select name="attendance_status" class="form-select" required>@foreach(['completed'=>'Completed','student_missed'=>'Student missed','provider_missed'=>'Provider missed','interrupted'=>'Interrupted'] as $value=>$label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select></div>
                 <div class="mb-3"><label class="form-label">Outcome summary</label><textarea name="outcome_summary" class="form-control" placeholder="Required for completed consultations">{{ old('outcome_summary') }}</textarea></div>
@@ -109,8 +109,8 @@
         @endif
 
         @if($case && !in_array($case->case_status, ['closed','cancelled']))
-        <section class="app-card wip-section">
-            <div class="section-title"><div><h2>Refer or close case</h2><p>Only minimum-necessary information is shared with another office.</p></div><span class="wip-badge">Work in Progress</span></div>
+        <section class="app-card">
+            <div class="section-title"><div><h2>Refer or close case</h2></div><span class="status-badge status-active">Case resolution</span></div>
             <details class="form-section"><summary class="form-section-title mb-0">Create referral</summary>
                 <form class="mt-3" method="POST" action="{{ route('faculty.cases.refer', $case) }}">@csrf
                     <div class="row g-2"><div class="col-md-6"><label class="form-label">Destination</label><select name="target_role" class="form-select" required><option value="dean">Dean</option><option value="guidance_sao">Guidance / Student Affairs</option></select></div><div class="col-md-6"><label class="form-label">Named recipient (optional)</label><select name="target_user_id" class="form-select"><option value="">Office queue</option>@foreach($referralTargets as $target)<option value="{{ $target->id }}">{{ $target->name }} — {{ $target->roleLabel() }}</option>@endforeach</select></div></div>
@@ -123,4 +123,5 @@
         @endif
     </div>
 </div>
+
 @endsection

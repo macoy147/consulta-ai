@@ -1,0 +1,29 @@
+{
+  "label": "FICTIONAL SAMPLE - NOT AN OFFICIAL SCHOOL RECORD",
+  "is_sample": true,
+  "official": false,
+  "purpose": "Original development inputs; human-review expectations are not model predictions or validated clinical labels.",
+  "student": {"name": "Alex Sample", "student_id": "20000001", "email": "alex.sample@example.test"},
+  "cases": [
+    {
+      "id": "SAMPLE-SUBJECT-01",
+      "input": {"concern_title": "Clarification on the project rubric", "concern_description": "I would like help understanding how to explain the database relationships in our project. I have drafted a diagram and can bring it to the consultation.", "selected_subject_code": "IT311"},
+      "human_review_expectations": {"possible_category": "subject consultation", "routing_basis": "Resolve the exact verified class offering; never infer the instructor from this fictional subject code alone.", "urgency": "No immediate-risk claim appears in this sample."}
+    },
+    {
+      "id": "SAMPLE-ADVISING-01",
+      "input": {"concern_title": "Plan next semester's study load", "concern_description": "I would like my assigned adviser to review which courses I can take next semester. I am unsure whether I have completed the prerequisite for one planned course.", "selected_subject_code": null},
+      "human_review_expectations": {"possible_category": "academic advising", "routing_basis": "An authorized adviser checks the official academic record.", "must_not_infer": "Completed prerequisites, enrollment approval, or an adviser identity."}
+    },
+    {
+      "id": "SAMPLE-POLICY-01",
+      "input": {"concern_title": "Request review of a course policy exception", "concern_description": "I would like to ask whether a policy exception is possible for a course requirement. Please tell me what evidence the Dean needs before making a decision.", "selected_subject_code": null},
+      "human_review_expectations": {"possible_category": "policy exception", "routing_basis": "Authorized Dean review under the institution's actual policy.", "must_not_infer": "An approved exception or a fabricated institutional policy."}
+    },
+    {
+      "id": "SAMPLE-SUPPORT-01",
+      "input": {"concern_title": "Personal support with adjusting to study routines", "concern_description": "I have been finding it difficult to settle into a study routine and would like to talk privately with the student-support office about available help.", "selected_subject_code": null},
+      "human_review_expectations": {"possible_category": "student welfare or support", "routing_basis": "Authorized Guidance/SAO intake with limited disclosure.", "must_not_infer": "A diagnosis, clinical severity, or immediate danger from this text alone."}
+    }
+  ]
+}

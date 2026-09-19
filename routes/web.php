@@ -1,11 +1,17 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ActionPlanController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\StudyLoadOcrController;
 use App\Http\Controllers\ProposalDemoController;
+use App\Http\Controllers\WorkflowExtensionController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [AuthController::class, 'landing'])->name('landing');
+
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
@@ -13,70 +19,103 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [AuthController::class, 'register'])->name('register.submit');
 });
 
-Route::middleware(['auth','active'])->group(function () {
-    Route::post('/logout',[AuthController::class,'logout'])->name('logout');
-    Route::get('/dashboard',[AuthController::class,'redirectAfterLogin'])->name('dashboard.redirect');
-    Route::get('/profile',[ProfileController::class,'edit'])->name('profile.edit');
-    Route::put('/profile',[ProfileController::class,'update'])->name('profile.update');
-    Route::put('/profile/password',[ProfileController::class,'updatePassword'])->name('profile.password.update');
+Route::middleware(['auth', 'active'])->group(function () {
+    Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
+
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::get('/dashboard', [AuthController::class, 'redirectAfterLogin'])->name('dashboard.redirect');
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password.update');
+
+    Route::post('/workflow/cases/{consultationCase}/notes', [WorkflowExtensionController::class, 'storeNote'])->name('workflow.cases.notes.store');
+    Route::post('/workflow/cases/{consultationCase}/action-plans', [ActionPlanController::class, 'store'])->name('workflow.action-plans.store');
+    Route::patch('/workflow/action-plans/{caseActionPlan}', [ActionPlanController::class, 'update'])->name('workflow.action-plans.update');
+    Route::post('/workflow/action-plans/{caseActionPlan}/publish', [ActionPlanController::class, 'publish'])->name('workflow.action-plans.publish');
+    Route::post('/workflow/action-plans/{caseActionPlan}/acknowledge', [ActionPlanController::class, 'acknowledge'])->name('workflow.action-plans.acknowledge');
+    Route::post('/workflow/action-plans/{caseActionPlan}/retire', [ActionPlanController::class, 'retire'])->name('workflow.action-plans.retire');
+    Route::patch('/workflow/action-plan-items/{caseActionPlanItem}', [ActionPlanController::class, 'updateItem'])->name('workflow.action-plan-items.update');
+    Route::patch('/workflow/cases/{consultationCase}', [WorkflowExtensionController::class, 'updateCase'])->name('workflow.cases.update');
+    Route::post('/workflow/cases/{consultationCase}/reopen', [WorkflowExtensionController::class, 'reopen'])->name('workflow.cases.reopen');
+    Route::post('/workflow/appointments/{appointment}/attendance', [WorkflowExtensionController::class, 'attendance'])->name('workflow.appointments.attendance');
+    Route::post('/workflow/cases/{consultationCase}/referrals', [WorkflowExtensionController::class, 'storeReferral'])->name('workflow.cases.referrals.store');
+    Route::patch('/workflow/referrals/{referral}', [WorkflowExtensionController::class, 'updateReferral'])->name('workflow.referrals.update');
 
     Route::prefix('student')->name('student.')->middleware('role:student')->group(function () {
-        Route::get('/dashboard',[ProposalDemoController::class,'dashboard'])->name('dashboard');
-        Route::get('/study-load',[ProposalDemoController::class,'studyLoad'])->name('study-load');
-        Route::get('/requests',[ProposalDemoController::class,'requests'])->name('requests.index');
-        Route::get('/requests/create',[ProposalDemoController::class,'createRequest'])->name('requests.create');
-        Route::post('/requests',[ProposalDemoController::class,'storeRequest'])->name('requests.store');
-        Route::get('/requests/{consultationRequest}',[ProposalDemoController::class,'studentShow'])->name('requests.show');
-        Route::get('/appointments',[ProposalDemoController::class,'studentAppointments'])->name('appointments.index');
-        Route::get('/notifications',[ProposalDemoController::class,'transactionNotifications'])->name('notifications.index');
-        Route::post('/appointments/{appointment}/confirm',[ProposalDemoController::class,'confirm'])->name('appointments.confirm');
-        Route::post('/appointments/{appointment}/reschedule',[ProposalDemoController::class,'requestReschedule'])->name('appointments.reschedule');
-        Route::post('/appointments/{appointment}/cancel',[ProposalDemoController::class,'cancelAppointment'])->name('appointments.cancel');
+        Route::get('/dashboard', [ProposalDemoController::class, 'dashboard'])->name('dashboard');
+        Route::get('/study-load', [ProposalDemoController::class, 'studyLoad'])->name('study-load');
+        Route::get('/study-load/ocr', [StudyLoadOcrController::class, 'index'])->name('study-load.ocr');
+        Route::post('/study-load/ocr/parse', [StudyLoadOcrController::class, 'parse'])->middleware('throttle:30,1')->name('study-load.ocr.parse');
+        Route::post('/study-load/ocr/draft', [StudyLoadOcrController::class, 'saveDraft'])->middleware('throttle:20,1')->name('study-load.ocr.draft');
+        Route::get('/requests', [ProposalDemoController::class, 'requests'])->name('requests.index');
+        Route::get('/requests/create', [ProposalDemoController::class, 'createRequest'])->name('requests.create');
+        Route::post('/requests', [ProposalDemoController::class, 'storeRequest'])->name('requests.store');
+        Route::get('/requests/{consultationRequest}', [ProposalDemoController::class, 'studentShow'])->name('requests.show');
+        Route::get('/appointments', [ProposalDemoController::class, 'studentAppointments'])->name('appointments.index');
+        Route::get('/cases', [WorkflowExtensionController::class, 'cases'])->name('cases.index');
+        Route::get('/cases/{consultationCase}', [WorkflowExtensionController::class, 'showCase'])->name('cases.show');
+        Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::post('/appointments/{appointment}/confirm', [ProposalDemoController::class, 'confirm'])->name('appointments.confirm');
+        Route::post('/appointments/{appointment}/reschedule', [ProposalDemoController::class, 'requestReschedule'])->name('appointments.reschedule');
+        Route::post('/appointments/{appointment}/cancel', [ProposalDemoController::class, 'cancelAppointment'])->name('appointments.cancel');
     });
 
     Route::prefix('faculty')->name('faculty.')->middleware('role:faculty')->group(function () {
-        Route::get('/dashboard',[ProposalDemoController::class,'dashboard'])->name('dashboard');
-        Route::get('/queue',[ProposalDemoController::class,'facultyQueue'])->name('queue.index');
-        Route::get('/requests/{consultationRequest}',[ProposalDemoController::class,'facultyShow'])->name('requests.show');
-        Route::post('/requests/{consultationRequest}/accept',[ProposalDemoController::class,'acceptSuggestion'])->name('requests.accept');
-        Route::post('/requests/{consultationRequest}/review',[ProposalDemoController::class,'review'])->name('requests.review');
-        Route::post('/requests/{consultationRequest}/propose',[ProposalDemoController::class,'propose'])->name('requests.propose');
-        Route::post('/requests/{consultationRequest}/reject',[ProposalDemoController::class,'rejectRequest'])->name('requests.reject');
-        Route::get('/appointments',[ProposalDemoController::class,'facultyAppointments'])->name('appointments.index');
-        Route::get('/notifications',[ProposalDemoController::class,'transactionNotifications'])->name('notifications.index');
-        Route::post('/appointments/{appointment}/reject-reschedule',[ProposalDemoController::class,'rejectReschedule'])->name('appointments.reject-reschedule');
-        Route::get('/availability',[ProposalDemoController::class,'availability'])->name('availability.index');
-        Route::post('/availability',[ProposalDemoController::class,'storeAvailability'])->name('availability.store');
-        Route::delete('/availability/{availability}',[ProposalDemoController::class,'deleteAvailability'])->name('availability.destroy');
+        Route::get('/dashboard', [ProposalDemoController::class, 'dashboard'])->name('dashboard');
+        Route::get('/queue', [ProposalDemoController::class, 'facultyQueue'])->name('queue.index');
+        Route::get('/requests/{consultationRequest}', [ProposalDemoController::class, 'facultyShow'])->name('requests.show');
+        Route::post('/requests/{consultationRequest}/accept', [ProposalDemoController::class, 'acceptSuggestion'])->name('requests.accept');
+        Route::post('/requests/{consultationRequest}/review', [ProposalDemoController::class, 'review'])->name('requests.review');
+        Route::post('/requests/{consultationRequest}/propose', [ProposalDemoController::class, 'propose'])->name('requests.propose');
+        Route::post('/requests/{consultationRequest}/reject', [ProposalDemoController::class, 'rejectRequest'])->name('requests.reject');
+        Route::get('/appointments', [ProposalDemoController::class, 'facultyAppointments'])->name('appointments.index');
+        Route::get('/cases', [WorkflowExtensionController::class, 'cases'])->name('cases.index');
+        Route::get('/cases/{consultationCase}', [WorkflowExtensionController::class, 'showCase'])->name('cases.show');
+        Route::get('/referrals', [WorkflowExtensionController::class, 'referrals'])->name('referrals.index');
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
+        Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::post('/appointments/{appointment}/reject-reschedule', [ProposalDemoController::class, 'rejectReschedule'])->name('appointments.reject-reschedule');
+        Route::get('/availability', [ProposalDemoController::class, 'availability'])->name('availability.index');
+        Route::post('/availability', [ProposalDemoController::class, 'storeAvailability'])->name('availability.store');
+        Route::delete('/availability/{availability}', [ProposalDemoController::class, 'deleteAvailability'])->name('availability.destroy');
     });
 
-    foreach (['dean'=> 'dean', 'guidance-sao'=>'guidance', 'admin'=>'admin'] as $prefix=>$name) {
-        Route::get("/{$prefix}/dashboard",[ProposalDemoController::class,'dashboard'])->middleware('role:'.($name==='guidance'?'guidance_sao':$name))->name("{$name}.dashboard");
+    foreach (['dean' => 'dean', 'guidance-sao' => 'guidance', 'admin' => 'admin'] as $prefix => $name) {
+        Route::get("/{$prefix}/dashboard", [ProposalDemoController::class, 'dashboard'])
+            ->middleware('role:'.($name === 'guidance' ? 'guidance_sao' : $name))
+            ->name("{$name}.dashboard");
     }
 
     Route::prefix('admin')->name('admin.')->middleware('role:admin')->group(function () {
-        Route::get('/users',[ProposalDemoController::class,'adminUsers'])->name('users.index');
-        Route::post('/users',[ProposalDemoController::class,'storeAdminUser'])->name('users.store');
-        Route::post('/users/{user}/toggle',[ProposalDemoController::class,'toggleAdminUser'])->name('users.toggle');
-        Route::delete('/users/{user}',[ProposalDemoController::class,'deleteAdminUser'])->name('users.destroy');
-        Route::get('/academic-routing',[ProposalDemoController::class,'adminSection'])->defaults('section','academic')->name('academic.index');
-        Route::get('/reports',[ProposalDemoController::class,'adminSection'])->defaults('section','reports')->name('reports.index');
-        Route::get('/audit-logs',[ProposalDemoController::class,'adminSection'])->defaults('section','audit')->name('audit.index');
-        Route::get('/scheduling-settings',[ProposalDemoController::class,'adminSection'])->defaults('section','scheduling')->name('settings');
-        Route::get('/notifications',[ProposalDemoController::class,'adminSection'])->defaults('section','notifications')->name('notifications.index');
+        Route::get('/users', [ProposalDemoController::class, 'adminUsers'])->name('users.index');
+        Route::post('/users', [ProposalDemoController::class, 'storeAdminUser'])->name('users.store');
+        Route::post('/users/{user}/toggle', [ProposalDemoController::class, 'toggleAdminUser'])->name('users.toggle');
+        Route::delete('/users/{user}', [ProposalDemoController::class, 'deleteAdminUser'])->name('users.destroy');
+        require __DIR__.'/academic.php';
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
+        Route::get('/audit-logs', [\App\Http\Controllers\AuditLogController::class, 'index'])->name('audit.index');
+        Route::get('/scheduling-settings', [ProposalDemoController::class, 'adminSection'])->defaults('section', 'scheduling')->name('settings');
+        Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     });
 
     Route::prefix('dean')->name('dean.')->middleware('role:dean')->group(function () {
-        Route::get('/cases',[ProposalDemoController::class,'roleSection'])->defaults('section','cases')->name('cases.index');
-        Route::get('/referrals',[ProposalDemoController::class,'roleSection'])->defaults('section','referrals')->name('referrals.index');
-        Route::get('/reports',[ProposalDemoController::class,'roleSection'])->defaults('section','reports')->name('reports.index');
-        Route::get('/notifications',[ProposalDemoController::class,'roleSection'])->defaults('section','notifications')->name('notifications.index');
+        Route::get('/cases', [WorkflowExtensionController::class, 'cases'])->name('cases.index');
+        Route::get('/cases/{consultationCase}', [WorkflowExtensionController::class, 'showCase'])->name('cases.show');
+        Route::get('/referrals', [WorkflowExtensionController::class, 'referrals'])->name('referrals.index');
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
+        Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     });
 
     Route::prefix('guidance-sao')->name('guidance.')->middleware('role:guidance_sao')->group(function () {
-        Route::get('/cases',[ProposalDemoController::class,'roleSection'])->defaults('section','cases')->name('cases.index');
-        Route::get('/referrals',[ProposalDemoController::class,'roleSection'])->defaults('section','referrals')->name('referrals.index');
-        Route::get('/reports',[ProposalDemoController::class,'roleSection'])->defaults('section','reports')->name('reports.index');
-        Route::get('/notifications',[ProposalDemoController::class,'roleSection'])->defaults('section','notifications')->name('notifications.index');
+        Route::get('/cases', [WorkflowExtensionController::class, 'cases'])->name('cases.index');
+        Route::get('/cases/{consultationCase}', [WorkflowExtensionController::class, 'showCase'])->name('cases.show');
+        Route::get('/referrals', [WorkflowExtensionController::class, 'referrals'])->name('referrals.index');
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
+        Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     });
 });

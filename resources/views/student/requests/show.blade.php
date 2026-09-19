@@ -35,7 +35,7 @@
         @if($requestItem->appointmentSchedule)
         @php($appointment = $requestItem->appointmentSchedule)
         <div class="app-card">
-            <div class="section-title"><div><h2>Appointment</h2><p>Smart-scheduling result</p></div><span class="status-badge status-{{ strtolower($appointment->appointment_status) }}">{{ str($appointment->appointment_status)->replace('_', ' ') }}</span></div>
+            <div class="section-title"><div><h2>Appointment</h2></div><span class="status-badge status-{{ strtolower($appointment->appointment_status) }}">{{ str($appointment->appointment_status)->replace('_', ' ') }}</span></div>
             <div class="detail-grid">
                 <div class="detail-item"><span>Faculty</span><strong>{{ $appointment->faculty?->name }}</strong></div>
                 <div class="detail-item"><span>Date and time</span><strong>{{ $appointment->scheduled_date->format('M d, Y') }} · {{ \Carbon\Carbon::parse($appointment->start_time)->format('g:i A') }}–{{ \Carbon\Carbon::parse($appointment->end_time)->format('g:i A') }}</strong></div>
@@ -47,8 +47,8 @@
         @endif
 
         @foreach($case?->actionPlans ?? [] as $plan)
-        <div class="app-card wip-section">
-            <div class="section-title"><div><h2>{{ $plan->title }}</h2><p>Action plan · {{ str($plan->status)->title() }}</p></div><div class="action-row"><span class="wip-badge">Work in Progress</span><span class="status-badge status-{{ $plan->student_acknowledgment_status }}">{{ str($plan->student_acknowledgment_status)->replace('_', ' ') }}</span></div></div>
+        <div class="app-card">
+            <div class="section-title"><div><h2>{{ $plan->title }}</h2><p>Action plan · {{ str($plan->status)->title() }}</p></div><div class="action-row"><span class="status-badge status-active">Case follow-up</span><span class="status-badge status-{{ $plan->student_acknowledgment_status }}">{{ str($plan->student_acknowledgment_status)->replace('_', ' ') }}</span></div></div>
             <p>{{ $plan->summary }}</p>
             @if($plan->items->isNotEmpty())<ol class="mb-3">@foreach($plan->items as $item)<li class="mb-2">{{ $item->description }} @if($item->due_date)<small class="text-muted">— due {{ $item->due_date->format('M d, Y') }}</small>@endif</li>@endforeach</ol>@endif
             @if($plan->student_acknowledgment_status === 'pending')
@@ -62,11 +62,11 @@
 
     <div class="col-xl-4">
         <div class="app-card">
-            <div class="section-title"><div><h2>Routing & review</h2><p>Automated suggestions remain advisory</p></div></div>
+            <div class="section-title"><div><h2>Routing & review</h2></div></div>
             <div class="system-note mb-3"><strong>Automated suggestion</strong><br>{{ $requestItem->triageLog?->detected_category }} · {{ $requestItem->triageLog?->detected_priority }}<br><span>{{ $requestItem->triageLog?->triage_reason }}</span></div>
             <div class="detail-item"><span>Human review</span><strong>{{ str($requestItem->triageLog?->review_status ?? 'pending')->replace('_', ' ')->title() }}</strong></div>
             @if($requestItem->triageLog?->reviewer)<div class="detail-item mt-3"><span>Reviewed by</span><strong>{{ $requestItem->triageLog->reviewer->name }}</strong></div>@endif
-            <div class="privacy-note mt-3">Sensitive case notes are not shown in the student view. You will receive only the statuses, decisions, action plans, and follow-up information authorized for you.</div>
+
         </div>
 
         <div class="app-card">
@@ -81,7 +81,7 @@
         </div>
 
         @if(($case?->referrals ?? collect())->isNotEmpty())
-        <div class="app-card wip-section"><div class="section-title"><div><h2>Referrals</h2><p>Only minimum-necessary status information is shown</p></div><span class="wip-badge">Work in Progress</span></div>@foreach($case->referrals as $referral)<div class="border-bottom py-3"><strong>{{ $referral->referral_number }}</strong><br><small>{{ \App\Models\User::roleDisplayName($referral->target_role) }} · {{ ucfirst($referral->urgency) }}</small><br><span class="status-badge status-{{ $referral->status }} mt-2">{{ $referral->status }}</span></div>@endforeach</div>
+        <div class="app-card"><div class="section-title"><div><h2>Referrals</h2></div><span class="status-badge status-active">Case referral</span></div>@foreach($case->referrals as $referral)<div class="border-bottom py-3"><strong>{{ $referral->referral_number }}</strong><br><small>{{ \App\Models\User::roleDisplayName($referral->target_role) }} · {{ ucfirst($referral->urgency) }}</small><br><span class="status-badge status-{{ $referral->status }} mt-2">{{ $referral->status }}</span></div>@endforeach</div>
         @endif
     </div>
 </div>

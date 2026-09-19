@@ -4,7 +4,7 @@
 @section('content')
 <div class="page-heading">
     <h1>Create Faculty Account</h1>
-    <p>Faculty accounts are created by the admin.</p>
+
 </div>
 
 @if($errors->any())

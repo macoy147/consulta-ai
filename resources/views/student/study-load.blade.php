@@ -2,10 +2,10 @@
 @section('title', 'Verified study load - CONSULTA.AI')
 
 @section('content')
-<div class="page-heading"><div><h1>Verified study load</h1><p>This authoritative enrollment context is used for deterministic subject-to-faculty routing. It is not an AI decision.</p></div></div>
+<div class="page-heading"><div><h1>Verified study load</h1></div></div>
 
 @if(!$studyLoad)
-    <div class="app-card"><div class="empty-state"><strong>No active verified study load</strong>An authorized administrator must import or encode your current enrollment before subject-specific routing can be used.</div></div>
+    <div class="app-card"><div class="empty-state"><strong>No active verified study load</strong></div></div>
 @else
     <div class="app-card mb-4">
         <div class="detail-grid">
@@ -18,7 +18,7 @@
         </div>
     </div>
     <div class="app-card">
-        <div class="section-title"><div><h2>Enrolled class offerings</h2><p>Routing uses the exact EDP offering and official faculty assignment.</p></div><a class="btn btn-charcoal btn-sm" href="{{ route('student.requests.create') }}">Use in a request</a></div>
+        <div class="section-title"><div><h2>Enrolled class offerings</h2></div><a class="btn btn-charcoal btn-sm" href="{{ route('student.requests.create') }}">Use in a request</a></div>
         <div class="table-responsive"><table class="table">
             <thead><tr><th>EDP</th><th>Subject</th><th>Type</th><th>Schedule</th><th>Room / Mode</th><th>Assigned faculty</th></tr></thead>
             <tbody>

@@ -20,19 +20,19 @@ class ConsultaDemoSeeder extends Seeder
         DB::transaction(function () {
             $password = Hash::make('password123');
             $users = [
-                ['student@consulta.ai', '19106517', 'Justin Tago', User::ROLE_STUDENT, null, null],
-                ['student2@consulta.ai', '19106518', 'Angela Flores', User::ROLE_STUDENT, null, null],
-                ['student3@consulta.ai', '19106519', 'Mark Villanueva', User::ROLE_STUDENT, null, null],
-                ['student4@consulta.ai', '19106520', 'Nicole Ramos', User::ROLE_STUDENT, null, null],
-                ['student5@consulta.ai', '19106521', 'Paolo Garcia', User::ROLE_STUDENT, null, null],
-                ['faculty@consulta.ai', 'FAC-2026-001', 'Dr. Maria Santos', User::ROLE_FACULTY, 'Faculty Adviser', 'Computing Studies'],
-                ['faculty2@consulta.ai', 'FAC-2026-002', 'Prof. Adrian Reyes', User::ROLE_FACULTY, 'Faculty Member', 'Computing Studies'],
-                ['faculty3@consulta.ai', 'FAC-2026-003', 'Prof. Liza Navarro', User::ROLE_FACULTY, 'Faculty Member', 'General Education'],
-                ['faculty4@consulta.ai', 'FAC-2026-004', 'Engr. Carlo Mendoza', User::ROLE_FACULTY, 'Faculty Member', 'Computing Studies'],
-                ['faculty5@consulta.ai', 'FAC-2026-005', 'Ms. Sofia Lim', User::ROLE_FACULTY, 'Faculty Member', 'Computing Studies'],
-                ['dean@consulta.ai', 'DEA-2026-001', 'Dr. Elena Cruz', User::ROLE_DEAN, 'College Dean', 'Computing Studies'],
-                ['guidance@consulta.ai', 'GUI-2026-001', 'Ana Reyes', User::ROLE_GUIDANCE_SAO, 'Guidance Counselor', 'Student Support Services'],
-                ['admin@consulta.ai', 'ADM-2026-001', 'System Administrator', User::ROLE_ADMIN, 'System Administrator', 'Information Systems'],
+                ['student@consulta.ai', '20000001', 'Alex Sample', User::ROLE_STUDENT, null, null],
+                ['student2@consulta.ai', '20000002', 'Jordan Sample', User::ROLE_STUDENT, null, null],
+                ['student3@consulta.ai', '20000003', 'Taylor Sample', User::ROLE_STUDENT, null, null],
+                ['student4@consulta.ai', '20000004', 'Morgan Sample', User::ROLE_STUDENT, null, null],
+                ['student5@consulta.ai', '20000005', 'Casey Sample', User::ROLE_STUDENT, null, null],
+                ['faculty@consulta.ai', 'FAC-2026-001', 'Dr. Avery Sample', User::ROLE_FACULTY, 'Faculty Adviser', 'Computing Studies'],
+                ['faculty2@consulta.ai', 'FAC-2026-002', 'Prof. Riley Sample', User::ROLE_FACULTY, 'Faculty Member', 'Computing Studies'],
+                ['faculty3@consulta.ai', 'FAC-2026-003', 'Prof. Quinn Sample', User::ROLE_FACULTY, 'Faculty Member', 'General Education'],
+                ['faculty4@consulta.ai', 'FAC-2026-004', 'Prof. Jamie Sample', User::ROLE_FACULTY, 'Faculty Member', 'Computing Studies'],
+                ['faculty5@consulta.ai', 'FAC-2026-005', 'Prof. Drew Sample', User::ROLE_FACULTY, 'Faculty Member', 'Computing Studies'],
+                ['dean@consulta.ai', 'DEA-2026-001', 'Dr. Robin Sample', User::ROLE_DEAN, 'College Dean', 'Computing Studies'],
+                ['guidance@consulta.ai', 'GUI-2026-001', 'Sam Sample', User::ROLE_GUIDANCE_SAO, 'Guidance Counselor', 'Student Support Services'],
+                ['admin@consulta.ai', 'ADM-2026-001', 'Demo Administrator', User::ROLE_ADMIN, 'Demo Administrator', 'Information Systems'],
             ];
 
             foreach ($users as [$email, $id, $name, $role, $title, $department]) {
@@ -143,6 +143,7 @@ class ConsultaDemoSeeder extends Seeder
                 ['subject_consultation', 'Subject Consultation', 'Normal'],
                 ['academic_advising', 'Academic Advising', 'Normal'],
                 ['general_consultation', 'General Consultation', 'Low'],
+                ['policy_exception', 'Policy / Academic Escalation', 'High'],
                 ['student_welfare', 'Student Welfare', 'High'],
             ];
             foreach ($categories as [$code, $name, $priority]) {

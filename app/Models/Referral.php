@@ -12,28 +12,20 @@ class Referral extends Model
         'referred_by',
         'target_role',
         'target_user_id',
-        'target_office_type',
-        'referral_reason',
+        'target_office',
+        'reason',
         'minimum_necessary_summary',
-        'urgency',
-        'consent_required',
-        'consent_status',
-        'consent_exception_reason',
         'status',
         'referred_at',
-        'accepted_by',
-        'accepted_at',
-        'completed_at',
+        'resolved_at',
     ];
 
     protected function casts(): array
     {
         return [
             'minimum_necessary_summary' => 'encrypted',
-            'consent_required' => 'boolean',
             'referred_at' => 'datetime',
-            'accepted_at' => 'datetime',
-            'completed_at' => 'datetime',
+            'resolved_at' => 'datetime',
         ];
     }
 

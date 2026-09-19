@@ -2,7 +2,7 @@
 @section('title', 'My requests and cases - CONSULTA.AI')
 
 @section('content')
-<div class="page-heading"><div><h1>My requests & cases</h1><p>Search, filter, and follow every submitted concern through the complete lifecycle.</p></div><div class="page-actions"><a href="{{ route('student.requests.create') }}" class="btn btn-charcoal">New request</a></div></div>
+<div class="page-heading"><div><h1>My requests & cases</h1></div><div class="page-actions"><a href="{{ route('student.requests.create') }}" class="btn btn-charcoal">New request</a></div></div>
 
 <div class="app-card">
     <form method="GET" class="row g-2 mb-3">
@@ -24,7 +24,7 @@
                 <td><a class="btn btn-sm btn-outline-charcoal" href="{{ route('student.requests.show', $item) }}">Open</a></td>
             </tr>
         @empty
-            <tr><td colspan="7"><div class="empty-state"><strong>No matching requests</strong>Adjust the filters or submit a new consultation request.</div></td></tr>
+            <tr><td colspan="7"><div class="empty-state"><strong>No matching requests</strong></div></td></tr>
         @endforelse
         </tbody>
     </table></div>

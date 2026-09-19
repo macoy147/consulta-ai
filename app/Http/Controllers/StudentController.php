@@ -13,6 +13,7 @@ use App\Models\StudyLoadItem;
 use App\Models\SystemNotification;
 use App\Models\User;
 use App\Services\AuditService;
+use App\Services\AutomatedTriageService;
 use App\Services\ConsultationRoutingService;
 use App\Services\SmartSchedulingService;
 use Illuminate\Http\Request;
@@ -25,6 +26,7 @@ class StudentController extends Controller
 {
     public function __construct(
         private readonly ConsultationRoutingService $routing,
+        private readonly AutomatedTriageService $triage,
         private readonly SmartSchedulingService $scheduling,
         private readonly AuditService $audit,
     ) {}
@@ -125,7 +127,9 @@ class StudentController extends Controller
         $student = Auth::user();
 
         $validated = $request->validate([
-            'request_type' => ['required', Rule::in(['subject', 'advising', 'policy', 'welfare', 'general'])],
+            // The request type is generated from the title and concern details.
+            // Keep this nullable only for compatibility with older clients.
+            'request_type' => ['nullable', Rule::in(['subject', 'advising', 'policy', 'welfare', 'general'])],
             'study_load_item_id' => [
                 Rule::requiredIf(fn () => $request->input('request_type') === 'subject'),
                 'nullable',
@@ -147,22 +151,34 @@ class StudentController extends Controller
             'attachments.*' => ['file', 'mimes:pdf,jpg,jpeg,png,doc,docx', 'max:5120'],
         ]);
 
+        $assessment = $this->triage->assessAutomatically(
+            $validated['concern_title'],
+            $validated['concern_description'],
+            filled($validated['study_load_item_id'] ?? null),
+        );
+        $detectedRequestType = $assessment['request_type'];
+        if ($detectedRequestType === 'subject' && empty($validated['study_load_item_id'])) {
+            return back()->withErrors([
+                'study_load_item_id' => 'Select the verified study-load subject related to this concern.',
+            ])->withInput();
+        }
+
         $activeTerm = AcademicTerm::active()->first();
         $studyLoadItem = isset($validated['study_load_item_id'])
             ? StudyLoadItem::with('studyLoad')->find($validated['study_load_item_id'])
             : null;
 
-        $consultation = DB::transaction(function () use ($validated, $student, $activeTerm, $studyLoadItem, $request) {
+        $consultation = DB::transaction(function () use ($validated, $student, $activeTerm, $studyLoadItem, $request, $detectedRequestType, $assessment) {
             $consultation = ConsultationRequest::create([
                 'student_id' => $student->id,
                 'academic_term_id' => $studyLoadItem?->studyLoad?->academic_term_id ?? $activeTerm?->id,
                 'study_load_item_id' => $studyLoadItem?->id,
                 'student_selected_recipient_id' => $validated['student_selected_recipient_id'] ?? null,
-                'request_type' => $validated['request_type'],
+                'request_type' => $detectedRequestType,
                 'concern_title' => $validated['concern_title'],
                 'concern_description' => $validated['concern_description'],
-                'category' => 'Awaiting automated suggestion',
-                'priority' => 'Normal',
+                'category' => $assessment['category'],
+                'priority' => $assessment['priority'],
                 'preferred_date' => $validated['preferred_date'] ?? null,
                 'preferred_time' => $validated['preferred_time'] ?? null,
                 'preferred_mode' => $validated['preferred_mode'],
@@ -184,7 +200,7 @@ class StudentController extends Controller
                     'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
                     'file_size_bytes' => $file->getSize(),
                     'file_hash' => hash_file('sha256', $file->getRealPath()),
-                    'confidentiality_level' => $validated['request_type'] === 'welfare' ? 'restricted' : 'standard',
+                    'confidentiality_level' => $detectedRequestType === 'welfare' ? 'restricted' : 'standard',
                 ]);
             }
 

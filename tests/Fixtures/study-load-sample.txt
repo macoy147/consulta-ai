@@ -1,0 +1,25 @@
+CONSULTA.AI SAMPLE STUDY LOAD
+FICTIONAL SAMPLE - NOT AN OFFICIAL SCHOOL RECORD
+
+Student Name: Alex Sample
+Student ID: 20000001
+College: Computing Studies
+Program: BSIT
+Year Level: Third Year
+Section: 3B
+Semester: First Semester
+School Year: 2026-2027
+Enrollment Status: Sample only
+
+SUBJECTS AND CLASS SCHEDULE
+EDP CODE SUBJECT TYPE UNITS DAYS TIME ROOM
+EDP-311-A IT311 LEC 3 MWF 08:00-09:00 LAB-1
+EDP-312-A IT312 LEC 3 TTH 09:00-10:30 LAB-2
+EDP-107-A GE107 LEC 3 MWF 10:00-11:00 R-301
+
+Total Units: 9
+
+Sample only. All student and schedule details are fictional.
+For OCR testing and manual review in CONSULTA.AI.
+
+DEMONSTRATION DOCUMENT | Version 2.0

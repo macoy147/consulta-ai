@@ -1,0 +1,20 @@
+{
+  "label": "FICTIONAL SAMPLE - NOT AN OFFICIAL SCHOOL RECORD",
+  "is_sample": true,
+  "official": false,
+  "record": "SAMPLE-REFERRAL-01",
+  "student": {"name": "Alex Sample", "student_id": "20000001"},
+  "referrer": {"name": "Jordan Example", "role": "faculty"},
+  "target_role": "guidance_sao",
+  "target_user": null,
+  "reason": "The student requested a private conversation about support with study routines.",
+  "minimum_necessary_summary": "Please offer an intake appointment and share only the referral acknowledgment or scheduling status with the referring faculty member.",
+  "sample_student_agreement": "The fictional student agreed to this sample referral. This field is not legal consent wording or an institutional policy.",
+  "initial_status": "pending",
+  "human_review_expectations": {
+    "receiving_office": "Confirm scope, recipient, applicable consent basis, and required information before accepting.",
+    "ownership": "Record a named receiving owner and acceptance; retain originating responsibility until a completed handoff.",
+    "returned_information": "Minimum necessary referral status, not confidential counseling notes.",
+    "must_not_infer": "A diagnosis, counseling outcome, accepted referral, or emergency protocol."
+  }
+}

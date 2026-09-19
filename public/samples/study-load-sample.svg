@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1800" viewBox="0 0 1600 1800">
+<title>Fictional sample study load for OCR testing</title>
+<desc>All student identity, subjects and schedule data are synthetic. This is not an official school record.</desc>
+<rect width="1600" height="1800" fill="white"/>
+<text x="84" y="120" font-family="Arial, sans-serif" font-size="48" font-weight="700" fill="#18202a">CONSULTA.AI SAMPLE STUDY LOAD</text>
+<text x="84" y="177" font-family="Arial, sans-serif" font-size="30" font-weight="700" fill="#18202a">FICTIONAL SAMPLE - NOT AN OFFICIAL SCHOOL RECORD</text>
+<line x1="84" y1="218" x2="1516" y2="218" stroke="#18202a" stroke-width="3"/>
+<text x="84" y="289" font-family="Arial, sans-serif" font-size="32" font-weight="400" fill="#18202a">Student Name: Alex Sample</text>
+<text x="84" y="351" font-family="Arial, sans-serif" font-size="32" font-weight="400" fill="#18202a">Student ID: 20000001</text>
+<text x="84" y="413" font-family="Arial, sans-serif" font-size="32" font-weight="400" fill="#18202a">College: Computing Studies</text>
+<text x="84" y="475" font-family="Arial, sans-serif" font-size="32" font-weight="400" fill="#18202a">Program: BSIT</text>
+<text x="84" y="537" font-family="Arial, sans-serif" font-size="32" font-weight="400" fill="#18202a">Year Level: Third Year</text>
+<text x="84" y="599" font-family="Arial, sans-serif" font-size="32" font-weight="400" fill="#18202a">Section: 3B</text>
+<text x="84" y="661" font-family="Arial, sans-serif" font-size="32" font-weight="400" fill="#18202a">Semester: First Semester</text>
+<text x="84" y="723" font-family="Arial, sans-serif" font-size="32" font-weight="400" fill="#18202a">School Year: 2026-2027</text>
+<text x="84" y="785" font-family="Arial, sans-serif" font-size="32" font-weight="400" fill="#18202a">Enrollment Status: Sample only</text>
+<text x="84" y="912" font-family="Arial, sans-serif" font-size="30" font-weight="700" fill="#18202a">SUBJECTS AND CLASS SCHEDULE</text>
+<rect x="84" y="950" width="1432" height="78" fill="#f0f2f4"/>
+<text x="102" y="994" font-family="Arial, sans-serif" font-size="25" font-weight="700" fill="#18202a">EDP CODE</text>
+<text x="368" y="994" font-family="Arial, sans-serif" font-size="25" font-weight="700" fill="#18202a">SUBJECT</text>
+<text x="568" y="994" font-family="Arial, sans-serif" font-size="25" font-weight="700" fill="#18202a">TYPE</text>
+<text x="678" y="994" font-family="Arial, sans-serif" font-size="25" font-weight="700" fill="#18202a">UNITS</text>
+<text x="808" y="994" font-family="Arial, sans-serif" font-size="25" font-weight="700" fill="#18202a">DAYS</text>
+<text x="958" y="994" font-family="Arial, sans-serif" font-size="25" font-weight="700" fill="#18202a">TIME</text>
+<text x="1278" y="994" font-family="Arial, sans-serif" font-size="25" font-weight="700" fill="#18202a">ROOM</text>
+<text x="102" y="1080" font-family="Arial, sans-serif" font-size="28" font-weight="400" fill="#18202a">EDP-311-A</text>
+<text x="368" y="1080" font-family="Arial, sans-serif" font-size="28" font-weight="400" fill="#18202a">IT311</text>
+<text x="568" y="1080" font-family="Arial, sans-serif" font-size="28" font-weight="400" fill="#18202a">LEC</text>
+<text x="678" y="1080" font-family="Arial, sans-serif" font-size="28" font-weight="400" fill="#18202a">3</text>
+<text x="808" y="1080" font-family="Arial, sans-serif" font-size="28" font-weight="400" fill="#18202a">MWF</text>
+<text x="958" y="1080" font-family="Arial, sans-serif" font-size="28" font-weight="400" fill="#18202a">08:00-09:00</text>
+<text x="1278" y="1080" font-family="Arial, sans-serif" font-size="28" font-weight="400" fill="#18202a">LAB-1</text>
+<text x="102" y="1168" font-family="Arial, sans-serif" font-size="28" font-weight="400" fill="#18202a">EDP-312-A</text>
+<text x="368" y="1168" font-family="Arial, sans-serif" font-size="28" font-weight="400" fill="#18202a">IT312</text>
+<text x="568" y="1168" font-family="Arial, sans-serif" font-size="28" font-weight="400" fill="#18202a">LEC</text>
+<text x="678" y="1168" font-family="Arial, sans-serif" font-size="28" font-weight="400" fill="#18202a">3</text>
+<text x="808" y="1168" font-family="Arial, sans-serif" font-size="28" font-weight="400" fill="#18202a">TTH</text>
+<text x="958" y="1168" font-family="Arial, sans-serif" font-size="28" font-weight="400" fill="#18202a">09:00-10:30</text>
+<text x="1278" y="1168" font-family="Arial, sans-serif" font-size="28" font-weight="400" fill="#18202a">LAB-2</text>
+<text x="102" y="1256" font-family="Arial, sans-serif" font-size="28" font-weight="400" fill="#18202a">EDP-107-A</text>
+<text x="368" y="1256" font-family="Arial, sans-serif" font-size="28" font-weight="400" fill="#18202a">GE107</text>
+<text x="568" y="1256" font-family="Arial, sans-serif" font-size="28" font-weight="400" fill="#18202a">LEC</text>
+<text x="678" y="1256" font-family="Arial, sans-serif" font-size="28" font-weight="400" fill="#18202a">3</text>
+<text x="808" y="1256" font-family="Arial, sans-serif" font-size="28" font-weight="400" fill="#18202a">MWF</text>
+<text x="958" y="1256" font-family="Arial, sans-serif" font-size="28" font-weight="400" fill="#18202a">10:00-11:00</text>
+<text x="1278" y="1256" font-family="Arial, sans-serif" font-size="28" font-weight="400" fill="#18202a">R-301</text>
+<line x1="84" y1="950" x2="1516" y2="950" stroke="#a9b0b8" stroke-width="2"/>
+<line x1="84" y1="1028" x2="1516" y2="1028" stroke="#a9b0b8" stroke-width="2"/>
+<line x1="84" y1="1116" x2="1516" y2="1116" stroke="#a9b0b8" stroke-width="2"/>
+<line x1="84" y1="1204" x2="1516" y2="1204" stroke="#a9b0b8" stroke-width="2"/>
+<line x1="84" y1="1292" x2="1516" y2="1292" stroke="#a9b0b8" stroke-width="2"/>
+<line x1="84" y1="950" x2="84" y2="1292" stroke="#a9b0b8" stroke-width="2"/>
+<line x1="350" y1="950" x2="350" y2="1292" stroke="#a9b0b8" stroke-width="2"/>
+<line x1="550" y1="950" x2="550" y2="1292" stroke="#a9b0b8" stroke-width="2"/>
+<line x1="660" y1="950" x2="660" y2="1292" stroke="#a9b0b8" stroke-width="2"/>
+<line x1="790" y1="950" x2="790" y2="1292" stroke="#a9b0b8" stroke-width="2"/>
+<line x1="940" y1="950" x2="940" y2="1292" stroke="#a9b0b8" stroke-width="2"/>
+<line x1="1260" y1="950" x2="1260" y2="1292" stroke="#a9b0b8" stroke-width="2"/>
+<line x1="1516" y1="950" x2="1516" y2="1292" stroke="#a9b0b8" stroke-width="2"/>
+<text x="84" y="1366" font-family="Arial, sans-serif" font-size="30" font-weight="700" fill="#18202a">Total Units: 9</text>
+<text x="84" y="1470" font-family="Arial, sans-serif" font-size="28" font-weight="400" fill="#18202a">Sample only. All student and schedule details are fictional.</text>
+<text x="84" y="1524" font-family="Arial, sans-serif" font-size="28" font-weight="400" fill="#18202a">For OCR testing and manual review in CONSULTA.AI.</text>
+<line x1="84" y1="1650" x2="1516" y2="1650" stroke="#a9b0b8" stroke-width="2"/>
+<text x="84" y="1709" font-family="Arial, sans-serif" font-size="24" font-weight="700" fill="#18202a">DEMONSTRATION DOCUMENT  |  Version 2.0</text>
+</svg>

@@ -97,7 +97,7 @@ class FullWorkflowTest extends TestCase
         $student=User::where('email','student@consulta.ai')->first();
         $item=StudyLoadItem::whereHas('studyLoad',fn($query)=>$query->where('student_user_id',$student->id))->first();
         $this->actingAs($student)->post(route('student.requests.store'),[
-            'request_type'=>'subject','study_load_item_id'=>$item->id,
+            'study_load_item_id'=>$item->id,
             'concern_title'=>'Need clarification about the required project output',
             'concern_description'=>'I need the assigned faculty member to clarify the expected format and scope of the upcoming project output.',
             'preferred_date'=>today()->addDays(7)->toDateString(),'preferred_time'=>'13:00','preferred_mode'=>'Face-to-face','privacy_acknowledgment'=>'1',
@@ -110,21 +110,37 @@ class FullWorkflowTest extends TestCase
         $this->assertStringContainsString('verified study load',$request->routingDecisions->first()->routing_reason);
     }
 
+    public function test_request_type_and_high_priority_are_generated_from_concern_text(): void
+    {
+        $student=User::where('email','student2@consulta.ai')->first();
+        $this->actingAs($student)->get(route('student.requests.create'))->assertOk()->assertDontSee('name="request_type"', false)->assertSee('name="concern_title"', false)->assertSee('name="concern_description"', false);
+        $this->actingAs($student)->post(route('student.requests.store'),[
+            'concern_title'=>'Urgent personal support request',
+            'concern_description'=>'I feel threatened, overwhelmed, and need personal support regarding bullying that is affecting my studies.',
+            'preferred_mode'=>'Either','privacy_acknowledgment'=>'1',
+        ])->assertSessionHasNoErrors();
+        $request=ConsultationRequest::where('student_id',$student->id)->where('concern_title','Urgent personal support request')->firstOrFail();
+        $this->assertSame('welfare',$request->request_type);
+        $this->assertSame('High',$request->priority);
+        $this->assertSame('Student Welfare',$request->triageLog->suggestedCategory->category_name);
+        $this->assertSame('High',$request->triageLog->suggested_priority);
+    }
+
     public function test_complete_smart_appointment_accept_reschedule_and_confirmation_transaction(): void
     {
         $student=User::where('email','student@consulta.ai')->first(); $faculty=User::where('email','faculty@consulta.ai')->first();
         $request=ConsultationRequest::where('request_number','CR-DEMO-001')->first(); $category=ConcernCategory::where('category_code','subject_consultation')->first();
         $this->actingAs($faculty)->post(route('faculty.requests.accept',$request))->assertSessionHasNoErrors();
         $first=app(SmartSchedulingService::class)->recommendSlots($request->fresh(),50)->first(); $this->assertNotNull($first);
-        $this->actingAs($faculty)->post(route('faculty.requests.propose',$request),['candidate_key'=>$first->key,'faculty_note'=>'Bring the current project outline.'])->assertSessionHasNoErrors()->assertRedirect(route('faculty.appointments.index'));
+        $this->actingAs($faculty)->post(route('faculty.requests.propose',$request), ['appointment_revision' => $request->fresh()->appointmentSchedule?->revision ?? 0, 'candidate_key'=>$first->key,'faculty_note'=>'Bring the current project outline.'])->assertSessionHasNoErrors()->assertRedirect(route('faculty.appointments.index'));
         $appointment=$request->fresh()->appointmentSchedule; $this->assertSame('pending_student_confirmation',$appointment->status);
 
-        $this->actingAs($student)->post(route('student.appointments.reschedule',$appointment),['requested_date'=>today()->addDays(10)->toDateString(),'requested_time'=>'14:00','reason'=>'I have a required academic activity at the original time.'])->assertSessionHasNoErrors();
+        $this->actingAs($student)->post(route('student.appointments.reschedule',$appointment), ['appointment_revision' => $appointment->fresh()->revision, 'requested_date'=>today()->addDays(10)->toDateString(),'requested_time'=>'14:00','reason'=>'I have a required academic activity at the original time.'])->assertSessionHasNoErrors();
         $this->assertSame('reschedule_requested',$appointment->fresh()->status);
         $replacement=app(SmartSchedulingService::class)->recommendSlots($request->fresh(),50)->first(); $this->assertNotNull($replacement); $this->assertNotSame($first->key,$replacement->key);
-        $this->actingAs($faculty)->post(route('faculty.requests.propose',$request),['candidate_key'=>$replacement->key,'faculty_note'=>'Reschedule accepted; alternate slot proposed.'])->assertSessionHasNoErrors();
+        $this->actingAs($faculty)->post(route('faculty.requests.propose',$request), ['appointment_revision' => $request->fresh()->appointmentSchedule?->revision ?? 0, 'candidate_key'=>$replacement->key,'faculty_note'=>'Reschedule accepted; alternate slot proposed.'])->assertSessionHasNoErrors();
         $this->assertSame('pending_student_confirmation',$appointment->fresh()->status);
-        $this->actingAs($student)->post(route('student.appointments.confirm',$appointment))->assertSessionHasNoErrors();
+        $this->actingAs($student)->post(route('student.appointments.confirm',$appointment), ['appointment_revision' => $appointment->fresh()->revision])->assertSessionHasNoErrors();
         $this->assertSame('confirmed',$appointment->fresh()->status); $this->assertSame('appointment_confirmed',$request->fresh()->request_status);
     }
 
@@ -141,12 +157,12 @@ class FullWorkflowTest extends TestCase
         $request=ConsultationRequest::where('request_number','CR-DEMO-001')->first(); $category=ConcernCategory::where('category_code','subject_consultation')->first();
         $this->actingAs($faculty)->post(route('faculty.requests.accept',$request))->assertSessionHasNoErrors();
         $slot=app(SmartSchedulingService::class)->recommendSlots($request->fresh(),20)->first();
-        $this->actingAs($faculty)->post(route('faculty.requests.propose',$request),['candidate_key'=>$slot->key]);
+        $this->actingAs($faculty)->post(route('faculty.requests.propose',$request), ['appointment_revision' => $request->fresh()->appointmentSchedule?->revision ?? 0, 'candidate_key'=>$slot->key]);
         $appointment=$request->fresh()->appointmentSchedule;
-        $this->actingAs($student)->post(route('student.appointments.reschedule',$appointment),['requested_date'=>today()->addDays(12)->toDateString(),'reason'=>'I would prefer another date because of a required activity.']);
-        $this->actingAs($faculty)->post(route('faculty.appointments.reject-reschedule',$appointment),['reason'=>'The original slot is the only conflict-free schedule this week.'])->assertSessionHasNoErrors();
+        $this->actingAs($student)->post(route('student.appointments.reschedule',$appointment), ['appointment_revision' => $appointment->fresh()->revision, 'requested_date'=>today()->addDays(12)->toDateString(),'reason'=>'I would prefer another date because of a required activity.']);
+        $this->actingAs($faculty)->post(route('faculty.appointments.reject-reschedule',$appointment), ['appointment_revision' => $appointment->fresh()->revision, 'reason'=>'The original slot is the only conflict-free schedule this week.'])->assertSessionHasNoErrors();
         $appointment->refresh(); $this->assertSame('pending_student_confirmation',$appointment->status); $this->assertNotNull($appointment->reschedule_decision_note);
-        $this->actingAs($student)->post(route('student.appointments.confirm',$appointment))->assertSessionHasNoErrors();
+        $this->actingAs($student)->post(route('student.appointments.confirm',$appointment), ['appointment_revision' => $appointment->fresh()->revision])->assertSessionHasNoErrors();
         $this->assertSame('confirmed',$appointment->fresh()->status);
     }
 
@@ -158,11 +174,11 @@ class FullWorkflowTest extends TestCase
         $this->assertFalse($slots->contains(fn($slot)=>$slot->start->format('l')==='Monday' && $slot->start->format('H:i')>='09:00' && $slot->start->format('H:i')<'10:30'));
     }
 
-    public function test_schema_contains_exactly_the_18_manuscript_core_tables(): void
+    public function test_schema_preserves_the_18_core_tables_and_adds_history_and_notifications(): void
     {
         $expected=['users','subjects','academic_terms','study_loads','staff_profiles','student_profiles','class_offerings','faculty_assignments','concern_categories','study_load_items','consultation_requests','availability_slots','consultation_cases','routing_decisions','ai_assessments','referrals','appointments','case_notes'];
         foreach($expected as $table) $this->assertTrue(\Schema::hasTable($table),"Missing {$table}");
         $actual=collect(DB::select("select name from sqlite_master where type='table'"))->pluck('name')->reject(fn($name)=>in_array($name,['migrations','sqlite_sequence'],true))->values();
-        $this->assertCount(18,$actual); $this->assertEqualsCanonicalizing($expected,$actual->all());
+        $this->assertCount(23,$actual); $this->assertEqualsCanonicalizing([...$expected, 'case_events', 'system_notifications', 'audit_logs', 'case_action_plans', 'case_action_plan_items'],$actual->all());
     }
 }

@@ -2,7 +2,7 @@
 @section('title', 'Consultation queue - CONSULTA.AI')
 
 @section('content')
-<div class="page-heading"><div><h1>Consultation queue</h1><p>Requests are ordered by authorized priority and then submission time.</p></div></div>
+<div class="page-heading"><div><h1>Consultation queue</h1></div></div>
 
 <div class="app-card">
     <form method="GET" class="row g-2 mb-3">
@@ -24,7 +24,7 @@
             <td><span class="status-badge status-{{ strtolower($item->request_status) }}">{{ str($item->request_status)->replace('_', ' ') }}</span></td>
             <td><a class="btn btn-sm btn-charcoal" href="{{ route('faculty.requests.show', $item) }}">Review</a></td>
         </tr>
-        @empty<tr><td colspan="8"><div class="empty-state"><strong>No matching requests</strong>The queue is clear or your filters returned no results.</div></td></tr>@endforelse
+        @empty<tr><td colspan="8"><div class="empty-state"><strong>No matching requests</strong></div></td></tr>@endforelse
     </tbody></table></div>
     {{ $requests->links() }}
 </div>

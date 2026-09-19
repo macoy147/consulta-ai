@@ -2,39 +2,150 @@
 
 namespace App\Services;
 
+use App\Models\AppointmentSchedule;
+use App\Models\CaseEvent;
+use App\Models\ConsultationCase;
+use App\Models\Referral;
 use App\Models\SystemNotification;
 use App\Models\User;
+use App\Support\CaseAccess;
+use Illuminate\Support\Str;
 
 class NotificationService
 {
-    public function send(
-        User|int $recipient,
-        string $title,
-        string $message,
-        string $type = 'info',
-        ?string $actionUrl = null,
-        string $priority = 'normal',
-    ): SystemNotification {
-        return SystemNotification::create([
-            'user_id' => $recipient instanceof User ? $recipient->id : $recipient,
-            'title' => $title,
-            'message' => $message,
-            'notification_type' => $type,
-            'action_url' => $actionUrl,
-            'priority' => $priority,
-        ]);
+    public function requestSubmitted(ConsultationCase $case): void
+    {
+        foreach ([$case->student_id, $case->assigned_user_id] as $id) {
+            $user = User::find($id);
+            if ($user && CaseAccess::canViewFull($case, $user)) {
+                $this->deliver($user, 'request:'.$case->id, 'request',
+                    $user->isStudent() ? 'Request submitted' : 'New consultation request',
+                    'Open the request to view its current status.', $case);
+            }
+        }
     }
 
-    public function sendToRole(
-        string $role,
-        string $title,
-        string $message,
-        string $type = 'info',
-        ?string $actionUrl = null,
-        string $priority = 'normal',
-    ): void {
-        User::where('role', $role)
-            ->where('account_status', 'active')
-            ->each(fn (User $user) => $this->send($user, $title, $message, $type, $actionUrl, $priority));
+    public function caseEvent(CaseEvent $event): void
+    {
+        $case = $event->consultationCase;
+        if ($event->appointment_id && (str_starts_with($event->event_type, 'appointment_')
+            || str_starts_with($event->event_type, 'reschedule_') || str_starts_with($event->event_type, 'attendance_')
+            || $event->event_type === 'case_closed')) {
+            SystemNotification::where('appointment_id', $event->appointment_id)
+                ->where('notification_type', 'appointment_reminder')->whereNull('invalidated_at')->update(['invalidated_at' => now()]);
+        }
+        if (in_array($event->event_type, ['referral_created', 'referral_updated'], true)) {
+            $referral = Referral::where('consultation_case_id', $case->id)
+                ->where('referral_number', $event->metadata['referral_number'] ?? '')->first();
+            if (! $referral) return;
+            $id = $event->event_type === 'referral_created' ? $referral->target_user_id : $referral->referred_by;
+            $user = $id ? User::find($id) : null;
+            if ($user && $user->id !== $event->actor_user_id
+                && CaseAccess::scopeReferrals(Referral::whereKey($referral->id), $user)->exists()) {
+                $this->deliver($user, 'event:'.$event->id, 'referral',
+                    $event->event_type === 'referral_created' ? 'New referral' : 'Referral updated',
+                    'Open the referral to review its current status.', $case, $event, $referral);
+            }
+            return;
+        }
+        $titles = [
+            'appointment_proposed' => 'Appointment proposed', 'appointment_replaced' => 'Appointment schedule changed',
+            'appointment_confirmed' => 'Appointment confirmed', 'reschedule_requested' => 'Reschedule requested',
+            'reschedule_declined' => 'Original schedule proposed again', 'appointment_cancelled' => 'Appointment cancelled',
+            'attendance_completed' => 'Consultation completed', 'attendance_no_show' => 'Attendance updated',
+            'case_closed' => 'Case closed', 'case_reopened' => 'Case reopened', 'case_status_updated' => 'Case status updated',
+            'assessment_modified' => 'Request reviewed', 'assessment_accepted' => 'Request reviewed',
+        ];
+        if (! isset($titles[$event->event_type])) return;
+        $studentAllowed = $event->visibility_scope === 'student_visible'
+            || in_array($event->event_type, ['case_closed', 'case_reopened', 'case_status_updated'], true);
+        $ids = [$case->assigned_user_id];
+        if ($studentAllowed) $ids[] = $case->student_id;
+        foreach (array_unique(array_filter($ids)) as $id) {
+            $user = User::find($id);
+            if (! $user || $user->id === $event->actor_user_id || ! CaseAccess::canViewFull($case, $user)) continue;
+            $this->deliver($user, 'event:'.$event->id, 'case', $titles[$event->event_type],
+                'Open the case to view the update.', $case, $event);
+        }
+    }
+
+    public function accountChanged(User $user, string $event, ?User $actor = null): void
+    {
+        $titles = ['profile_updated' => 'Profile updated', 'password_changed' => 'Password changed',
+            'account_created' => 'Account created', 'account_status_changed' => 'Account status updated',
+            'account_deleted' => 'Account removed'];
+        if (! isset($titles[$event])) throw new \InvalidArgumentException('Unsupported account notification.');
+        $this->deliver($user, 'account:'.Str::ulid(), 'account', $titles[$event],
+            'Your account details were updated.');
+    }
+
+    public function actionPlanChanged(\App\Models\CaseActionPlan $plan, User $actor, string $type, CaseEvent $event): void
+    {
+        if (! $plan->published_at) return;
+        $titles = ['published'=>'Action plan published', 'acknowledged'=>'Action plan acknowledged',
+            'task_completed'=>'Action plan updated', 'task_cancelled'=>'Action plan updated', 'retired'=>'Action plan cancelled'];
+        if (! isset($titles[$type])) return;
+        $case = $plan->consultationCase;
+        $ids = [$case->assigned_user_id, $plan->created_by];
+        if ($type !== 'acknowledged') $ids[] = $case->student_id;
+        foreach (array_unique(array_filter($ids)) as $id) {
+            $recipient = User::find($id);
+            if (! $recipient || $recipient->id === $actor->id) continue;
+            $allowed = $recipient->isStudent()
+                ? $recipient->id === $case->student_id
+                : CaseAccess::canManage($case, $recipient);
+            if ($allowed) $this->deliver($recipient, 'plan-event:'.$event->id, 'action_plan', $titles[$type],
+                'Open the case to review the action plan.', $case, $event);
+        }
+    }
+
+    public function sendDueReminders(): int
+    {
+        $delivered = 0;
+        $hours = max(1, min(168, (int) config('notifications.appointment_reminder_hours', 24)));
+        AppointmentSchedule::where('status', 'confirmed')->where('scheduled_start', '>', now())
+            ->where('scheduled_start', '<=', now()->addHours($hours))->orderBy('id')->chunkById(100, function ($appointments) use (&$delivered, $hours) {
+                foreach ($appointments as $appointment) {
+                    $case = $appointment->consultationCase;
+                    if (! $case) continue;
+                    $delivered += app(CaseLifecycleService::class)->withLockedCase($case, function ($request, $case, $current) use ($hours) {
+                        if (! $current || $current->status !== 'confirmed' || ! $current->scheduled_start->isFuture()
+                            || $current->scheduled_start->gt(now()->addHours($hours))
+                            || in_array($case->case_status, CaseLifecycleService::TERMINAL_CASES, true)
+                            || $current->student_id !== $case->student_id || $current->provider_user_id !== $case->assigned_user_id) return 0;
+                        if (User::whereIn('id', [$current->student_id, $current->provider_user_id])
+                            ->where('account_status', 'active')->count() !== 2) return 0;
+                        $revision = CaseEvent::where('appointment_id', $current->id)
+                            ->where('event_type', 'appointment_confirmed')->max('id') ?? 0;
+                        $key = 'reminder:'.hash('sha256', implode('|', [$current->id, $revision,
+                            $current->scheduled_start->toIso8601String(), $current->scheduled_end->toIso8601String(),
+                            $current->student_confirmed_at?->toIso8601String(), $current->student_id, $current->provider_user_id]));
+                        $count = 0;
+                        foreach (array_unique([$current->student_id, $current->provider_user_id]) as $id) {
+                            $user = User::find($id);
+                            if (! $user || ! CaseAccess::canViewFull($case, $user)) continue;
+                            $notice = $this->deliver($user, $key, 'appointment_reminder', 'Upcoming appointment',
+                                'Your confirmed appointment starts '.\App\Support\SchoolTime::display($current->scheduled_start, 'M d, Y g:i A').' Philippine time (UTC+8)'.'.',
+                                $case, appointment: $current);
+                            if ($notice?->wasRecentlyCreated) $count++;
+                        }
+                        return $count;
+                    });
+                }
+            });
+        return $delivered;
+    }
+
+    private function deliver(User $user, string $key, string $type, string $title, string $message,
+        ?ConsultationCase $case = null, ?CaseEvent $event = null, ?Referral $referral = null,
+        ?AppointmentSchedule $appointment = null): ?SystemNotification
+    {
+        if ($user->account_status !== 'active' || $user->trashed() || ! in_array($user->role, User::ROLES, true)) return null;
+        return SystemNotification::firstOrCreate(['delivery_key' => $key.':'.$user->id.':'.$user->role], [
+            'user_id' => $user->id, 'recipient_role' => $user->role, 'notification_type' => $type,
+            'title' => $title, 'message' => $message, 'consultation_case_id' => $case?->id,
+            'case_event_id' => $event?->id, 'referral_id' => $referral?->id,
+            'appointment_id' => $appointment?->id ?? $event?->appointment_id, 'delivered_at' => now(),
+        ]);
     }
 }

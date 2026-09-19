@@ -2,31 +2,68 @@
 
 namespace App\Models;
 
+use App\Services\CaseLifecycleService;
+use App\Support\CaseAccess;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class SystemNotification extends Model
 {
-    protected $fillable = [
-        'user_id',
-        'title',
-        'message',
-        'notification_type',
-        'action_url',
-        'priority',
-        'is_read',
-        'read_at',
-    ];
+    protected $guarded = [];
 
     protected function casts(): array
     {
-        return [
-            'is_read' => 'boolean',
-            'read_at' => 'datetime',
-        ];
+        return ['is_read' => 'boolean', 'read_at' => 'datetime', 'delivered_at' => 'datetime', 'invalidated_at' => 'datetime'];
     }
 
-    public function user()
+    public function user() { return $this->belongsTo(User::class); }
+    public function consultationCase() { return $this->belongsTo(ConsultationCase::class); }
+    public function appointment() { return $this->belongsTo(AppointmentSchedule::class, 'appointment_id'); }
+    public function referral() { return $this->belongsTo(Referral::class); }
+
+    public function scopeVisibleTo(Builder $query, User $user): Builder
     {
-        return $this->belongsTo(User::class);
+        $query->where('user_id', $user->id)->where('recipient_role', $user->role)->whereNull('invalidated_at');
+        if ($user->account_status !== 'active' || $user->trashed() || ! in_array($user->role, User::ROLES, true)) {
+            return $query->whereRaw('1 = 0');
+        }
+        return $query->where(function (Builder $access) use ($user) {
+            $access->where(fn (Builder $account) => $account->whereNull('consultation_case_id')
+                ->whereNull('referral_id')->where('notification_type', 'account'));
+            if (! $user->isAdmin()) {
+                $access->orWhere(fn (Builder $case) => $case->whereNull('referral_id')
+                    ->whereHas('consultationCase', fn (Builder $record) => CaseAccess::scopeFullCases($record, $user)));
+                $access->orWhere(fn (Builder $referral) => $referral->whereNotNull('referral_id')
+                    ->whereHas('referral', fn (Builder $record) => CaseAccess::scopeReferrals($record, $user)));
+            }
+        })->where(function (Builder $valid) use ($user) {
+            $valid->where('notification_type', '!=', 'appointment_reminder')
+                ->orWhere(fn (Builder $reminder) => $reminder
+                    ->whereHas('appointment', fn (Builder $appointment) => $appointment->where('status', 'confirmed')
+                        ->where('scheduled_start', '>', now())
+                        ->where($user->isStudent() ? 'student_id' : 'provider_user_id', $user->id)
+                        ->whereHas('faculty', fn (Builder $provider) => $provider->where('account_status', 'active'))
+                        ->whereHas('student', fn (Builder $student) => $student->where('account_status', 'active'))
+                        ->whereHas('consultationCase', fn (Builder $case) => $case
+                            ->whereColumn('consultation_cases.assigned_user_id', 'appointments.provider_user_id')
+                            ->whereColumn('consultation_cases.student_id', 'appointments.student_id')))
+                    ->whereHas('consultationCase', fn (Builder $case) => $case->whereNotIn('case_status', CaseLifecycleService::TERMINAL_CASES)));
+        });
+    }
+
+    public static function inboxRoute(User $user): string
+    {
+        return ($user->isGuidanceSao() ? 'guidance' : $user->role).'.notifications.index';
+    }
+
+    public function actionPath(): ?string
+    {
+        $user = auth()->user();
+        if (! $user || ! self::visibleTo($user)->whereKey($this->id)->exists()) return null;
+        if ($this->consultation_case_id) {
+            $prefix = $user->isGuidanceSao() ? 'guidance' : $user->role;
+            return route($prefix.'.cases.show', $this->consultation_case_id, false);
+        }
+        return $this->notification_type === 'account' ? route('profile.edit', [], false) : null;
     }
 }

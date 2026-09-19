@@ -1,57 +1,68 @@
 <?php
-
 namespace App\Services;
-
 use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
-
+use InvalidArgumentException;
 class AuditService
 {
-    private const SENSITIVE_KEYS = [
-        'password',
-        'password_confirmation',
-        'concern_description',
-        'content',
-        'minimum_necessary_summary',
-        'outcome_summary',
-        'summary',
+    public const ACTIONS = [
+        'account.registered', 'account.login_succeeded', 'account.login_failed', 'account.login_throttled',
+        'account.login_inactive', 'account.logged_out', 'account.profile_updated', 'account.password_changed',
+        'account.created', 'account.updated', 'account.status_changed', 'account.deleted',
+        'academic.term_created', 'academic.term_updated', 'academic.subject_created', 'academic.subject_updated',
+        'academic.offering_created', 'academic.offering_updated', 'academic.instructor_assigned', 'academic.enrollment_verified',
+        'availability.created', 'availability.deleted', 'request.created', 'note.created',
+        'case.appointment_proposed', 'case.appointment_replaced', 'case.appointment_confirmed', 'case.reschedule_requested',
+        'case.reschedule_declined', 'case.appointment_cancelled', 'case.attendance_completed', 'case.attendance_no_show',
+        'case.case_closed', 'case.case_status_updated', 'case.case_reopened', 'case.assessment_accepted',
+        'case.assessment_modified', 'case.referral_created', 'case.referral_updated',
+        'report.exported',
+        'case.action_plan_created', 'case.action_plan_updated', 'case.action_plan_published',
+        'case.action_plan_acknowledged', 'case.action_plan_task_completed', 'case.action_plan_task_cancelled', 'case.action_plan_retired',
     ];
-
-    public function record(
-        string $category,
-        string $action,
-        Model|string|null $auditable = null,
-        ?User $actor = null,
-        ?array $oldValues = null,
-        ?array $newValues = null,
-        ?string $reason = null,
-    ): AuditLog {
-        $request = app()->bound('request') ? request() : null;
-
+    private const SUBJECTS = [
+        'App\\Models\\User'=>'user', 'App\\Models\\AcademicTerm'=>'academic_term',
+        'App\\Models\\Subject'=>'subject', 'App\\Models\\ClassOffering'=>'class_offering',
+        'App\\Models\\StudyLoad'=>'study_load', 'App\\Models\\ConsultationRequest'=>'consultation_request',
+        'App\\Models\\ConsultationCase'=>'consultation_case', 'App\\Models\\CaseNote'=>'case_note',
+        'App\\Models\\FacultyAvailability'=>'availability',
+    ];
+    private const STATUSES = ['active','inactive','deleted','open','in_progress','awaiting_student','scheduled',
+        'schedule_proposed','appointment_confirmed','pending_student_confirmation','confirmed','reschedule_requested',
+        'rescheduled','completed','no_show','cancelled','referred','resolved','closed','rejected','follow_up',
+        'pending','accepted','declined','returned','faculty_review','submitted','enrolled','dropped','verified','upcoming','unverified'];
+    public function log(string $action, ?User $actor = null, ?Model $subject = null, array $facts = []): AuditLog
+    {
+        if (!in_array($action, self::ACTIONS, true)) throw new InvalidArgumentException('Unsupported audit action.');
+        if ($subject && !isset(self::SUBJECTS[$subject::class])) throw new InvalidArgumentException('Unsupported audit subject.');
         return AuditLog::create([
-            'actor_user_id' => $actor?->id ?? auth()->id(),
-            'event_category' => $category,
-            'action' => $action,
-            'auditable_type' => $auditable instanceof Model ? $auditable::class : $auditable,
-            'auditable_id' => $auditable instanceof Model ? $auditable->getKey() : null,
-            'old_values_json' => $this->sanitize($oldValues),
-            'new_values_json' => $this->sanitize($newValues),
-            'reason' => $reason,
-            'ip_address' => $request?->ip(),
-            'user_agent' => $request?->userAgent(),
-            'occurred_at' => now(),
+            'actor_user_id'=>$actor?->getKey(),
+            'actor_role'=>$actor && in_array($actor->role, User::ROLES, true) ? $actor->role : null,
+            'category'=>explode('.', $action)[0], 'action'=>$action,
+            'subject_type'=>$subject ? self::SUBJECTS[$subject::class] : null, 'subject_id'=>$subject?->getKey(),
+            'facts'=>$this->safeFacts($facts), 'occurred_at'=>now('UTC'),
         ]);
     }
-
-    private function sanitize(?array $values): ?array
+    private function safeFacts(array $facts): array
     {
-        if ($values === null) {
-            return null;
+        $safe=[];
+        foreach ($facts as $key=>$value) {
+            if ($key==='faculty_user_id' && $value===null) $safe[$key]=null;
+            elseif (in_array($key,['previous_status','status','account_status','case_status','appointment_status'],true)
+                && is_string($value) && in_array($value,self::STATUSES,true)) $safe[$key]=$value;
+            elseif (in_array($key,['role','assigned_role'],true) && in_array($value,User::ROLES,true)) $safe[$key]=$value;
+            elseif ($key==='visibility_scope' && in_array($value,['student_visible','case_team','private','restricted','office_only'],true)) $safe[$key]=$value;
+            elseif ($key==='is_active' && is_bool($value)) $safe[$key]=$value;
+            elseif (in_array($key,['academic_term_id','faculty_user_id','assigned_user_id','case_event_id','item_count','dropped_count','case_count','referral_count'],true)
+                && (is_int($value) || is_string($value)) && filter_var($value,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]])!==false) $safe[$key]=(int)$value;
+            elseif (in_array($key,['from','to'],true) && is_string($value) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D',$value,$date)
+                && checkdate((int)$date[2],(int)$date[3],(int)$date[1])) $safe[$key]=$value;
+            elseif ($key==='changed_fields' && is_array($value)) {
+                $safe[$key]=array_values(array_unique(array_filter($value,fn($field)=>is_string($field) && in_array($field,
+                    ['name','display_name','contact_number','position_title','office_location','notification_email_enabled','role','account_status','password'],true))));
+            }
         }
-
-        return collect($values)
-            ->except(self::SENSITIVE_KEYS)
-            ->all();
+        return $safe;
     }
 }

@@ -1,0 +1,37 @@
+FICTIONAL SAMPLE - NOT AN OFFICIAL SCHOOL RECORD
+IS_SAMPLE: true
+OFFICIAL: false
+
+Document type: Academic consultation notes, written for development testing
+Record: SAMPLE-SESSION-01
+Student: Alex Sample (20000001)
+Faculty: Jordan Example
+Date: 2026-09-17
+Mode: Face-to-face
+Subject label: IT311 (fictional sample code)
+
+Observed discussion:
+Alex brought a draft database diagram and asked how to describe its relationships.
+Jordan explained the difference between a one-to-many relationship and a junction
+table using a generic library example. They reviewed two relationships in the
+draft together. Alex said the distinction was clearer but wanted to revise the
+written explanation before asking for feedback.
+
+Agreed actions:
+1. Alex will revise the two relationship descriptions by 2026-09-19.
+2. Jordan will review the revised explanation during the next available consultation.
+3. A follow-up time has not been selected or confirmed.
+
+Outcome:
+The immediate question was discussed. The revision remains pending.
+No grade change, course waiver, enrollment approval, or referral was decided.
+
+Unknown / not provided:
+Session duration, grades, medical information, official teaching assignment,
+recording consent, a recording, and an exact follow-up appointment.
+
+Reviewer checks for a future summary:
+Preserve the pending revision and its stated deadline. Keep the faculty review as
+a later action. Do not claim the case is resolved, an appointment is booked, or
+any unknown information is confirmed. A generated draft still needs authorized
+review before it can become an official record.
