@@ -1,6 +1,8 @@
 # CONSULTA.AI 2.0
 
-User-designated milestone: September 19, 2026. Git branch `version-2.0`; fixed tag `v2.0.0`.
+User-designated milestone: September 19, 2026. Git branch `version-2.0`; verified fixed tag `v2.0.1`.
+
+The initial `v2.0.0` source tag omitted bundled public/vendor assets during packaging. It is retained unchanged as history. Use `v2.0.1`, which restores the original Bootstrap and local Tesseract assets. Five-role browser navigation and actual fictional sample OCR passed after the correction, with no failed responses. No application behavior or working database was changed by this packaging fix.
 
 This freezes the approximately 60% planning checkpoint. The percentage is a conservative checklist estimate, not institutional acceptance, model accuracy, or a verified 90% claim.
 
