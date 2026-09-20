@@ -1,6 +1,30 @@
 # CONSULTA.AI version checkpoint
 
-Updated September 20, 2026.
+Updated September 21, 2026.
+
+## Latest: optional TrOCR student reader enabled
+
+The optional local TrOCR reader now executes in working version3.0 on8002; Standard stays default. Actual model/browser sample, correction/save/reload/export, cancellation/error protection and mobile checks passed. Final full isolated suite: **345 tests /3,033 assertions**; **14 Python tests** passed. Working-app smoke passed both readers without saving drafts or writing academic/case records. The app launcher now sets per-app upload/request limits, and the model process has a bounded timeout with private image cleanup. Working server PID16608 started September21 07:12local.
+
+Accuracy remains limited: on the real image TrOCR finds5rows, with32/35cells exact or34/35ignoringcase/whitespace; name, printed status and one subject code require correction. The fictional sample's ID also needs correction. Standard remains more accurate on the supplied image. No external inference API, Tesseract text fallback or expected-value substitution. See `docs/TROCR_HANDOFF.md` for evidence and `tools/trocr/README.md` for setup. README/landing/screenshot accurately describe the optional reader and temporary server upload. Model/runtime/private data are excluded from Git.
+
+Faculty intake, registration integration, verified OCR schedule import, remaining AI models, broader accuracy/concurrency/MySQL validation and acceptance remain pending. The new DOCX OCR requirements were reviewed, not the entire manuscript. Earlier statements below about TrOCR being unfinished/disabled are historical.
+
+## Latest: study-load OCR fix verified locally
+
+The supplied portal study-load image now passes actual browser upload with all **8 student fields and 35 subject cells across 5 rows matching exactly**. The parser supports colonless metadata, parenthesized IDs, spaced/hyphenated subject codes, blank/L types and context-qualified room/course separation. Small screenshots receive bounded enlargement and high-quality smoothing. Malformed times retain the identifiable subject with a review warning instead of becoming silently truncated values or dropping the row.
+
+Final isolated full suite: **344 tests / 3,014 assertions passed**, including 13 parser tests / 84 assertions. Original fictional sample workflow passed; an additional fictional portal layout passed recognition/review/save/reload/export with two whitespace corrections. Real image/output remain private under workspace-root `.tmp/portal-ocr-20260920/private/`; public-safe regression evidence is in its `results/` directory. The real draft was not saved. No working database changes were required. See docs/OCR_HANDOFF.md and docs/OCR_TEST_CHECKLIST.md.
+
+Port8002 was restarted after its isolation guard passed; HTTP health and served updated script verified. This fix is local and unpublished alongside pre-existing unfinished TrOCR work. The new `new ver partial 1` manuscript DOCX was checked for OCR requirements: Figures22/26 explicitly require TrOCR plus verified scheduling integration. The working Standard/Tesseract draft reader does not fulfill that full pipeline. TrOCR actual browser verification and enablement remain pending.
+
+The September20 notes below are historical where superseded by this checkpoint.
+
+Old local milestone retirement is complete: the user deleted `90 Percent Development`, and filesystem absence was confirmed. Its source/private data/settings and six backups were archived and verified at this app's ignored `storage/app/private/development-backups/retired-90-percent-development-20260920-231119.zip` (347files, including bundled OCR assets). A consistent database snapshot is alongside it. The old8001server/reminderworker were stopped; active8002 still returnsHTTP200. Do not restart/recreate the retired copy. FrozenGitHubv2.0.1 and the older historical MySQL folder remain preserved.
+
+Latest priority: the user asked to diagnose a groupmate's 25-table database concern and OCR failure before continuing model development. Current schema count is 24 application tables plus Laravel's migrations table. The groupmate's exact error/version and Try the sample result are pending. Standard OCR passed the complete isolated browser workflow again; all22 runtime asset checksums match. Original v2.0.0 omitted these assets, while v2.0.1/current3.0 include them; this is a possible cause, not a confirmed diagnosis.
+
+Unpublished TrOCR implementation is saved locally and remains in progress. Focused Laravel tests passed17/198; a real local model benchmark ran, but the final full suite and end-to-end TrOCR browser verification are unfinished. Working TrOCR has not been enabled, and no new commit/push was made. See docs/TROCR_HANDOFF.md and root PROJECT_CONTEXT.md before resuming. The completed office milestone below remains the latest published release.
 
 ## Current development
 

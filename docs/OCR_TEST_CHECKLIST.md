@@ -1,8 +1,25 @@
 # Study-load OCR testing
 
-Updated: 2026-09-15
+Updated: 2026-09-21
 
-The current reader uses **Tesseract.js 7.0.0**. TrOCR has not been integrated or tested. Start with the fictional sample, then evaluate authorized, redacted examples of real study loads when available. One clean sample does not establish accuracy for the school's official documents.
+The default reader uses **Tesseract.js 7.0.0**. Optional local **TrOCR** is available when its model/runtime is installed and enabled. Start with the fictional sample, then compare authorized study-load images against every extracted field and subject row. One successful document does not establish accuracy for all school documents.
+
+## Optional TrOCR check
+
+Select **Reader → TrOCR**, then **Try the sample** or upload an image and choose **Read image**. Allow roughly30seconds on the tested CPU; a busy/unavailable model returns a status rather than silently switching readers. Compare every field, particularly repeated ID digits, names, enrollment status and subject codes. The sample's subject rows pass, but its ID requires a correction in the current model output. The supplied portal image needs name/status and one subject-code correction. Save only after comparing with the original. This is a model limitation, not a claim of verified institutional data.
+
+TrOCR uploads a prepared image to the application's own server for local processing, then deletes the temporary file. Standard processes the image in the browser. Cancellation discards late results; already-running server work can continue until completion or timeout. See [TrOCR setup and measured results](TROCR_HANDOFF.md).
+
+## Portal study-load check
+
+1. Open version3.0 at http://127.0.0.1:8002 and sign in as a student.
+2. Open **Study-load OCR**. Refresh with **Ctrl+F5** after updating the application.
+3. Choose the study-load JPG/PNG/WebP, keep **Standard (Tesseract)** selected and choose **Read image**.
+4. Compare the name, ID, program, year, section, semester, school year and printed status with the preview.
+5. For the supplied five-subject layout, expect five rows. Check leading zeros in EDP codes, subject-code spacing, blank/L types, units, days, full time ranges and rooms. Do not infer faculty assignments.
+6. Correct any discrepancies, confirm review and save only if the draft should replace this account's current OCR draft.
+
+The supplied portal image passed exact comparison of all eight fields and 35 subject cells. A separate fictional portal test needed two whitespace corrections, which saved and reopened correctly. Unreadable time values should leave an identifiable subject available for correction and display a review warning. A general unrecognized-line warning can include decorative logo/barcode text; inspect the original text before accepting the result.
 
 ## First test: read the sample
 
@@ -69,8 +86,8 @@ For each new document, record the browser/device, image quality, reading time, e
 ## Current limits and later TrOCR evaluation
 
 - Printed English images only. Native PDF intake, handwriting, multiple pages, and more than 40 subject rows are outside this slice.
-- Images are reduced to a longest side of 3,000 pixels for recognition. Small or compressed print can lose detail.
-- The clean fictional sample's identity and all three rows were read correctly in the recorded browser check. Real official-layout accuracy, varied lighting, blur, rotation, and handwriting have not been measured.
+- Images are bounded to a longest side of 3,000 pixels. Small screenshots below 1,500 pixels are enlarged up to 3x with high-quality smoothing; enlargement cannot restore missing image detail.
+- The original fictional sample and one supplied real portal image passed exact field comparison. Another fictional portal layout needed whitespace corrections. Varied lighting, blur, rotation, handwriting and a representative institutional document set have not been evaluated.
 - The original image is processed in the browser; extracted text is sent to this application for parsing/saving. Saved drafts remain private and unverified.
 - TrOCR's printed checkpoint recognizes individual text lines. A later integration needs page/line handling and evaluation on the same authorized documents before comparing its accuracy and speed with the current reader.
 - OCR does not verify enrollment or infer the assigned teacher. Importing a reviewed draft into official records is not implemented.
@@ -79,6 +96,7 @@ Implementation evidence and references are in [OCR_HANDOFF.md](OCR_HANDOFF.md). 
 
 ## Latest verification
 
+- 2026-09-21: supplied real image passed all8fields/35subjectcells; original fictional sample and review workflow passed; additional fictional five-row portal passed with two spacing corrections. Final full isolated suite: **344 tests / 3,014 assertions**. Evidence: workspace-root `.tmp/portal-ocr-20260920/`; actual personal data is restricted to its private subfolder. The real document was not saved as a draft. Detailed scope is in OCR_HANDOFF.md.
 - 2026-09-15: the real browser reader correctly extracted all **8 student fields and 21 subject cells** from the fictional sample, using the simplified page.
 - Correction/save/reopen/export, repeated review, replacement protection, sample cancellation, ordinary image upload, unsupported PDF, an image over 8 MB, a blank image, and recovery of the saved draft all passed. Desktop and mobile screenshots were inspected; the mobile page fit the viewport. No browser errors or external runtime requests occurred.
 - Evidence is in workspace-root `.tmp/page-tour-20260914/ocr-check-20260915/`, including `workflow-results.json`, `actual-sample-extraction.json`, and screenshots. These checks used the isolated test app at port 8368 with its separate SQLite database and storage. Public walkthrough images were captured before test corrections.

@@ -55,7 +55,7 @@ This sequence describes the academic consultation path. Office-routed concerns f
 
 | Function | Implementation |
 | --- | --- |
-| Printed study-load recognition | Tesseract.js 7.0.0 with bundled English recognition assets. |
+| Printed study-load recognition | Standard/Tesseract.js 7.0.0 in the browser; optional local Microsoft TrOCR for printed text. |
 | Field extraction | Application parsing followed by student review and correction. |
 | Category and priority suggestions | Keyword rules reviewed by faculty. |
 | Instructor routing and schedule selection | Verified academic mappings, availability checks and preference ranking. |
@@ -63,9 +63,11 @@ This sequence describes the academic consultation path. Office-routed concerns f
 | Office decisions and interventions | Written by the authorized office, with explicit publication of selected messages. |
 | Reports and trends | Aggregated activity from records within the viewer's permitted scope. |
 
-The OCR reader accepts printed English JPG, PNG and WebP images up to 8 MB and 24 megapixels, with up to 40 subject rows. Extracted drafts remain separate from verified enrollment. The image is processed in the browser; extracted text is sent to the application for parsing and draft storage.
+The OCR reader accepts printed English JPG, PNG and WebP images up to 8 MB and 24 megapixels, with up to 40 subject rows. Students compare the extracted identity and schedule with the image, correct the fields and save a private, unverified draft. Portal layouts support parenthesized student IDs, spaced subject codes and separate room/course columns. Extracted drafts remain separate from verified enrollment.
 
-**TrOCR, RoBERTa, LLM-generated summaries and recommendations, and Whisper/WhisperX transcription are planned capabilities and are not yet implemented.** Direct PDF input, handwriting support and official-form accuracy evaluation also remain pending.
+Standard/Tesseract processes image pixels in the browser and sends extracted text to the application. Optional TrOCR sends a prepared image to the application server, where a pinned local model reads text regions without an external inference service. Temporary images are removed after processing; saved drafts retain reviewed fields and original extracted text. TrOCR requires [local model setup](tools/trocr/README.md) and can make different recognition errors. Both readers require human review; Standard remains the default.
+
+**RoBERTa, LLM-generated summaries and recommendations, and Whisper/WhisperX transcription remain planned capabilities.** Direct PDF input, handwriting support, faculty-load intake, importing reviewed OCR into verified schedules and representative institutional accuracy evaluation remain pending.
 
 ## Screenshots
 
@@ -76,6 +78,10 @@ The following screens use fictional demonstration records. The landing page incl
 Review recognized student information and subject rows before saving a draft.
 
 ![Study-load OCR with fictional student and subject fields](public/images/page-tour/student-study-load-ocr.jpg)
+
+Optional TrOCR returns editable fields from a local printed-text model. The original reading remains available while the student checks and corrects the draft.
+
+![Local TrOCR reader with fictional, unverified results](public/images/page-tour/student-study-load-trocr.png)
 
 ### Verified enrollment
 
@@ -136,7 +142,7 @@ Review recorded operations by account, action and date range.
 | Backend | Laravel / PHP |
 | Interface | Blade, Bootstrap and JavaScript |
 | Intended project database | MySQL |
-| Printed-text recognition | Tesseract.js |
+| Printed-text recognition | Tesseract.js; optional local TrOCR through Transformers/PyTorch |
 
 Environment configuration, installation requirements and local startup instructions are available in the [setup guide](docs/LOCAL_SETUP.md).
 

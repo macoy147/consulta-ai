@@ -23,7 +23,7 @@ The destination was verified through the authenticated GitHub API as private and
 | Purpose | Workspace folder | URL | Data |
 | --- | --- | --- | --- |
 | Active 3.0 development | `version 3.0/Consulta.AI` | http://127.0.0.1:8002 | Own SQLite, private storage, consulta30_session |
-| Preserved 2.0 milestone | `90 Percent Development/Consulta.AI` | http://127.0.0.1:8001 | Existing SQLite and records preserved |
+| Archived 2.0 local milestone | `90 Percent Development/Consulta.AI` removed by user September20 | Port8001 retired | Verified private archive retained in active3.0 storage; GitHub v2.0.1 preserved |
 | Historical earlier folder named 2.0 | `version 2.0/Consulta.AI` | http://127.0.0.1:8000 | Original MySQL connection and files preserved |
 
 The 3.0 working database is a consistent SQLite VACUUM INTO snapshot, created only if its destination did not exist. All 18 core table counts and appointment instants matched the source; SQLite integrity passed. All seven applied migrations came across without reseeding or resetting either working database. Private draft storage is copied independently when present; sessions, caches and backup archives are not copied. A fresh primary app key is used; prior keys required for copied encrypted data stay only in ignored local APP_PREVIOUS_KEYS. Keep these local keys safe when backing up encrypted records.

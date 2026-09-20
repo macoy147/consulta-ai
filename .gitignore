@@ -45,3 +45,5 @@ Thumbs.db
 !/storage/**/.gitignore
 /bootstrap/cache/*
 !/bootstrap/cache/.gitignore
+/storage/ai/
+/tools/trocr/__pycache__/

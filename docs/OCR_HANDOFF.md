@@ -1,5 +1,31 @@
 # OCR handoff — development copy and preserved baseline
 
+## Optional TrOCR completed — 2026-09-21
+
+TrOCR is now integrated and enabled locally as an optional student reader. Standard remains the default. The actual model/browser workflow, correction/save/reload/export, private temporary-image cleanup and error/cancellation protections passed. Final isolated suite: **345 tests /3,033 assertions** and **14 Python boundary tests**. Working8002 passed both readers without saving a draft.
+
+TrOCR accuracy is lower than Standard on the supplied real image: five rows recognized, but name/status and one subject code need correction;32/35cells are exact and34/35ignorecase/whitespace. The fictional sample also needs a student-ID correction. See [TROCR_HANDOFF.md](TROCR_HANDOFF.md) for measured results and the distinction between raw recognition and corrected drafts. TrOCR sends a prepared image to the local application server and deletes the temporary image after processing; Standard keeps image pixels in the browser. Model/setup files stay private/ignored. Statements below describing TrOCR as unfinished or disabled are earlier checkpoints.
+
+## Latest verified fix — 2026-09-21
+
+The supplied real portal study-load image now works through the actual Standard/Tesseract upload page: all **8 student fields and 35 subject cells across 5 rows match exactly**, with no manual corrections for that image. The earlier failure combined small glyphs with unsupported parser structure; it was not a database failure. The real document was read only, never saved as a draft or promoted to enrollment.
+
+`StudyLoadOcrParser` now accepts labels without colons, a parenthesized student ID after the name, the portal semester/year line, hyphenated/spaced subject codes, blank/L types and multiword rooms. Trailing course/status columns are removed only when the table heading and extracted program establish their meaning. Unknown day text remains visible with a warning. Invalid clock tokens cannot be silently truncated; identifiable subject/code/units/days remain available while uncertain time/room stay blank for correction. Original extracted text is preserved.
+
+Browser image preparation enlarges screenshots below 1,500 pixels on the longest side by at most 3x, capped at 3,000 pixels, using high-quality smoothing. Larger readable images retain the previous behavior. This is generic preprocessing; no actual student, EDP, subject or room values are built into recognition. Reference: [Tesseract.js API documentation](https://github.com/naptha/tesseract.js/blob/master/docs/api.md), image-resolution guidance under recognition.
+
+Verification:
+
+- **344 tests / 3,014 assertions** passed in the final isolated full suite, including **13 parser tests / 84 assertions**. Result: `storage/testing-portal-final/results.xml` (ignored).
+- Supplied 1,132 × 685 image: exact 8/8 fields and 35/35 subject cells. Private image/text/screenshot evidence stays under workspace-root `.tmp/portal-ocr-20260920/private/actual-flow/`; never publish it.
+- Existing fictional sample: exact 8 fields / 21 cells and complete correction/save/reload/export/cancellation/invalid-input/mobile browser regression passed. Evidence: `.tmp/portal-ocr-20260920/results/standard/`.
+- Additional fictional portal: all 8 fields and 5 subject rows recognized; two cells required whitespace corrections (subject-code spacing and time spacing). Those corrections, review, saving/reloading/export and mobile layout passed. Evidence: `.tmp/portal-ocr-20260920/results/portal/`. Source: `tests/Fixtures/samples/portal-study-load.html`; runner: `tools/ocr-assets/check-portal-flow.mjs`, with `OCR_E2E_BASE_URL` pointing to a disposable seeded loopback app and `OCR_E2E_OUTPUT` outside public files.
+- No browser errors or external requests. No working database migration/reset/reseed or official-record updates. One real image is not a broad accuracy evaluation; compare every new document and correct uncertain results before saving.
+
+Version3.0 is running on port8002 after its isolation guard passed; health and the served updated script were checked. The verified disposable test server on port8369 was stopped after verification; working8002 still returned200. Changes remain local and unpublished beside the existing unfinished TrOCR integration. The old `90 Percent Development` folder was archived and deleted; port8001 remains retired. Historical notes below are superseded where they describe that copy as present or this parser as unchanged.
+
+The newer `new ver partial 1/IORequiem CONSULTAAI (for Oral Defense).docx` was checked read-only for OCR scope. AI System Architecture/Figure22 explicitly names TrOCR for student and faculty loads; Manage Profile/Figure26 steps3.2–3.5 specify extraction, user review, availability/conflict analysis and verified schedule storage. This focused check does not establish completion of the manuscript pipeline. TrOCR browser verification/enablement, faculty intake and promotion to official schedules remain pending; see TROCR_HANDOFF.md.
+
 > Versioning decision, September 19: this is active **3.0 development**, branched from the frozen **v2.0.1** milestone. Its own SQLite database, storage and `consulta30_session` cookie use port **8002**. Older port8001/90 Percent Development checkpoints below describe the preserved 2.0 milestone. See VERSION_HANDOFF.md.
 
 ## Current development checkpoint — 2026-09-20

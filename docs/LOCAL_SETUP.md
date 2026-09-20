@@ -38,7 +38,11 @@ Use these steps for a new, empty checkout:
 
 On other platforms, start the application with `php artisan serve --host=127.0.0.1 --port=8002`. The local reminder worker requires a separate scheduler.
 
-The Windows launcher checks database/storage isolation and starts the appointment reminder worker. It does not reset or reseed records. For an existing installation, retain the database and encryption key, back up records, and apply only the required migrations.
+The Windows launcher checks database/storage isolation and starts the appointment reminder worker. Its local PHP server uses app-specific 8 MB upload / 10 MB request limits and a 240-second request budget for optional TrOCR. It does not change global PHP settings or reset/reseed records. For an existing installation, retain the database and encryption key, back up records, and apply only the required migrations.
+
+## Optional TrOCR
+
+Follow [the local TrOCR setup guide](../tools/trocr/README.md) to create the isolated Python environment, download the pinned model and enable `OCR_TROCR_ENABLED`. Model weights and Python dependencies are excluded from Git. Standard/Tesseract remains usable without that installation and stays the default. TrOCR runs on the application server, with temporary private images and required human review; it does not update verified enrollment or schedules.
 
 ## Demonstration accounts
 

@@ -23,6 +23,8 @@
 .ocr-preview figcaption { padding:9px 12px; border-top:1px solid var(--line); background:var(--ivory-soft); font-size:11px; overflow-wrap:anywhere; }
 .ocr-preview figcaption a { display:block; margin-top:6px; }
 .ocr-read-button { width:100%; }
+.ocr-reader { margin:16px 0; }
+.ocr-result-reader { margin:0 0 16px; font-size:12px; color:var(--muted); }
 .ocr-help { color:var(--muted); font-size:12px; line-height:1.65; margin:13px 0 0; }
 .ocr-progress-area { margin:14px 0; }
 .ocr-progress-area label { display:block; font-size:12px; margin-bottom:5px; }

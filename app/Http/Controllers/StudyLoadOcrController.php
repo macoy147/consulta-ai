@@ -3,15 +3,17 @@
 namespace App\Http\Controllers;
 
 use App\Services\StudyLoadOcrParser;
+use App\Services\TrOcrReader;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class StudyLoadOcrController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, TrOcrReader $reader): View
     {
         $path = $this->draftPath($request);
         $stored = Storage::disk('local')->exists($path)
@@ -19,7 +21,34 @@ class StudyLoadOcrController extends Controller
             : null;
         $draft = is_array($stored) && isset($stored['fields'], $stored['subjects']) ? $stored : null;
 
-        return view('proposal.study-load-ocr', compact('draft'));
+        $trocrAvailable = $reader->available();
+
+        return view('proposal.study-load-ocr', compact('draft', 'trocrAvailable'));
+    }
+
+    public function recognize(Request $request, TrOcrReader $reader, StudyLoadOcrParser $parser): JsonResponse
+    {
+        $this->draftPath($request);
+        $validator = Validator::make($request->all(), [
+            'image' => ['required', 'file', 'mimetypes:image/jpeg,image/png,image/webp', 'max:8192'],
+        ]);
+        if ($validator->fails()) {
+            return $this->validationError($validator->errors()->toArray());
+        }
+        $image = $request->file('image');
+        $size = @getimagesize($image->getRealPath());
+        if ($size === false || $size[0] < 1 || $size[1] < 1 || $size[0] > 12000 || $size[1] > 12000
+            || $size[0] * $size[1] > 24000000 || ! in_array($size[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) {
+            return $this->validationError(['image' => ['Choose a valid image below 24 megapixels and 12,000 pixels per side.']]);
+        }
+        try {
+            $recognized = $reader->read($image);
+
+            return response()->json($recognized + $parser->parse($recognized['text']))->header('Cache-Control', 'no-store');
+        } catch (HttpException $exception) {
+            return response()->json(['message' => $exception->getMessage()], $exception->getStatusCode(), $exception->getHeaders())
+                ->header('Cache-Control', 'no-store');
+        }
     }
 
     public function parse(Request $request, StudyLoadOcrParser $parser): JsonResponse
@@ -42,6 +71,7 @@ class StudyLoadOcrController extends Controller
             'subjects.*' => ['required', 'array:'.implode(',', array_keys(StudyLoadOcrParser::SUBJECT_LIMITS))],
             'raw_text' => ['required', 'string', 'max:40000'],
             'is_sample' => ['required', 'boolean'],
+            'reader' => ['sometimes', 'string', 'in:tesseract,trocr,unknown'],
             'review_confirmed' => ['required', 'boolean', 'accepted'],
         ];
         foreach (StudyLoadOcrParser::FIELD_LIMITS as $field => $limit) {
@@ -74,6 +104,7 @@ class StudyLoadOcrController extends Controller
             'subjects' => $subjects,
             'raw_text' => $validated['raw_text'],
             'is_sample' => (bool) $validated['is_sample'],
+            'reader' => $validated['reader'] ?? 'unknown',
             'verified' => false,
             'saved_at' => now()->toIso8601String(),
         ];

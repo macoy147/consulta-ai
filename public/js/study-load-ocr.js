@@ -10,12 +10,14 @@
     let sourceCanvas = null;
     let sourceUrl = null;
     let activeWorker = null;
+    let activeRequest = null;
     let operation = 0;
     let busy = false;
     let saving = false;
     let dirty = false;
     let isSample = false;
     let rawText = '';
+    let resultReader = 'unknown';
 
     function message(text, kind = 'info') {
         el('message').textContent = text;
@@ -27,6 +29,7 @@
         el('read').disabled = busy || saving || !sourceCanvas;
         el('file').disabled = busy || saving;
         el('sample').disabled = busy || saving;
+        el('reader').disabled = busy || saving;
         el('save').disabled = busy || saving;
         el('export').disabled = busy || saving;
         el('add-subject').disabled = busy || saving;
@@ -78,6 +81,7 @@
         el('subjects').replaceChildren();
         (result.subjects || []).forEach((subject) => addSubject(subject, false));
         el('raw-text').value = rawText;
+        el('result-reader').textContent = resultReader === 'trocr' ? 'Read with TrOCR' : resultReader === 'tesseract' ? 'Read with Standard (Tesseract)' : 'Reader not recorded';
         el('sample-result').hidden = !isSample;
         el('warning-list').replaceChildren();
         (result.warnings || []).forEach((warning) => {
@@ -132,13 +136,17 @@
             const width = image.naturalWidth;
             const height = image.naturalHeight;
             if (!width || !height || width * height > 24000000 || width > 12000 || height > 12000) throw new Error('Choose an image below 24 megapixels with each side under 12,000 pixels.');
-            const scale = Math.min(1, 3000 / Math.max(width, height));
+            // Small portal screenshots need larger glyphs for the printed-text reader.
+            // Keep clear, larger documents at native size and bound the canvas in both cases.
+            const longestSide = Math.max(width, height);
+            const scale = Math.min(longestSide < 1500 ? 3 : 1, 3000 / longestSide);
             const canvas = document.createElement('canvas');
             canvas.width = Math.round(width * scale);
             canvas.height = Math.round(height * scale);
             const context = canvas.getContext('2d');
             context.fillStyle = '#ffffff';
             context.fillRect(0, 0, canvas.width, canvas.height);
+            if (scale > 1) context.imageSmoothingQuality = 'high';
             context.drawImage(image, 0, 0, canvas.width, canvas.height);
             if (sourceUrl) URL.revokeObjectURL(sourceUrl);
             sourceUrl = nextUrl;
@@ -146,6 +154,7 @@
             isSample = sample;
             dirty = false;
             rawText = '';
+            resultReader = 'unknown';
             el('preview').src = nextUrl;
             el('open-image').href = nextUrl;
             el('preview-container').hidden = false;
@@ -166,7 +175,10 @@
         operation++;
         const worker = activeWorker;
         activeWorker = null;
+        const request = activeRequest;
+        activeRequest = null;
         busy = false;
+        if (request) request.abort();
         if (worker) Promise.resolve(worker.terminate()).catch(() => {});
         updateButtons();
         message(text, 'warning');
@@ -175,18 +187,31 @@
     async function readImage() {
         if (!sourceCanvas || busy || saving) return;
         if (!confirmReplacement()) return;
-        if (!window.Tesseract) { message('The image reader could not load. Refresh this page and try again.', 'danger'); return; }
+        const reader = el('reader').value;
+        if (reader === 'trocr' && el('reader').selectedOptions[0]?.disabled) { message('TrOCR is currently unavailable.', 'warning'); return; }
+        if (reader !== 'trocr' && !window.Tesseract) { message('The image reader could not load. Refresh this page and try again.', 'danger'); return; }
         const current = ++operation;
         busy = true;
         updateButtons();
         el('progress').value = 0;
-        el('progress-label').textContent = 'Preparing reader…';
-        message('Reading image…');
+        el('progress-label').textContent = reader === 'trocr' ? 'Preparing TrOCR…' : 'Preparing reader…';
+        message(reader === 'trocr' ? 'TrOCR is reading the image…' : 'Reading image…');
         let worker = null;
         const timer = setTimeout(() => {
             if (current === operation) cancelReading('Reading took too long. Try a smaller, clearer image.');
-        }, 120000);
+        }, reader === 'trocr' ? 240000 : 120000);
         try {
+            if (reader === 'trocr') {
+                const parsed = await readWithTrocr(current);
+                if (current !== operation) return;
+                rawText = parsed.text.trim();
+                resultReader = 'trocr';
+                isSample = isSample || /FICTIONAL SAMPLE|SAMPLE STUDY LOAD/i.test(rawText);
+                showResult(parsed);
+                el('progress').value = 100;
+                message(`Text read with TrOCR. ${parsed.subjects.length} subject${parsed.subjects.length === 1 ? '' : 's'} detected.`, 'success');
+                return;
+            }
             const engine = root.dataset.engineUrl;
             worker = await Tesseract.createWorker('eng', 1, {
                 workerPath: `${engine}/worker.min.js`, corePath: `${engine}/core`, langPath: `${engine}/lang`, gzip: true, workerBlobURL: false,
@@ -211,6 +236,7 @@
             const parsed = await post(root.dataset.parseUrl, { raw_text: extracted });
             if (current !== operation) return;
             rawText = extracted;
+            resultReader = 'tesseract';
             isSample = isSample || /FICTIONAL SAMPLE|SAMPLE STUDY LOAD/i.test(extracted);
             showResult(parsed);
             el('progress').value = 100;
@@ -220,14 +246,59 @@
         } finally {
             clearTimeout(timer);
             if (worker) { try { await worker.terminate(); } catch {} }
-            if (current === operation) { activeWorker = null; busy = false; updateButtons(); }
+            if (current === operation) { activeWorker = null; activeRequest = null; busy = false; updateButtons(); }
         }
+    }
+
+    async function readWithTrocr(current) {
+        const controller = new AbortController();
+        activeRequest = controller;
+        const canvas = sourceCanvas;
+        const toBlob = (type, quality) => new Promise((resolve, reject) => {
+            canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('The image could not be prepared. Choose another image.')), type, quality);
+        });
+        let blob = await toBlob('image/png');
+        if (current !== operation) return null;
+        if (blob.size > 8 * 1024 * 1024) blob = await toBlob('image/jpeg', 0.9);
+        if (current !== operation) return null;
+        if (blob.size > 8 * 1024 * 1024) throw new Error('The prepared image is larger than 8 MB. Choose a smaller image.');
+        const body = new FormData();
+        body.append('image', blob, blob.type === 'image/jpeg' ? 'study-load.jpg' : 'study-load.png');
+        el('progress-label').textContent = 'TrOCR is reading text…';
+        el('progress').removeAttribute('value');
+        const response = await fetch(root.dataset.extractUrl, {
+            method: 'POST', credentials: 'same-origin',
+            headers: { Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
+            body, signal: controller.signal,
+        });
+        if (current !== operation) return null;
+        if (response.redirected || response.status === 401 || response.status === 419) {
+            throw new Error('Your sign-in has expired. Sign in again, then reopen the study-load reader.');
+        }
+        const result = response.headers.get('content-type')?.includes('application/json') ? await response.json() : null;
+        if (current !== operation) return null;
+        if (!response.ok) {
+            if (result?.errors) throw new Error(Object.values(result.errors).flat().join(' '));
+            const fallback = {
+                413: 'The server could not accept this image size. Choose a smaller image.',
+                429: 'TrOCR is busy. Please try again shortly.',
+                503: 'TrOCR is currently unavailable.',
+                504: 'TrOCR took too long. Try a smaller, clearer image.',
+            };
+            throw new Error(result?.message || fallback[response.status] || 'TrOCR could not read the image. Please try again.');
+        }
+        if (result?.engine !== 'trocr' || typeof result.text !== 'string' || !result.fields || !Array.isArray(result.subjects) || !Array.isArray(result.warnings)) {
+            throw new Error('TrOCR returned an unexpected response. Try reading the image again.');
+        }
+        if (!result.text.trim()) throw new Error('No readable text was found. Try a clearer, upright photo with the whole page visible.');
+        if (result.text.length > 40000) throw new Error('There is too much text in this image. Choose only the study-load page.');
+        return result;
     }
 
     function draftData() {
         const fields = Object.fromEntries(fieldNames.map((name) => [name, el(name).value.trim()]));
         const subjects = Array.from(el('subjects').children).map((row) => Object.fromEntries(subjectNames.map((name) => [name, row.querySelector(`[data-field="${name}"]`).value.trim()])));
-        return { fields, subjects, raw_text: rawText, is_sample: isSample, review_confirmed: el('reviewed').checked };
+        return { fields, subjects, raw_text: rawText, reader: resultReader, is_sample: isSample, review_confirmed: el('reviewed').checked };
     }
 
     function reviewedData() {
@@ -299,7 +370,7 @@
     window.addEventListener('beforeunload', (event) => { if (dirty) { event.preventDefault(); event.returnValue = ''; } });
     try {
         const draft = JSON.parse(document.getElementById('ocr-initial-draft').textContent);
-        if (draft) { rawText = draft.raw_text || ''; isSample = Boolean(draft.is_sample); showResult(draft, true); }
+        if (draft) { rawText = draft.raw_text || ''; resultReader = ['tesseract', 'trocr'].includes(draft.reader) ? draft.reader : 'unknown'; isSample = Boolean(draft.is_sample); showResult(draft, true); }
     } catch { message('The saved draft could not be displayed. You can read an image to begin a new draft.', 'warning'); }
     updateButtons();
 })();

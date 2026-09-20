@@ -52,6 +52,7 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/dashboard', [ProposalDemoController::class, 'dashboard'])->name('dashboard');
         Route::get('/study-load', [ProposalDemoController::class, 'studyLoad'])->name('study-load');
         Route::get('/study-load/ocr', [StudyLoadOcrController::class, 'index'])->name('study-load.ocr');
+        Route::post('/study-load/ocr/recognize', [StudyLoadOcrController::class, 'recognize'])->middleware('throttle:6,1')->name('study-load.ocr.recognize');
         Route::post('/study-load/ocr/parse', [StudyLoadOcrController::class, 'parse'])->middleware('throttle:30,1')->name('study-load.ocr.parse');
         Route::post('/study-load/ocr/draft', [StudyLoadOcrController::class, 'saveDraft'])->middleware('throttle:20,1')->name('study-load.ocr.draft');
         Route::get('/requests', [ProposalDemoController::class, 'requests'])->name('requests.index');

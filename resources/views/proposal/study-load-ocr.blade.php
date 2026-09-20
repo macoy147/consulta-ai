@@ -2,7 +2,7 @@
 @section('title', 'Read a study load - CONSULTA.AI')
 @section('content')
 <link href="{{ asset('css/study-load-ocr.css') }}" rel="stylesheet">
-<div id="study-load-ocr" data-parse-url="{{ route('student.study-load.ocr.parse') }}" data-save-url="{{ route('student.study-load.ocr.draft') }}" data-engine-url="{{ asset('vendor/tesseract') }}" data-sample-url="{{ asset('samples/study-load-sample.png') }}">
+<div id="study-load-ocr" data-parse-url="{{ route('student.study-load.ocr.parse') }}" data-extract-url="{{ route('student.study-load.ocr.recognize') }}" data-save-url="{{ route('student.study-load.ocr.draft') }}" data-engine-url="{{ asset('vendor/tesseract') }}" data-sample-url="{{ asset('samples/study-load-sample.png') }}">
     <div class="page-heading">
         <div><span class="ocr-eyebrow">STUDY LOAD · OCR</span><h1>Read a study load</h1></div>
         <a class="btn btn-outline-secondary" href="{{ route('student.study-load') }}">View verified study load</a>
@@ -16,6 +16,7 @@
             <label for="ocr-file" class="ocr-upload"><span class="ocr-upload-icon" aria-hidden="true">↑</span><strong>Choose a study-load image</strong><span>JPG, PNG or WebP · up to 8 MB</span><input id="ocr-file" type="file" accept="image/jpeg,image/png,image/webp"></label>
             <div class="ocr-document-actions"><button id="ocr-sample" class="btn btn-outline-secondary" type="button">Try the sample</button><a href="{{ asset('samples/study-load-sample.png') }}" class="ocr-text-link" download>Download sample image</a></div>
             <figure id="ocr-preview-container" class="ocr-preview" hidden><img id="ocr-preview" alt="Selected study-load document"><figcaption><span id="ocr-file-name"></span><a id="ocr-open-image" class="ocr-text-link" target="_blank" rel="noopener">Open full-size image</a></figcaption></figure>
+            <div class="ocr-field ocr-reader"><label for="ocr-reader">Reader</label><select id="ocr-reader" class="form-control"><option value="tesseract" selected>Standard (Tesseract)</option><option value="trocr" @disabled(!($trocrAvailable ?? false))>{{ ($trocrAvailable ?? false) ? 'TrOCR' : 'TrOCR unavailable' }}</option></select></div>
             <button id="ocr-read" class="btn btn-primary ocr-read-button" type="button" disabled>Read image</button>
             <div id="ocr-progress-area" class="ocr-progress-area" hidden><label id="ocr-progress-label" for="ocr-progress">Preparing reader…</label><progress id="ocr-progress" max="100" value="0"></progress><button id="ocr-cancel" class="ocr-text-link" type="button">Cancel reading</button></div>
         </section>
@@ -23,6 +24,7 @@
             <div class="section-title"><h2 id="ocr-review-title">Review the details</h2><span class="wip-badge">Unverified draft</span></div>
             <div id="ocr-empty" class="ocr-empty"><span aria-hidden="true">Aa</span><h3>No extracted details yet</h3></div>
             <form id="ocr-review-form" hidden>
+                <p id="ocr-result-reader" class="ocr-result-reader"></p>
                 <div id="ocr-sample-result" class="ocr-inline-note" hidden>Fictional sample</div>
                 <div id="ocr-warnings" class="ocr-inline-note" hidden><strong>Check these details</strong><ul id="ocr-warning-list"></ul></div>
                 <div class="ocr-field-grid">

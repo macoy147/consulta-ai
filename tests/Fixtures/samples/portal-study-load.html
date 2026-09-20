@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Fictional portal study load</title>
+    <style>
+        * { box-sizing: border-box; }
+        html, body { margin: 0; padding: 0; background: #fff; color: #333; }
+        body { font-family: Arial, Helvetica, sans-serif; font-size: 14px; }
+        main { width: 1132px; }
+        header { height: 74px; padding-top: 15px; background: #f4f4f4; text-align: center; }
+        h1 { margin: 0 0 8px; font-size: 20px; font-weight: 700; }
+        .sample { margin: 0; font-size: 10px; letter-spacing: .35px; color: #555; }
+        .enrollment { height: 112px; padding-top: 16px; text-align: center; background: #fafafa; }
+        .status { margin: 0 0 9px; color: #078878; font-size: 19px; font-weight: 700; }
+        .term { margin: 0; font-size: 14px; }
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        .student th, .student td { height: 38px; padding: 9px 10px; border-bottom: 1px solid #d7d7d7; text-align: left; font-size: 14px; }
+        .student th { width: 103px; font-weight: 700; }
+        .student tr:nth-child(even), .subjects tbody tr:nth-child(even) { background: #f8f8f8; }
+        .student tr:last-child th, .student tr:last-child td { border-bottom: 0; }
+        .table-gap { height: 30px; background: #fafafa; }
+        .subjects th { height: 40px; padding: 10px; border-bottom: 2px solid #d7d7d7; text-align: left; font-size: 14px; font-weight: 700; }
+        .subjects td { height: 39px; padding: 9px 10px; border-bottom: 1px solid #d7d7d7; white-space: nowrap; font-size: 14px; }
+        .subjects .center { text-align: center; }
+        .subjects tfoot th, .subjects tfoot td { height: 40px; border-top: 2px solid #d7d7d7; border-bottom: 0; font-size: 14px; font-weight: 700; }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <h1>Study Load</h1>
+        <p class="sample">FICTIONAL SAMPLE - NOT AN OFFICIAL SCHOOL RECORD</p>
+    </header>
+    <section class="enrollment" aria-label="Printed enrollment status">
+        <p class="status">OFFICIALLY ENROLLED</p>
+        <p class="term">1st Semester S.Y. 2026 - 2027</p>
+    </section>
+    <table class="student" aria-label="Fictional student details">
+        <tbody>
+            <tr><th scope="row">Name</th><td>SAMPLE, ALEX Q. (20000099)</td></tr>
+            <tr><th scope="row">College</th><td>COLLEGE OF COMPUTER STUDIES</td></tr>
+            <tr><th scope="row">Course</th><td>BSIT</td></tr>
+            <tr><th scope="row">Year Level</th><td>4</td></tr>
+            <tr><th scope="row">Section</th><td>Non-blocked</td></tr>
+        </tbody>
+    </table>
+    <div class="table-gap"></div>
+    <table class="subjects" aria-label="Fictional enrolled subjects">
+        <colgroup>
+            <col style="width: 8%"><col style="width: 16%"><col style="width: 8%">
+            <col style="width: 8%"><col style="width: 8%"><col style="width: 22%">
+            <col style="width: 14%"><col style="width: 8%"><col style="width: 8%">
+        </colgroup>
+        <thead>
+            <tr>
+                <th scope="col">EDP Code</th><th scope="col">Subject</th><th scope="col" class="center">Type</th>
+                <th scope="col" class="center">Units</th><th scope="col" class="center">Days</th><th scope="col" class="center">Time</th>
+                <th scope="col" class="center">Room</th><th scope="col" class="center">Course</th><th scope="col" class="center">Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td>08020</td><td>IT-CPSTONE40</td><td class="center"></td><td class="center">3</td><td class="center">MWF</td><td class="center">6:01 PM - 7:01 PM</td><td class="center">314</td><td class="center">BSIT</td><td></td></tr>
+            <tr><td>08036</td><td>IT-ELEC 3</td><td class="center"></td><td class="center">2</td><td class="center">SAT</td><td class="center">4:15 PM - 6:15 PM</td><td class="center">COMPUTER LAB B</td><td class="center">BSIT</td><td></td></tr>
+            <tr><td>08028</td><td>IT-ELEC 3</td><td class="center">L</td><td class="center">1</td><td class="center">SAT</td><td class="center">1:00 PM - 4:00 PM</td><td class="center">COMPUTER LAB B</td><td class="center">BSIT</td><td></td></tr>
+            <tr><td>08012</td><td>IT-FREE EL 4</td><td class="center"></td><td class="center">3</td><td class="center">MWF</td><td class="center">3:30 PM - 4:30 PM</td><td class="center">B12</td><td class="center">BSIT</td><td></td></tr>
+            <tr><td>08004</td><td>LIT 11</td><td class="center"></td><td class="center">3</td><td class="center">MWF</td><td class="center">4:30 PM - 5:30 PM</td><td class="center">C2-204</td><td class="center">BSIT</td><td></td></tr>
+        </tbody>
+        <tfoot>
+            <tr><td colspan="2"></td><th scope="row" class="center">Total</th><td class="center">12</td><td colspan="5"></td></tr>
+        </tfoot>
+    </table>
+</main>
+</body>
+</html>
