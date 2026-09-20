@@ -1,0 +1,63 @@
+.office-records .office-record-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: .75rem;
+}
+.office-records .office-record-heading > div {
+    min-width: 0;
+    flex: 1 1 12rem;
+}
+.office-records h3,
+.office-records dd,
+.office-records .office-record-dates {
+    overflow-wrap: anywhere;
+}
+.office-records .office-record-meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: .75rem 1rem;
+    font-size: .875rem;
+}
+.office-records .office-record-meta dt {
+    color: #666;
+    font-weight: 400;
+}
+.office-records .office-record-meta dd {
+    margin: .15rem 0 0;
+    font-weight: 600;
+}
+.office-records .office-record-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.office-records .office-record-message {
+    border-left: 3px solid #ced6d2;
+    padding-left: .8rem;
+}
+.office-records .office-record-action > summary {
+    width: fit-content;
+    cursor: pointer;
+}
+.office-records .office-record-action > summary:focus-visible {
+    outline: 3px solid #507966;
+    outline-offset: 3px;
+}
+.office-records [hidden] {
+    display: none !important;
+}
+.office-records .form-control,
+.office-records .form-select {
+    min-width: 0;
+}
+@media (max-width: 575.98px) {
+    .office-records .office-record {
+        padding: 1rem;
+    }
+    .office-records .office-record-action > summary.btn,
+    .office-records form > button {
+        max-width: 100%;
+        white-space: normal;
+    }
+}

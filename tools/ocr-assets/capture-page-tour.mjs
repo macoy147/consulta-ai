@@ -74,7 +74,8 @@ const results = [];
 const errors = [];
 const external = [];
 const reportsOnly = process.argv.includes('--reports-only');
-const capturePages = reportsOnly ? tourPages.filter(item => item.screen === 'reports') : tourPages;
+const officeOnly = process.argv.includes('--office-only');
+const capturePages = officeOnly ? tourPages.filter(item => item.screen === 'case-show') : (reportsOnly ? tourPages.filter(item => item.screen === 'reports') : tourPages);
 try {
     for (const role of [...new Set(capturePages.map(item => item.role))]) {
         const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
@@ -119,6 +120,10 @@ try {
             }
             await page.evaluate(async () => { await document.fonts.ready; window.scrollTo(0, 0); });
             await page.waitForTimeout(200);
+            if (officeOnly) {
+                await page.locator('#office-records').scrollIntoViewIfNeeded();
+                await page.waitForTimeout(350);
+            }
             const body = await page.locator('body').innerText();
             assert.ok(!/Justin Tago|Angela Flores|Mark Villanueva|Nicole Ramos|Paolo Garcia|Maria Santos|Adrian Reyes|Liza Navarro|Carlo Mendoza|Sofia Lim|Elena Cruz|Ana Reyes/.test(body), `${item.slug} contains a non-fixture identity`);
             const overflow = await page.evaluate(() => ({ viewport: innerWidth, body: document.documentElement.scrollWidth }));
@@ -140,7 +145,7 @@ try {
     assert.deepEqual(errors, [], 'Page captures must have no browser errors');
     assert.deepEqual(external, [], 'Page captures must use local runtime assets');
     const mobileOverflows = results.filter((item) => item.mobile.body > item.mobile.viewport + 1).map((item) => item.slug);
-    await writeFile(path.join(evidence, reportsOnly ? 'report-capture-results.json' : 'capture-results.json'), JSON.stringify({ count: results.length, viewport: '1440x1000', syntheticData: true, results, errors, external, mobileOverflows }, null, 2));
+    await writeFile(path.join(evidence, officeOnly ? 'office-capture-results.json' : (reportsOnly ? 'report-capture-results.json' : 'capture-results.json')), JSON.stringify({ count: results.length, viewport: '1440x1000', syntheticData: true, results, errors, external, mobileOverflows }, null, 2));
     console.log(JSON.stringify({ captured: results.length, errors: errors.length, externalRequests: external.length, mobileOverflows }));
 } finally {
     await browser.close();

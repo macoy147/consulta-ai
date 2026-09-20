@@ -1,9 +1,23 @@
 # Professional interface and landing walkthrough
 
-Updated: 2026-09-19
+Updated: 2026-09-20
 Status: implemented and verified.
 
-## Latest manual action-plan verification — September 19
+## Latest office workflow verification — September 20
+
+The active application is `version 3.0/Consulta.AI`, branch `version-3.0`, at **http://127.0.0.1:8002**, with its own database/storage and `consulta30_session`. Earlier port 8001 checkpoints below describe the preserved 2.0 milestone. See VERSION_HANDOFF.md for separation from the historical MySQL application on port 8000.
+
+Dean navigation is **Academic cases → case → Office records → New Dean decision**. Guidance/SAO can accept its exact named referral, open the case and choose **Office records → New intervention**. The case page supports private office drafts/corrections, explicit publication, separate student/staff messages, Philippine follow-up dates, private completion results and cancellation history. Students and referring staff see only the published message intended for them. Concise controls and necessary validation/status messages remain on working pages; explanations and screenshot captions remain on the landing page.
+
+The real five-role browser workflow passed draft privacy, Dean edit/publication/cancellation, Guidance intervention through accepted limited referral access, unfinished-work guards, separate audience messages, follow-up completion, outdated-tab rejection and read-only history after referral resolution. No browser errors, failed responses or external requests occurred. Published private notes, titles, reasons and follow-up results were absent from shared views.
+
+All **49 fictional walkthrough captures** passed desktop/mobile width checks, with actual sample OCR still reading Alex Sample / 20000001 and the expected three subject rows. The four case previews were then recaptured with the office section in view, after restoring only the guarded fictional fixture. The final landing check passed all 49 images, role/page selection, previous/next, OCR shortcut, keyboard enlargement/Escape/focus return, mobile and no-script fallback. The public screenshots contain fictional sample content, not private test markers. Dean and Guidance office previews were visually inspected.
+
+Full isolated suite: **324 tests / 2,855 assertions passed**. Working app 8002 also passed five-role sign-in/navigation, separate-session and actual sample OCR checks without case-record changes. Evidence under workspace-root `.tmp/office-workflow-browser-20260920/results/`: `phpunit-results.json`, `office-browser-results.json`, `capture-results.json`, `office-capture-results.json`, `actual-ocr-extraction.json`, `landing-results.json` and `working-smoke.json`. Browser write scenarios used disposable SQLite data and separate private storage.
+
+The capture helper supports `--office-only` to refresh these four case previews and waits for responsive transitions before capturing. Public screenshots remain 1440 × 1000 viewport previews rather than complete scrolling page captures. See OFFICE_WORKFLOW_HANDOFF.md for access/lifecycle details and DEMONSTRATION_CHECKLIST.md for manual test steps. TrOCR and the other manuscript AI integrations remain pending; office records are written by staff. Human acceptance is not implied by automated evidence. Previous milestones below retain their original counts and evidence.
+
+## Previous manual action-plan verification — September 19
 
 Authorized staff use **Case → Action plans → New action plan → Publish to student**. Students use **Case history → Case → Action plans → Acknowledge plan**. The existing case page now supports private drafts, task text and Philippine calendar due dates, explicit publication, acknowledgment, staff-recorded completion/cancellation and retained history. Finished labels mean every task has a recorded terminal outcome; cancelled tasks remain visibly cancelled. Staff results and cancellation reasons remain private. Overview text and feature explanations stay on the landing page.
 

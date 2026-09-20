@@ -141,8 +141,9 @@ class CaseLifecycleService
             // A referral still needs its own recipient's decision; cancellation does not close that work.
             $hasReferrals = $this->hasActiveReferrals($case);
             $hasPlans = $this->hasActivePlans($case);
-            $case->update(['case_status' => $hasReferrals ? 'referred' : ($hasPlans ? 'in_progress' : 'cancelled'),
-                'closed_at' => $hasReferrals || $hasPlans ? null : now()]);
+            $hasOfficeWork = app(OfficeRecordService::class)->hasOutstandingForCase($case);
+            $case->update(['case_status' => $hasReferrals ? 'referred' : ($hasPlans || $hasOfficeWork ? 'in_progress' : 'cancelled'),
+                'closed_at' => $hasReferrals || $hasPlans || $hasOfficeWork ? null : now()]);
             $this->record($request, $case, $current, $student, 'appointment_cancelled', 'Appointment cancelled', $before, $reason, 'student_visible');
         });
     }
@@ -180,6 +181,9 @@ class CaseLifecycleService
             }
             if ($closing && $this->hasActivePlans($locked)) {
                 throw ValidationException::withMessages(['case_status' => 'Complete or cancel outstanding action plans before closing this case.']);
+            }
+            if ($closing && app(OfficeRecordService::class)->hasOutstandingForCase($locked)) {
+                throw ValidationException::withMessages(['case_status' => 'Complete or cancel outstanding office records before closing this case.']);
             }
             if ($closing && $appointment?->status === 'confirmed' && ! $appointment->scheduled_start->isFuture()) {
                 throw ValidationException::withMessages(['case_status' => 'Record attendance before closing this case.']);

@@ -99,6 +99,32 @@ class NotificationService
         }
     }
 
+    public function officeRecordChanged(\App\Models\OfficeCaseRecord $record, User $actor, string $type, ?CaseEvent $event = null): void
+    {
+        if (!$record->published_at || !in_array($type,['published','completed','cancelled'],true)) return;
+        $case=ConsultationCase::findOrFail($record->consultation_case_id);
+        $record->setRelation('referral',$record->referral_id ? Referral::find($record->referral_id) : null);
+        $ids=[];
+        if (filled($record->student_summary)) $ids[]=$case->student_id;
+        if (filled($record->staff_summary)) {
+            $ids[]=$case->assigned_user_id;
+            if ($record->referral) $ids[]=$record->referral->referred_by;
+        }
+        $titles=['published'=>'Office record published','completed'=>'Office follow-up completed','cancelled'=>'Office record cancelled'];
+        foreach (array_unique(array_filter($ids)) as $id) {
+            $recipient=User::find($id);
+            if (!$recipient || $recipient->id===$actor->id) continue;
+            $allowed=$recipient->isStudent()
+                ? $recipient->id===$case->student_id && filled($record->student_summary)
+                : filled($record->staff_summary) && \App\Support\OfficeRecordAccess::canReadStaffSummary($case,$record,$recipient);
+            if (!$allowed) continue;
+            $referral=CaseAccess::canViewFull($case,$recipient) ? null : $record->referral;
+            if (!$referral && !CaseAccess::canViewFull($case,$recipient)) continue;
+            $this->deliver($recipient,'office-record:'.$record->id.':'.$record->revision,'office_record',$titles[$type],
+                'Open the case to review the office update.',$case,$event,$referral);
+        }
+    }
+
     public function sendDueReminders(): int
     {
         $delivered = 0;

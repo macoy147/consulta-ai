@@ -78,6 +78,7 @@ class WorkflowExtensionController extends Controller
             'case' => $consultationCase,
             'caseEvents' => $events,
             'actionPlans' => $canViewFull ? app(\App\Services\ActionPlanService::class)->forCase($consultationCase, $user) : [],
+            'officeWork' => app(\App\Services\OfficeRecordService::class)->forCase($consultationCase, $user),
             'roleLabel' => $user->roleLabel(),
             'canViewFull' => $canViewFull,
             'canWrite' => CaseAccess::canManage($consultationCase, $user),
@@ -191,6 +192,10 @@ class WorkflowExtensionController extends Controller
                 throw ValidationException::withMessages(['status' => 'This referral status change is not available.']);
             }
             if ($locked->status === $data['status']) return;
+            if (in_array($data['status'], ['resolved', 'declined'], true)
+                && app(\App\Services\OfficeRecordService::class)->hasOutstandingForReferral($locked)) {
+                throw ValidationException::withMessages(['status' => 'Complete or cancel outstanding office records before finishing this referral.']);
+            }
             $before = $this->lifecycle->snapshot($record, $case, $appointment);
             $locked->update($data + [
                 'target_user_id' => $locked->target_user_id ?? ($data['status'] !== 'pending' ? $user->id : null),

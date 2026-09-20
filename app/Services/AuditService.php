@@ -18,6 +18,7 @@ class AuditService
         'case.case_closed', 'case.case_status_updated', 'case.case_reopened', 'case.assessment_accepted',
         'case.assessment_modified', 'case.referral_created', 'case.referral_updated',
         'report.exported',
+        'office_record.created', 'office_record.updated', 'office_record.published', 'office_record.completed', 'office_record.cancelled',
         'case.action_plan_created', 'case.action_plan_updated', 'case.action_plan_published',
         'case.action_plan_acknowledged', 'case.action_plan_task_completed', 'case.action_plan_task_cancelled', 'case.action_plan_retired',
     ];
@@ -27,11 +28,12 @@ class AuditService
         'App\\Models\\StudyLoad'=>'study_load', 'App\\Models\\ConsultationRequest'=>'consultation_request',
         'App\\Models\\ConsultationCase'=>'consultation_case', 'App\\Models\\CaseNote'=>'case_note',
         'App\\Models\\FacultyAvailability'=>'availability',
+        'App\\Models\\OfficeCaseRecord'=>'office_case_record',
     ];
     private const STATUSES = ['active','inactive','deleted','open','in_progress','awaiting_student','scheduled',
         'schedule_proposed','appointment_confirmed','pending_student_confirmation','confirmed','reschedule_requested',
         'rescheduled','completed','no_show','cancelled','referred','resolved','closed','rejected','follow_up',
-        'pending','accepted','declined','returned','faculty_review','submitted','enrolled','dropped','verified','upcoming','unverified'];
+        'pending','accepted','declined','returned','faculty_review','submitted','enrolled','dropped','verified','upcoming','unverified','draft','published'];
     public function log(string $action, ?User $actor = null, ?Model $subject = null, array $facts = []): AuditLog
     {
         if (!in_array($action, self::ACTIONS, true)) throw new InvalidArgumentException('Unsupported audit action.');
@@ -54,7 +56,7 @@ class AuditService
             elseif (in_array($key,['role','assigned_role'],true) && in_array($value,User::ROLES,true)) $safe[$key]=$value;
             elseif ($key==='visibility_scope' && in_array($value,['student_visible','case_team','private','restricted','office_only'],true)) $safe[$key]=$value;
             elseif ($key==='is_active' && is_bool($value)) $safe[$key]=$value;
-            elseif (in_array($key,['academic_term_id','faculty_user_id','assigned_user_id','case_event_id','item_count','dropped_count','case_count','referral_count'],true)
+            elseif (in_array($key,['academic_term_id','faculty_user_id','assigned_user_id','case_event_id','item_count','dropped_count','case_count','referral_count','office_record_id','record_revision'],true)
                 && (is_int($value) || is_string($value)) && filter_var($value,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]])!==false) $safe[$key]=(int)$value;
             elseif (in_array($key,['from','to'],true) && is_string($value) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D',$value,$date)
                 && checkdate((int)$date[2],(int)$date[3],(int)$date[1])) $safe[$key]=$value;

@@ -1,6 +1,7 @@
 @extends('layouts.dashboard')
 @section('title',$case->case_number.' - CONSULTA.AI')
 @section('content')
+<link rel="stylesheet" href="{{ asset('css/office-records.css') }}">
 @php
     $u = auth()->user();
     $rolePrefix = $u->isStudent() ? 'student' : ($u->isFaculty() ? 'faculty' : ($u->isGuidanceSao() ? 'guidance' : 'dean'));
@@ -54,6 +55,7 @@
                 </form>
             @endif
         </section>
+        @include('proposal.partials.office-records')
         @if($canViewFull)
             @include('proposal.partials.action-plans')
             <section class="app-card">
@@ -147,3 +149,6 @@
     </div>
 </div>
 @endsection
+@push('scripts')
+<script src="{{ asset('js/office-records.js') }}" defer></script>
+@endpush

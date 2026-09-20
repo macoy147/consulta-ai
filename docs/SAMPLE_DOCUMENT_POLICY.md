@@ -51,6 +51,12 @@ All new fixtures live in `tests/Fixtures/samples/` and are development inputs on
 - `referral-example.json`: a minimal fictional support referral and expected confidentiality boundaries.
 - `teaching-load-sample.txt`: a proposed fictional teaching schedule for a later faculty-ingestion slice.
 
+## Office workflow samples — September 20, 2026
+
+`tests/Fixtures/samples/office-records.json` supplies original fictional Dean decision and Guidance intervention/aftercare inputs. Recorded dates and follow-up dates are assigned from the Philippine calendar in isolated tests. Private reasons/results are separate from optional student and referrer messages. These are manual records, not OCR inputs or model predictions; no official paper form is needed to test their workflow.
+
+Primary references reviewed September 19: [UP Cebu appeal for readmission](https://our.upcebu.edu.ph/wp-content/uploads/2017/02/UPC-FORM-Appeal-for-Readmission-1.pdf) informs the generic reason/review/decision fields; the [CDU Guidance office](https://cdu.edu.ph/guidance-services-office/) distinguishes intake, referral and follow-up; [University of Batangas counseling services](https://ub.edu.ph/counseling-and-psychological-wellness-center-department/) describes feedback to the referring person. No institutional layout, signature, consent text, clinical protocol or UCLM policy is copied or implied.
+
 ## When official materials become available
 
 Obtain authorized blank or redacted examples, document their source/version, and adapt the parser separately from the sample regression case. Evaluate varied layouts and image quality with held-out examples, record field/row accuracy and omissions, and retain human review. For enrollment/teaching-load import, verify against an authorized institutional source; a student's OCR correction is not institutional verification. Update the manuscript/model comparison in MANUSCRIPT_SCOPE_BASELINE.md if the agreed engine or scope changes.

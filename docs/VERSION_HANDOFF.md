@@ -10,6 +10,8 @@ Repository: https://github.com/TagoJustin/Capstone-Project-CONSULTA.AI
 - Annotated fixed tag: `v2.0.1`.
 - Milestone commit: `36e275ccbef297bd62ae962cf31bfa1b0160fe5a`.
 - Active development branch: `version-3.0`, based on that milestone.
+
+September 20 documentation-only updates: branch `version-2.0` now points to `29ce3683c34a9d65efed93755e9c67c8c145d26a`. The README describes features, roles, workflows and actual model status, with fictional screenshots and separate setup documentation. MySQL is identified as the intended project database; the supplied isolated local SQLite profile is documented accurately. Its application code remains identical to v2.0.1; the frozen tag/commit above is unchanged. The documentation worktree is at workspace-root `.tmp/version-2-readme-20260920/source`.
 - Existing `version-1.0`, `proposed-presentation-demo` and repository default branch remain unchanged.
 
 The original `v2.0.0` tag is retained as history. Its package missed bundled browser assets; the corrected `v2.0.1` tag adds the unchanged assets without rewriting an existing tag. All 86 public files now match the preserved tested milestone byte-for-byte and are tracked in Git. Five-role sign-in/navigation and real sample OCR passed with no browser errors or failed responses.
@@ -36,4 +38,10 @@ Prepared source release rerun: **261 tests / 2,395 assertions passed**, SQLite i
 
 Local transition evidence is stored outside the repo in workspace-root `.tmp/version-transition-20260919/`: source-copy.json, release-tests.json, database-copy.json, runtime-copy.json and later runtime/Git verification results. No private database, .env, application key, saved OCR draft, session, log, backup, installed PHP dependency tree or node_modules is included in Git. Bundled public Tesseract assets and fictional walkthrough images are included.
 
-R19 office decisions/interventions are next. TrOCR, other manuscript AI models, task reminders, repeated meetings, recovery/verification and final acceptance remain unfinished. Working-page presentation stays concise; explanations and the visual walkthrough belong to the landing page.
+## September 20: R19 office workflow milestone
+
+Version 3.0 adds private Dean decisions and Guidance intervention/follow-up records, explicit student/staff summary publication, revision checks, preserved history and lifecycle guards. The full isolated suite passed **324 tests / 2,855 assertions**. Real cross-role office browser checks, all 49 fictional screenshots, four refreshed office case captures, sample OCR, the landing gallery and working-app five-role smoke checks passed.
+
+The guarded additive migration was applied after backup `before-migration-20260920-012108-60baae.sqlite`, preserving all 18 core counts and appointment instants. This supersedes the initial seven-migration snapshot: the working schema now has eight migrations, 24 application tables plus bookkeeping, and ten SQLite triggers. No working reset/reseed occurred. A same-machine snapshot restored to a separate scratch file passed schema/content hashes, integrity and foreign-key checks. Existing encrypted-record recovery, filesystem drafts and offsite recovery were not exercised. Details and local evidence: [OFFICE_WORKFLOW_HANDOFF.md](OFFICE_WORKFLOW_HANDOFF.md).
+
+TrOCR, other manuscript AI models, automatic task/aftercare reminders, repeated meetings, account recovery/verification, MySQL guard validation and final acceptance remain unfinished. This feature milestone does not establish completion of all 3.0 or the readiness target. Working-page presentation stays concise; explanations and the visual walkthrough belong to the landing page.

@@ -1,0 +1,26 @@
+{
+  "label": "FICTIONAL SAMPLE - NOT AN OFFICIAL SCHOOL RECORD",
+  "is_sample": true,
+  "official": false,
+  "records": [
+    {
+      "record_type": "dean_decision",
+      "title": "Project consultation decision",
+      "outcome": "approved",
+      "private_details": "The fictional project outline was reviewed. Additional academic consultation is approved to clarify the proposed scope.",
+      "student_summary": "Your request for an additional project consultation is approved. Bring the revised outline.",
+      "staff_summary": "Additional project consultation is approved. Coordinate a suitable time with the student."
+    },
+    {
+      "record_type": "guidance_intervention",
+      "title": "Study-planning follow-up",
+      "outcome": "follow_up_planned",
+      "private_details": "The fictional student reviewed a weekly study plan and identified time for breaks and preparation. A follow-up will review how the plan worked.",
+      "student_summary": "Try the weekly study plan and bring your observations to the follow-up.",
+      "staff_summary": "Study-planning support was provided. Follow-up remains pending.",
+      "private_result": "The fictional student reviewed the plan and adjusted the preparation periods. Follow-up completed."
+    }
+  ],
+  "date_rule": "Use today's Philippine date for recorded_on and a future Philippine date for planned follow-up in an isolated fixture.",
+  "scope": "Original manual workflow inputs, not clinical guidance, institutional policy, consent wording or model output."
+}

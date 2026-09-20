@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ActionPlanController;
+use App\Http\Controllers\OfficeRecordController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
@@ -36,6 +37,11 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/workflow/action-plans/{caseActionPlan}/acknowledge', [ActionPlanController::class, 'acknowledge'])->name('workflow.action-plans.acknowledge');
     Route::post('/workflow/action-plans/{caseActionPlan}/retire', [ActionPlanController::class, 'retire'])->name('workflow.action-plans.retire');
     Route::patch('/workflow/action-plan-items/{caseActionPlanItem}', [ActionPlanController::class, 'updateItem'])->name('workflow.action-plan-items.update');
+    Route::post('/workflow/cases/{consultationCase}/office-records', [OfficeRecordController::class, 'store'])->name('workflow.office-records.store');
+    Route::patch('/workflow/office-records/{officeCaseRecord}', [OfficeRecordController::class, 'update'])->name('workflow.office-records.update');
+    Route::post('/workflow/office-records/{officeCaseRecord}/publish', [OfficeRecordController::class, 'publish'])->name('workflow.office-records.publish');
+    Route::post('/workflow/office-records/{officeCaseRecord}/complete', [OfficeRecordController::class, 'complete'])->name('workflow.office-records.complete');
+    Route::post('/workflow/office-records/{officeCaseRecord}/cancel', [OfficeRecordController::class, 'cancel'])->name('workflow.office-records.cancel');
     Route::patch('/workflow/cases/{consultationCase}', [WorkflowExtensionController::class, 'updateCase'])->name('workflow.cases.update');
     Route::post('/workflow/cases/{consultationCase}/reopen', [WorkflowExtensionController::class, 'reopen'])->name('workflow.cases.reopen');
     Route::post('/workflow/appointments/{appointment}/attendance', [WorkflowExtensionController::class, 'attendance'])->name('workflow.appointments.attendance');

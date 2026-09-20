@@ -79,7 +79,7 @@
             <article class="landing-feature-card">
                 <span class="feature-number">05</span>
                 <h3>Connected case follow-up</h3>
-                <p>Keep consultation notes and case status together. Refer a case to the Dean or Guidance / SAO and follow its progress.</p>
+                <p>Keep consultation notes and case status together. The Dean records decisions and Guidance / SAO records interventions and follow-up, with private office notes and separately shared messages.</p>
                 <a href="#walkthrough" data-tour-shortcut="faculty-case-show">Explore a case <span>→</span></a>
             </article>
             <article class="landing-feature-card">
@@ -136,6 +136,7 @@
             <details><summary>Which time zone do schedules use?</summary><p>Appointment schedules, class times, availability, and new reminders use Philippine time (UTC+8). Historical schedule changes retain their original time-zone label.</p></details>
             <details><summary>What do the reports include?</summary><p>Faculty, Dean, Guidance / SAO, and Administrator accounts can select a Philippine date range and download an Excel workbook of totals, status, priority, and daily activity. Cases are selected by opening date and referrals by referral date. Status counts show the selected cases’ current status. Staff see only their permitted case scope; administrators see system totals. Excel sheets exclude student names, individual case records, and private notes. These are recorded-activity reports, not AI-generated forecasts or an approved institutional compliance form.</p></details>
             <details><summary>How do action plans work?</summary><p>Authorized case staff prepare a private draft with task deadlines, then publish it to the student. Students acknowledge that they have read the plan; staff record completed or cancelled tasks and keep their results private. Published instructions stay in the case history. Outstanding plans must be finished or cancelled before case closure, and cancelling an appointment keeps a case open when it still has an outstanding plan. These plans are written by staff. AI-generated recommendations and automatic task-deadline reminders remain planned.</p></details>
+            <details><summary>How do office decisions and follow-up work?</summary><p>The Dean drafts a decision with its reason. Guidance / SAO records an intervention and, when needed, a follow-up date and outcome. Office notes stay private. Staff choose separate messages to share with the student and referring staff before publishing. Published content is preserved; an incorrect record can be cancelled with a private reason. Outstanding office work must be completed or cancelled before closing its case or linked referral. These are human-authored records using fictional samples while official forms are unavailable. A follow-up date does not book another appointment or send an automatic deadline reminder.</p></details>
             <details><summary>Which modules are still coming soon?</summary><p>Administrator scheduling settings are planned and labeled <strong>Coming soon</strong>. Advanced AI classification, summarization, and model-based recommendations are also planned; the current OCR reader is available to try.</p></details>
         </div>
     </section>
