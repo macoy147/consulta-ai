@@ -41,16 +41,24 @@
             <div class="mb-3"><label for="offering-subject" class="form-label">Subject</label><select id="offering-subject" name="subject_id" class="form-select" @disabled($identityLocked) required><option value="">Select subject</option>@foreach($subjects as $subject)<option value="{{ $subject->id }}" @selected((string)old('subject_id', $editing?->subject_id) === (string)$subject->id)>{{ $subject->subject_code }} · {{ $subject->subject_title }}{{ $subject->is_active ? '' : ' (Inactive)' }}</option>@endforeach</select>@if($identityLocked)<input type="hidden" name="subject_id" value="{{ $editing->subject_id }}">@endif</div>
             <div class="mb-3"><label for="edp-code" class="form-label">EDP code</label><input id="edp-code" name="edp_code" value="{{ old('edp_code', $editing?->edp_code) }}" class="form-control" maxlength="50" @readonly($identityLocked) required></div>
             <div class="row g-2 mb-3"><div class="col-sm-6"><label for="program-code" class="form-label">Program</label><input id="program-code" name="program_code" value="{{ old('program_code', $editing?->program_code) }}" class="form-control" maxlength="30"></div><div class="col-sm-6"><label for="section-code" class="form-label">Section</label><input id="section-code" name="section_code" value="{{ old('section_code', $editing?->section_code) }}" class="form-control" maxlength="30"></div></div>
-            <div class="mb-3"><label for="class-day" class="form-label">Class day</label><select id="class-day" name="day_of_week" class="form-select" required><option value="">Select day</option>@foreach($days as $day)<option @selected(old('day_of_week', $editing?->day_of_week) === $day)>{{ $day }}</option>@endforeach</select></div>
-            <div class="row g-2 mb-3"><div class="col-sm-6"><label for="class-start" class="form-label">Start time</label><input id="class-start" type="time" name="start_time" value="{{ old('start_time', $editing ? substr($editing->start_time, 0, 5) : '') }}" class="form-control" required></div><div class="col-sm-6"><label for="class-end" class="form-label">End time</label><input id="class-end" type="time" name="end_time" value="{{ old('end_time', $editing ? substr($editing->end_time, 0, 5) : '') }}" class="form-control" required></div></div>
-            <div class="mb-3"><label for="class-room" class="form-label">Room or meeting link</label><input id="class-room" name="room_or_link" value="{{ old('room_or_link', $editing?->room_or_link) }}" class="form-control" maxlength="255"></div>
-            <div class="row g-2 mb-3"><div class="col-sm-6"><label for="class-mode" class="form-label">Mode</label><select id="class-mode" name="delivery_mode" class="form-select">@foreach(['Face-to-face', 'Online', 'Hybrid'] as $mode)<option @selected(old('delivery_mode', $editing?->delivery_mode) === $mode)>{{ $mode }}</option>@endforeach</select></div><div class="col-sm-6"><label for="class-status" class="form-label">Status</label><select id="class-status" name="status" class="form-select">@foreach(['active', 'inactive'] as $status)<option value="{{ $status }}" @selected(old('status', $editing?->status) === $status)>{{ ucfirst($status) }}</option>@endforeach</select></div></div>
+            <input type="hidden" name="schedule_revision" value="{{ old('schedule_revision', $editing?->schedule_revision ?? 0) }}">
+            @php($meetingRows = old('meetings', $editing ? $editing->meetings->map(fn($meeting) => $meeting->only(['day_of_week','start_time','end_time','room_or_link','delivery_mode']))->all() : [[]]))
+            @php($meetingRows = is_array($meetingRows) ? array_values(array_map(fn($meeting) => is_array($meeting) ? array_map(fn($value) => is_scalar($value) ? $value : '', $meeting) : [], $meetingRows)) : [[]])
+            <div class="section-title"><h3 class="h6">Class meetings</h3></div>
+            <div id="class-meetings">
+                @foreach($meetingRows ?: [[]] as $index => $meeting)
+                    @include('proposal.partials.class-meeting-fields', ['index' => $index, 'meeting' => $meeting])
+                @endforeach
+            </div>
+            <button type="button" id="add-class-meeting" class="btn btn-sm btn-outline-charcoal mb-3">Add meeting</button>
+            <div class="mb-3"><label for="class-status" class="form-label">Status</label><select id="class-status" name="status" class="form-select">@foreach(['active', 'inactive'] as $status)<option value="{{ $status }}" @selected(old('status', $editing?->status) === $status)>{{ ucfirst($status) }}</option>@endforeach</select></div>
             <div class="action-row"><button class="btn btn-charcoal">Save class</button>@if($editing)<a class="btn btn-outline-charcoal" href="{{ route('admin.academic.index', ['term_id' => $termId]) }}">Cancel</a>@endif</div>
         </form>
         @if($editing)
         @php($currentAssignment = $editing->facultyAssignments->firstWhere('is_active', true))
         <form method="POST" action="{{ route('admin.academic.offerings.instructor', $editing) }}" class="app-card mt-4">
             @csrf @method('PUT')
+            <input type="hidden" name="schedule_revision" value="{{ $editing->schedule_revision }}">
             <div class="section-title"><h2>Instructor assignment</h2></div>
             <div class="mb-3"><label for="class-instructor" class="form-label">Faculty member</label><select id="class-instructor" name="faculty_user_id" class="form-select"><option value="">Unassigned</option>@if($currentAssignment && !$faculty->contains('id', $currentAssignment->faculty_user_id))<option value="{{ $currentAssignment->faculty_user_id }}" selected disabled>{{ $currentAssignment->faculty?->name ?? 'Unavailable account' }} (Inactive)</option>@endif @foreach($faculty as $member)<option value="{{ $member->id }}" @selected((string)old('faculty_user_id', $currentAssignment?->faculty_user_id) === (string)$member->id)>{{ $member->name }} · {{ $member->institutional_id }}</option>@endforeach</select></div>
             <button class="btn btn-charcoal">Save instructor</button>
@@ -77,7 +85,7 @@
                 @forelse($rows as $row)<tr><td><strong>{{ $row->subject_code }}</strong><br><small>{{ $row->subject_title }}</small></td><td>{{ $row->units }}</td><td><span class="status-badge {{ $row->is_active ? 'status-active' : 'status-inactive' }}">{{ $row->is_active ? 'Active' : 'Inactive' }}</span></td><td><a class="btn btn-sm btn-outline-charcoal" href="{{ route('admin.academic.index', ['tab' => $tab, 'edit' => $row->id]) }}" aria-label="Edit {{ $row->subject_code }}">Edit</a></td></tr>@empty<tr><td colspan="4"><div class="empty-state"><strong>No matching subjects</strong></div></td></tr>@endforelse
             @else
             <thead><tr><th scope="col">Class</th><th scope="col">Schedule</th><th scope="col">Instructor</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead><tbody>
-                @forelse($rows as $row)<tr><td><strong>{{ $row->edp_code }}</strong><br><small>{{ $row->subject->subject_code }} · {{ $row->program_code }} {{ $row->section_code }}</small></td><td>{{ $row->day_of_week }}<br><small>{{ substr($row->start_time, 0, 5) }}–{{ substr($row->end_time, 0, 5) }}</small></td><td>@if($row->activeFacultyAssignment?->faculty){{ $row->activeFacultyAssignment->faculty->name }}@if($row->activeFacultyAssignment->faculty->account_status !== 'active')<br><span class="status-badge status-inactive">Inactive account</span>@endif @else<span class="status-badge status-inactive">Unassigned</span>@endif</td><td><span class="status-badge {{ $row->status === 'active' ? 'status-active' : 'status-inactive' }}">{{ ucfirst($row->status) }}</span></td><td><a class="btn btn-sm btn-outline-charcoal" href="{{ route('admin.academic.index', ['tab' => $tab, 'term_id' => $termId, 'edit' => $row->id]) }}" aria-label="Edit {{ $row->edp_code }}">Edit</a></td></tr>@empty<tr><td colspan="5"><div class="empty-state"><strong>No matching class offerings</strong></div></td></tr>@endforelse
+                @forelse($rows as $row)<tr data-offering-id="{{ $row->id }}"><td><strong>{{ $row->edp_code }}</strong><br><small>{{ $row->subject->subject_code }} · {{ $row->program_code }} {{ $row->section_code }}</small></td><td>@include('proposal.partials.class-meeting-list', ['offering' => $row])</td><td>@if($row->activeFacultyAssignment?->faculty){{ $row->activeFacultyAssignment->faculty->name }}@if($row->activeFacultyAssignment->faculty->account_status !== 'active')<br><span class="status-badge status-inactive">Inactive account</span>@endif @else<span class="status-badge status-inactive">Unassigned</span>@endif</td><td><span class="status-badge {{ $row->status === 'active' ? 'status-active' : 'status-inactive' }}">{{ ucfirst($row->status) }}</span></td><td><a class="btn btn-sm btn-outline-charcoal" href="{{ route('admin.academic.index', ['tab' => $tab, 'term_id' => $termId, 'edit' => $row->id]) }}" aria-label="Edit {{ $row->edp_code }}">Edit</a></td></tr>@empty<tr><td colspan="5"><div class="empty-state"><strong>No matching class offerings</strong></div></td></tr>@endforelse
             @endif
             </tbody>
         </table></div>
@@ -86,3 +94,10 @@
 </div>
 @endif
 @endsection
+
+@if($tab === 'offerings')
+@push('scripts')
+<template id="class-meeting-template">@include('proposal.partials.class-meeting-fields', ['index' => '__INDEX__', 'meeting' => []])</template>
+<script src="{{ asset('js/class-meetings.js') }}" defer></script>
+@endpush
+@endif

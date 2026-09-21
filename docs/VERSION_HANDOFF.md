@@ -1,5 +1,10 @@
 # Version 2.0 milestone and 3.0 development
 
+## September21 multi-day class checkpoint
+
+Multi-day classes, all-block availability/scheduling, class/instructor revision guards and protection of existing bookings are verified. Final isolated suite **580tests/4757assertions**; nativeMariaDB56/280 plus historyguards10/105;4Admin/availability races and7appointment races;12actualbrowserchecks;56-screen landing gallery passed. Working000040 was applied after backup before-migration-20260921-114804-006763.sqlite, preserving all original records and exact schedule backfill. Current schema has26application tables plus password-reset/migration infrastructure (28total). Working17-page/five-role/sampleOCR checks passed. See CLASS_MEETINGS_HANDOFF.md. Next: explicit Admin verified OCR import; owner drafts remain private and unverified. Earlier checkpoints below keep their historical test counts.
+
+
 ## September 21 verified readiness checkpoint
 
 The combined isolated suite passed **524 tests / 4,477 assertions**, and all 56 fictional landing walkthrough screens passed. Account recovery/verification, four-role account administration, explicit intake recipients, local concern review and task/aftercare reminders have actual browser evidence. Recovery and restart passed complete fictional database/private-file/key restoration and reminder deduplication. Restricted MariaDB 10.4.32 validation passed 218 tests / 1,925 assertions with migration preservation and native history guards; MySQL 8 and production load capacity remain unverified. The working runtime remains SQLite. See RECOVERY_REHEARSAL_HANDOFF.md and MYSQL_COMPATIBILITY_HANDOFF.md.

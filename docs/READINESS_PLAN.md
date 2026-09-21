@@ -1,5 +1,10 @@
 # Version 3.0 system readiness plan
 
+## September21 multi-day class checkpoint
+
+Multi-day classes, all-block availability/scheduling, class/instructor revision guards and protection of existing bookings are verified. Final isolated suite **580tests/4757assertions**; nativeMariaDB56/280 plus historyguards10/105;4Admin/availability races and7appointment races;12actualbrowserchecks;56-screen landing gallery passed. Working000040 was applied after backup before-migration-20260921-114804-006763.sqlite, preserving all original records and exact schedule backfill. Current schema has26application tables plus password-reset/migration infrastructure (28total). Working17-page/five-role/sampleOCR checks passed. See CLASS_MEETINGS_HANDOFF.md. Next: explicit Admin verified OCR import; owner drafts remain private and unverified. Earlier checkpoints below keep their historical test counts.
+
+
 ## September 21 active work
 
 The user authorized continuous work toward overall readiness until the session usage limit. The target is still not a verified percentage. The latest source is `new ver partial 2`; its newer model recommendations coexist with older architecture requirements. [READINESS_AUDIT_20260921.md](READINESS_AUDIT_20260921.md) identifies the current acceptance gaps and [AI_MODEL_ROADMAP.md](AI_MODEL_ROADMAP.md) tracks AI implementation separately from proposals.
@@ -84,10 +89,10 @@ User rule: descriptions and system overviews belong only on the landing page. Ot
 | September 19 | Required AI/sample evaluation, cross-role scenarios and manuscript alignment |
 | September 20 | Fix acceptance failures, refresh walkthrough, rehearse and save release evidence |
 
-This is a priority schedule, not a promise that the broader manuscript is already covered. The18core tables plus seven workflow extensions form25application tables; password-reset infrastructure and migration bookkeeping bring the current total to27. See DATA_MODEL.md. Per-student adviser assignments still need implementation; repeated meetings are implemented and broader manuscript reconciliation remains pending. Audit records are prospective; no historical backfill or database-owner tamper-proof claim. Do not count inactive legacy models as completed features.
+This is a priority schedule, not a promise that the broader manuscript is already covered. The18core tables plus seven workflow extensions and the normalized class-meeting table form26application tables; password-reset infrastructure and migration bookkeeping bring the current total to28. See DATA_MODEL.md. Per-student adviser assignments still need implementation; repeated meetings are implemented and broader manuscript reconciliation remains pending. Audit records are prospective; no historical backfill or database-owner tamper-proof claim. Do not count inactive legacy models as completed features.
 
 ## Resume
 
 Read root AGENTS.md and PROJECT_CONTEXT.md first. Continue in this folder only. Record actual changed files, tests, failures, source references and next action after each milestone. The September 15 partial access/academic code was completed and tested September 16, including enrollment and recipient-specific note fixes.
 
-Next: checkpoint repeated meetings, then implement multi-day class meetings and explicit verified OCR import. Preserve OCR and lifecycle privacy/history. R08 has six controlled MariaDB race checks; production load capacity and actual MySQL8 remain unverified. Human rehearsal, approved model choices and institutional acceptance remain separate gates. Use the current feature handoffs rather than historical milestone paragraphs to determine availability.
+Next: checkpoint multi-day class meetings, then implement explicit Admin verified OCR import. Preserve OCR and lifecycle privacy/history. R08 has six controlled MariaDB race checks; production load capacity and actual MySQL8 remain unverified. Human rehearsal, approved model choices and institutional acceptance remain separate gates. Use the current feature handoffs rather than historical milestone paragraphs to determine availability.

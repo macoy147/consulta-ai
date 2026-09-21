@@ -71,7 +71,8 @@ final class RecordGuardsTest extends TestCase
         foreach (['users','student_profiles','staff_profiles','subjects','academic_terms','concern_categories','faculty_assignments',
             'class_offerings','study_loads','study_load_items','consultation_requests','availability_slots','consultation_cases',
             'routing_decisions','ai_assessments','appointments','referrals','case_notes'] as $table) $this->assertTrue(Schema::hasTable($table));
-        $this->assertCount(27,Schema::getTableListing());
+        $this->assertCount(28,Schema::getTableListing());
+        $this->assertTrue(Schema::hasTable('class_offering_meetings'));
         $this->assertSame(8,DB::table('information_schema.TRIGGERS')->whereRaw('TRIGGER_SCHEMA=DATABASE()')->where('TRIGGER_NAME','not like','compatibility_%')->count());
         $this->assertGreaterThan(0,DB::table('information_schema.REFERENTIAL_CONSTRAINTS')->whereRaw('CONSTRAINT_SCHEMA=DATABASE()')
             ->where('TABLE_NAME','office_case_records')->where('DELETE_RULE','RESTRICT')->count());

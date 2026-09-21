@@ -105,6 +105,7 @@ class SchoolTimeTest extends TestCase
         $this->window();
         $offering = $this->requestRecord->studyLoadItem->classOffering;
         $offering->update(['status'=>'active','day_of_week'=>'Thursday','start_time'=>'00:30:00','end_time'=>'01:00:00']);
+        $offering->meetings()->update(['day_of_week'=>'Thursday','start_time'=>'00:30:00','end_time'=>'01:00:00']);
         $slots = app(SmartSchedulingService::class)->recommendSlots($this->requestRecord->fresh(), 50);
         $this->assertFalse($slots->contains(fn($slot)=>$slot->start->format('H:i')==='00:30'));
         $this->assertTrue($slots->contains(fn($slot)=>$slot->start->format('H:i')==='01:00'));

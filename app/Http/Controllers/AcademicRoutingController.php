@@ -35,8 +35,8 @@ class AcademicRoutingController extends Controller
         $editing = isset($filters['edit']) ? match ($tab) {
             'terms' => AcademicTerm::findOrFail($filters['edit']),
             'subjects' => Subject::findOrFail($filters['edit']),
-            'enrollments' => StudyLoad::with(['student', 'term', 'items.classOffering.subject'])->findOrFail($filters['edit']),
-            default => ClassOffering::with(['subject', 'term', 'facultyAssignments.faculty'])->findOrFail($filters['edit']),
+            'enrollments' => StudyLoad::with(['student', 'term', 'items.classOffering.subject', 'items.classOffering.meetings'])->findOrFail($filters['edit']),
+            default => ClassOffering::with(['subject', 'term', 'facultyAssignments.faculty', 'meetings'])->findOrFail($filters['edit']),
         } : null;
         if ($tab === 'enrollments' && $editing) {
             $termId = $editing->academic_term_id;
@@ -53,7 +53,7 @@ class AcademicRoutingController extends Controller
                 ->when($search !== '', fn ($q) => $q->whereHas('student', fn ($q) => $q
                     ->where('name', 'like', '%'.$search.'%')->orWhere('institutional_id', 'like', '%'.$search.'%')))
                 ->orderByDesc('updated_at')->paginate(12),
-            default => ClassOffering::with(['subject', 'term', 'activeFacultyAssignment.faculty'])
+            default => ClassOffering::with(['subject', 'term', 'activeFacultyAssignment.faculty', 'meetings'])
                 ->when($termId, fn ($q) => $q->where('academic_term_id', $termId))
                 ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q->where('edp_code', 'like', '%'.$search.'%')
                     ->orWhere('section_code', 'like', '%'.$search.'%')
@@ -67,7 +67,7 @@ class AcademicRoutingController extends Controller
             'faculty' => User::where('role', User::ROLE_FACULTY)->where('account_status', 'active')->orderBy('name')->get(),
             'students' => $tab === 'enrollments' ? User::where('role', User::ROLE_STUDENT)->where('account_status', 'active')->orderBy('name')->get() : collect(),
             'enrollmentTerm' => $tab === 'enrollments' ? $terms->firstWhere('id', $termId) : null,
-            'enrollmentOfferings' => $tab === 'enrollments' ? ClassOffering::with('subject')->where('academic_term_id', $termId)
+            'enrollmentOfferings' => $tab === 'enrollments' ? ClassOffering::with(['subject', 'meetings'])->where('academic_term_id', $termId)
                 ->where('status', 'active')->whereHas('subject', fn ($q) => $q->where('is_active', true))->orderBy('edp_code')->get() : collect(),
             'days' => self::DAYS,
             'identityLocked' => $editing && $tab === 'offerings' && StudyLoadItem::where('class_offering_id', $editing->id)->exists(),
@@ -238,51 +238,8 @@ class AcademicRoutingController extends Controller
 
     private function saveOffering(Request $request, ClassOffering $offering): RedirectResponse
     {
-        if (is_string($request->input('edp_code'))) {
-            $request->merge(['edp_code' => strtoupper(trim($request->input('edp_code')))]);
-        }
-        $data = $request->validate([
-            'academic_term_id' => ['required', 'integer', 'exists:academic_terms,id'],
-            'subject_id' => ['required', 'integer', 'exists:subjects,id'],
-            'edp_code' => ['required', 'string', 'max:50', 'regex:/^[A-Z0-9][A-Z0-9._\/-]*$/',
-                Rule::unique('class_offerings')->where('academic_term_id', $request->input('academic_term_id'))->ignore($offering->id)],
-            'program_code' => ['nullable', 'string', 'max:30'],
-            'section_code' => ['nullable', 'string', 'max:30'],
-            'day_of_week' => ['required', Rule::in(self::DAYS)],
-            'start_time' => ['required', 'date_format:H:i'],
-            'end_time' => ['required', 'date_format:H:i', 'after:start_time'],
-            'room_or_link' => ['nullable', 'string', 'max:255'],
-            'delivery_mode' => ['required', Rule::in(['Face-to-face', 'Online', 'Hybrid'])],
-            'status' => ['required', Rule::in(['active', 'inactive'])],
-        ]);
-
-        DB::transaction(function () use ($offering, $data) {
-            // Term lock serializes creation and exact term + EDP validation.
-            AcademicTerm::whereKey($data['academic_term_id'])->lockForUpdate()->firstOrFail();
-            $saved = $offering->exists ? ClassOffering::whereKey($offering->id)->lockForUpdate()->firstOrFail() : $offering;
-            if ($data['status'] === 'active' && ! Subject::whereKey($data['subject_id'])->where('is_active', true)->exists()) {
-                throw ValidationException::withMessages(['subject_id' => 'Choose an active subject for an active class.']);
-            }
-            if ($saved->exists && StudyLoadItem::where('class_offering_id', $saved->id)->exists()
-                && ((int) $saved->academic_term_id !== (int) $data['academic_term_id']
-                    || (int) $saved->subject_id !== (int) $data['subject_id'] || $saved->edp_code !== $data['edp_code'])) {
-                throw ValidationException::withMessages(['edp_code' => 'Term, subject and EDP cannot change after enrollment is recorded.']);
-            }
-            if (ClassOffering::where('academic_term_id', $data['academic_term_id'])->where('edp_code', $data['edp_code'])
-                ->when($saved->exists, fn ($q) => $q->whereKeyNot($saved->id))->exists()) {
-                throw ValidationException::withMessages(['edp_code' => 'This EDP already exists in the selected term.']);
-            }
-            if ($saved->exists && $data['status'] === 'active') {
-                foreach (FacultyAssignment::where('class_offering_id', $saved->id)->where('is_active', true)->pluck('faculty_user_id') as $facultyId) {
-                    $this->assertFacultySchedule($facultyId, $data, $saved->id);
-                }
-            }
-            $creating = ! $saved->exists;
-            $saved->fill($data)->save();
-            app(\App\Services\AuditService::class)->log('academic.offering_'.($creating ? 'created' : 'updated'), auth()->user(), $saved, ['status'=>$saved->status,'academic_term_id'=>$saved->academic_term_id]);
-        });
-
-        return redirect()->route('admin.academic.index', ['tab' => 'offerings', 'term_id' => $data['academic_term_id'], 'edit' => $offering->id])
+        $saved = app(\App\Services\AcademicOfferingService::class)->save($offering, $request->all(), $request->user());
+        return redirect()->route('admin.academic.index', ['tab' => 'offerings', 'term_id' => $saved->academic_term_id, 'edit' => $saved->id])
             ->with('success', 'Class offering saved.');
     }
 
@@ -291,44 +248,13 @@ class AcademicRoutingController extends Controller
         $data = $request->validate([
             'faculty_user_id' => ['present', 'nullable', 'integer', Rule::exists('users', 'id')->where('role', User::ROLE_FACULTY)
                 ->where('account_status', 'active')->whereNull('deleted_at')],
+            'schedule_revision' => ['required', 'integer', 'min:1', 'max:4294967294'],
         ]);
-        DB::transaction(function () use ($offering, $data) {
-            AcademicTerm::whereKey($offering->academic_term_id)->lockForUpdate()->firstOrFail();
-            $locked = ClassOffering::whereKey($offering->id)->lockForUpdate()->firstOrFail();
-            $facultyId = $data['faculty_user_id'] ?? null;
-            if ($facultyId) {
-                // Lock the provider before checking assignments, including competing edits.
-                $faculty = User::whereKey($facultyId)->where('role', User::ROLE_FACULTY)->where('account_status', 'active')->lockForUpdate()->first();
-                if (! $faculty) {
-                    throw ValidationException::withMessages(['faculty_user_id' => 'Choose an active faculty account.']);
-                }
-                if ($locked->status === 'active') {
-                    $this->assertFacultySchedule($faculty->id, $locked->toArray(), $locked->id);
-                }
-            }
-            FacultyAssignment::where('class_offering_id', $locked->id)->where('is_active', true)->update(['is_active' => false]);
-            if ($facultyId) {
-                FacultyAssignment::updateOrCreate(['class_offering_id' => $locked->id, 'faculty_user_id' => $facultyId], [
-                    'assignment_type' => 'instructor', 'is_active' => true,
-                ]);
-            }
-            app(\App\Services\AuditService::class)->log('academic.instructor_assigned', auth()->user(), $locked, ['faculty_user_id'=>$facultyId]);
-        });
-
-        return redirect()->route('admin.academic.index', ['tab' => 'offerings', 'term_id' => $offering->academic_term_id, 'edit' => $offering->id])
+        $saved = app(\App\Services\AcademicOfferingService::class)->assignInstructor($offering,
+            isset($data['faculty_user_id']) ? (int) $data['faculty_user_id'] : null,
+            (int) $data['schedule_revision'], $request->user());
+        return redirect()->route('admin.academic.index', ['tab' => 'offerings', 'term_id' => $saved->academic_term_id, 'edit' => $saved->id])
             ->with('success', 'Instructor assignment saved.');
-    }
-
-    private function assertFacultySchedule(int $facultyId, array $data, int $offeringId): void
-    {
-        $conflict = ClassOffering::where('academic_term_id', $data['academic_term_id'])->where('status', 'active')
-            ->whereKeyNot($offeringId)->where('day_of_week', $data['day_of_week'])
-            ->where('start_time', '<', substr($data['end_time'], 0, 5).':00')
-            ->where('end_time', '>', substr($data['start_time'], 0, 5).':00')
-            ->whereHas('facultyAssignments', fn ($q) => $q->where('faculty_user_id', $facultyId)->where('is_active', true))->exists();
-        if ($conflict) {
-            throw ValidationException::withMessages(['faculty_user_id' => 'This instructor has another class during the selected time.']);
-        }
     }
 
     private function termHasRecords(AcademicTerm $term): bool

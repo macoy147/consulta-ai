@@ -1,6 +1,6 @@
 # Application data model
 
-The current schema contains **25 application tables**, plus `password_reset_tokens` for account recovery and `migrations` for framework bookkeeping: **27 tables**, excluding internal database tables. The original18 application tables remain. Additions represent independently maintained records, history or recipient configuration.
+The schema through migration000040 contains **26 application tables**, plus `password_reset_tokens` for account recovery and `migrations` for framework bookkeeping: **28 tables**, excluding internal database tables. The original18 application tables remain. Additions represent independently maintained records, history, recipient configuration or multiple class meetings. Local deployment status is recorded in [CLASS_MEETINGS_HANDOFF.md](CLASS_MEETINGS_HANDOFF.md).
 
 ## Accounts and academic records
 
@@ -11,7 +11,8 @@ The current schema contains **25 application tables**, plus `password_reset_toke
 | `staff_profiles` | Staff institutional and office details linked to an account. |
 | `subjects` | Subject catalog, codes, titles and units. |
 | `academic_terms` | Academic-year/semester dates and active-term selection. |
-| `class_offerings` | Term-specific EDP offerings and scheduled class information. |
+| `class_offerings` | Term-specific EDP identity, subject, section, status and schedule revision. |
+| `class_offering_meetings` | Ordered weekday/time/location/mode blocks belonging to one offering, including multi-day classes. |
 | `faculty_assignments` | Instructor assignments for individual offerings. |
 | `study_loads` | Student enrollment records for an academic term. |
 | `study_load_items` | Individual class entries within the student's study load. |
@@ -53,6 +54,8 @@ Student and faculty OCR review drafts are private account-owned files rather tha
 Office records and action-plan private fields use application encryption. Recovering them requires the corresponding application keys as well as the database; private OCR files require their own backup. Access restrictions still apply to every record and file.
 
 ## Current boundaries
+
+One class offering can have multiple meeting blocks. Offering/position and exact offering/day/start/end combinations are unique; application validation also rejects overlapping or invalid blocks. Existing classes are backfilled without changing their original values. Legacy single-block columns mirror the first meeting for compatibility; authoritative scheduling and displays use `class_offering_meetings`. This one-to-many relationship requires the additional table. Rollback refuses schedules the earlier schema cannot represent.
 
 Each request has one case, and each case can contain multiple appointments. The pair of case ID and meeting number is unique. A nullable, unique current-appointment pointer identifies the meeting targeted by lifecycle actions; the appointment must belong to that same case. Terminal meetings remain as history when a follow-up is proposed. This changes two existing tables and adds no table. The additive migration maps each prior appointment to meeting1 while preserving its ID and previous fields. Verification and local deployment status are recorded in [REPEATED_APPOINTMENTS_HANDOFF.md](REPEATED_APPOINTMENTS_HANDOFF.md).
 

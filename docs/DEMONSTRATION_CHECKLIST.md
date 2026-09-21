@@ -85,7 +85,16 @@ An automated database-only snapshot/restore check passed on September 20 in sepa
 - [ ] Submit a case form opened before the follow-up. It must fail even if the two meetings share a revision number.
 - [ ] Check student/faculty history, unrelated-faculty denial and limited referral privacy. Finish outstanding tasks before closing; only the future current meeting is cancelled.
 
+## Multi-day class rehearsal
+
+- [ ] Admin → Classes & instructors: add Monday/Wednesday/Friday blocks, save, assign an eligible instructor and reload. All blocks must remain under one EDP.
+- [ ] Open two edit tabs. Save one and submit the other; the stale class/instructor action must fail. A second/third-day instructor overlap must fail too.
+- [ ] Verify the fictional enrollment and open Student → Verified study load. Compare every day/time/room/mode.
+- [ ] Attempt overlapping faculty availability and a class edit onto an existing fictional booked consultation. Both must reject with retained records; room-only changes must keep the same schedule.
+
 ## Rehearsal evidence
+
+Latest multi-day milestone:580tests/4757assertions,12actualbrowser scenarios,4native Admin/availability races,7native appointment races,56public screenshots and working17-page/five-role/sampleOCR checks passed. Backup before-migration-20260921-114804-006763.sqlite preceded000040; all original values and exact backfill were verified. See CLASS_MEETINGS_HANDOFF.md. Human/adviser checkboxes remain unaccepted unless completed by the demonstrator.
 
 Latest repeated-appointment regression passed **524 tests / 4,477 assertions**, nine actual browser checks and six controlled MariaDB process races. All56fictional walkthrough images passed. The working upgrade preserved all prior record values,10triggers and UTC instants after verified backup before-migration-20260921-111824-241b34.sqlite. Five-role navigation and sample OCR passed without case/draft saves. See REPEATED_APPOINTMENTS_HANDOFF.md for scope, original race failure and retest evidence. Earlier milestone evidence follows.
 

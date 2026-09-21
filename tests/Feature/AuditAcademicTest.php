@@ -49,11 +49,11 @@ class AuditAcademicTest extends TestCase
     {
         $offering=ClassOffering::firstOrFail();
         $old=FacultyAssignment::where('class_offering_id',$offering->id)->where('is_active',true)->firstOrFail();
-        $this->actingAs($this->admin())->put(route('admin.academic.offerings.instructor',$offering),['faculty_user_id'=>null])->assertSessionHasNoErrors();
-        $this->assertSame(['faculty_user_id'=>null],AuditLog::where('action','academic.instructor_assigned')->sole()->facts);
-        $this->put(route('admin.academic.offerings.instructor',$offering),['faculty_user_id'=>$old->faculty_user_id])->assertSessionHasNoErrors();
+        $this->actingAs($this->admin())->put(route('admin.academic.offerings.instructor',$offering),['faculty_user_id'=>null,'schedule_revision'=>$offering->fresh()->schedule_revision])->assertSessionHasNoErrors();
+        $this->assertSame(['faculty_user_id'=>null,'record_revision'=>2],AuditLog::where('action','academic.instructor_assigned')->sole()->facts);
+        $this->put(route('admin.academic.offerings.instructor',$offering),['faculty_user_id'=>$old->faculty_user_id,'schedule_revision'=>$offering->fresh()->schedule_revision])->assertSessionHasNoErrors();
         $this->failAuditWrites();
-        $this->put(route('admin.academic.offerings.instructor',$offering),['faculty_user_id'=>null])->assertStatus(500);
+        $this->put(route('admin.academic.offerings.instructor',$offering),['faculty_user_id'=>null,'schedule_revision'=>$offering->fresh()->schedule_revision])->assertStatus(500);
         $this->assertTrue($old->fresh()->is_active);
         $this->assertSame(2,AuditLog::count());
     }

@@ -12,7 +12,7 @@ Version 3.0 includes student and faculty document OCR, local concern-analysis pr
 | --- | --- |
 | Study-load OCR | Reads printed study loads from images or a selected PDF page, then lets students review, correct, save and export a private draft. |
 | Teaching-load OCR | Reads faculty details and class rows from images or a selected PDF page, including sections and meeting times, for review, correction and private draft storage. |
-| Academic records and routing | Connects verified enrollment, academic terms, class offerings and instructor assignments to route subject concerns to the responsible faculty member. |
+| Academic records and routing | Connects verified enrollment, academic terms, EDP offerings and instructor assignments. Each class supports multiple meeting days and times, and subject concerns route to the responsible faculty member. |
 | Intake assignments | Lets administrators designate the faculty adviser, Dean and Guidance/SAO recipients for new non-subject requests. |
 | Consultation requests | Organizes concerns by category and priority, with faculty review and reasoned assessment overrides. |
 | Appointment scheduling | Supports faculty proposals, student confirmation, rescheduling and numbered follow-up meetings while retaining previous schedules and attendance. Availability and schedule conflicts are checked for each proposal. |
@@ -126,9 +126,13 @@ Review faculty details, class sections and meeting times, correct recognition er
 
 ### Verified enrollment
 
-Maintain the academic records used to match students with the appropriate subject instructor.
+Maintain each class’s meeting days, times, rooms and instructor, then verify the student’s enrolled subjects against institutional records.
 
-![Verified enrollment administration](public/images/page-tour/admin-academic-enrollments.jpg)
+![Class offering with Monday, Wednesday and Friday meeting blocks](public/images/page-tour/admin-academic-routing.png)
+
+![Verified enrollment administration with complete class schedules](public/images/page-tour/admin-academic-enrollments.png)
+
+![Student verified study load with all meeting days and times](public/images/page-tour/student-study-load.png)
 
 ### Appointments
 

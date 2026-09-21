@@ -2,6 +2,8 @@
 
 Status: proposed, not implemented. Source and code review: September 21, 2026. No product code, schema or working records were changed for this design.
 
+Subsequent prerequisite work is recorded in [CLASS_MEETINGS_HANDOFF.md](CLASS_MEETINGS_HANDOFF.md): normalized multi-day class storage is now implemented, verified and applied to the working copy. Statements below about the old single-block schema describe the original review. Verified OCR import itself remains proposed.
+
 ## Recommended first increment
 
 Add an **administrator-only study-load import preview** within Academic routing → Enrollments. An authorized administrator supplies the document, corrects the extracted values, checks the institutional source and explicitly saves verified enrollment. Recognition and matching never perform that save.

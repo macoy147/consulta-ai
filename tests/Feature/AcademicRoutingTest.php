@@ -38,19 +38,24 @@ class AcademicRoutingTest extends TestCase
 
     private function offeringData(array $overrides = []): array
     {
-        return array_replace([
+        $data = array_replace([
             'academic_term_id' => AcademicTerm::firstOrFail()->id, 'subject_id' => Subject::firstOrFail()->id,
             'edp_code' => 'TEST-EDP-101', 'program_code' => 'BSIT', 'section_code' => '3C',
             'day_of_week' => 'Tuesday', 'start_time' => '08:00', 'end_time' => '09:30',
             'room_or_link' => 'Room 101', 'delivery_mode' => 'Face-to-face', 'status' => 'active',
         ], $overrides);
+        $meeting = collect($data)->only(['day_of_week','start_time','end_time','room_or_link','delivery_mode'])->all();
+        return collect($data)->except(array_keys($meeting))->all() + ['meetings'=>[$meeting], 'schedule_revision'=>0];
     }
 
     private function offeringPayload(ClassOffering $offering, array $overrides = []): array
     {
+        $offering = $offering->fresh('meetings');
+        $meeting = $offering->meetings->sole();
         return $this->offeringData(array_replace($offering->only([
-            'academic_term_id', 'subject_id', 'edp_code', 'program_code', 'section_code', 'day_of_week', 'room_or_link', 'delivery_mode', 'status',
-        ]), ['start_time' => substr($offering->start_time, 0, 5), 'end_time' => substr($offering->end_time, 0, 5)], $overrides));
+            'academic_term_id','subject_id','edp_code','program_code','section_code','status',
+        ]), $meeting->only(['day_of_week','start_time','end_time','room_or_link','delivery_mode']),
+            ['schedule_revision'=>$offering->schedule_revision], $overrides));
     }
 
     public function test_academic_records_and_edits_are_admin_only(): void
@@ -61,7 +66,7 @@ class AcademicRoutingTest extends TestCase
             $this->actingAs($user)->get(route('admin.academic.index'))->assertForbidden();
             $this->post(route('admin.academic.terms.store'), $this->termData())->assertForbidden();
             $this->post(route('admin.academic.offerings.store'), $this->offeringData())->assertForbidden();
-            $this->put(route('admin.academic.offerings.instructor', $offering), ['faculty_user_id' => null])->assertForbidden();
+            $this->put(route('admin.academic.offerings.instructor', $offering), ['faculty_user_id' => null, 'schedule_revision'=>$offering->fresh()->schedule_revision])->assertForbidden();
         }
         $this->actingAs($this->admin());
         foreach (['terms' => AcademicTerm::firstOrFail(), 'subjects' => Subject::firstOrFail(), 'offerings' => $offering] as $tab => $record) {
@@ -130,7 +135,7 @@ class AcademicRoutingTest extends TestCase
     {
         $this->actingAs($this->admin());
         foreach ([['academic_term_id' => 9999], ['subject_id' => 9999], ['day_of_week' => 'MWF'], ['end_time' => '08:00'], ['start_time' => '25:00'], ['edp_code' => ['invalid']]] as $bad) {
-            $this->post(route('admin.academic.offerings.store'), $this->offeringData($bad))->assertSessionHasErrors(array_key_first($bad));
+            $this->post(route('admin.academic.offerings.store'), $this->offeringData($bad))->assertSessionHasErrors(in_array(array_key_first($bad), ['day_of_week','start_time','end_time'], true) ? 'meetings.0.'.array_key_first($bad) : array_key_first($bad));
         }
         $subject = Subject::firstOrFail();
         $subject->update(['is_active' => false]);
@@ -162,15 +167,15 @@ class AcademicRoutingTest extends TestCase
         $other = User::where('email', 'faculty2@consulta.ai')->firstOrFail();
         $request = ConsultationRequest::firstOrFail();
         $route = route('admin.academic.offerings.instructor', $offering);
-        $this->put($route, ['faculty_user_id' => $other->id])->assertSessionHasNoErrors();
+        $this->put($route, ['faculty_user_id' => $other->id, 'schedule_revision'=>$offering->fresh()->schedule_revision])->assertSessionHasNoErrors();
         $this->assertFalse($oldAssignment->fresh()->is_active);
         $this->assertSame(1, FacultyAssignment::where('class_offering_id', $offering->id)->where('is_active', true)->count());
         $this->assertDatabaseHas('faculty_assignments', ['class_offering_id' => $offering->id, 'faculty_user_id' => $other->id, 'is_active' => true]);
         $this->assertSame($request->assigned_faculty_id, $request->fresh()->assigned_faculty_id);
-        $this->put($route, ['faculty_user_id' => $oldAssignment->faculty_user_id])->assertSessionHasNoErrors();
-        $this->put($route, ['faculty_user_id' => $oldAssignment->faculty_user_id])->assertSessionHasNoErrors();
+        $this->put($route, ['faculty_user_id' => $oldAssignment->faculty_user_id, 'schedule_revision'=>$offering->fresh()->schedule_revision])->assertSessionHasNoErrors();
+        $this->put($route, ['faculty_user_id' => $oldAssignment->faculty_user_id, 'schedule_revision'=>$offering->fresh()->schedule_revision])->assertSessionHasNoErrors();
         $this->assertSame(2, FacultyAssignment::where('class_offering_id', $offering->id)->count());
-        $this->put($route, ['faculty_user_id' => null])->assertSessionHasNoErrors();
+        $this->put($route, ['faculty_user_id' => null, 'schedule_revision'=>$offering->fresh()->schedule_revision])->assertSessionHasNoErrors();
         $this->assertSame(0, FacultyAssignment::where('class_offering_id', $offering->id)->where('is_active', true)->count());
         $this->assertSame(2, FacultyAssignment::where('class_offering_id', $offering->id)->count());
     }
@@ -187,7 +192,7 @@ class AcademicRoutingTest extends TestCase
         $deleted = User::where('email', 'faculty3@consulta.ai')->firstOrFail();
         $deleted->delete();
         foreach ([$student->id, $inactive->id, $deleted->id, 99999] as $id) {
-            $this->put($route, ['faculty_user_id' => $id])->assertSessionHasErrors('faculty_user_id');
+            $this->put($route, ['faculty_user_id' => $id, 'schedule_revision'=>$offering->fresh()->schedule_revision])->assertSessionHasErrors('faculty_user_id');
         }
         $this->put($route, [])->assertSessionHasErrors('faculty_user_id');
         $this->assertTrue($old->fresh()->is_active);
@@ -199,16 +204,16 @@ class AcademicRoutingTest extends TestCase
         $this->actingAs($this->admin());
         $offering = ClassOffering::firstOrFail(); // Monday 09:00-10:30.
         $facultyId = $offering->activeFacultyAssignment->faculty_user_id;
-        $second = ClassOffering::create($this->offeringData(['day_of_week' => 'Monday', 'start_time' => '10:00', 'end_time' => '11:00']));
+        $second = app(\App\Services\AcademicOfferingService::class)->save(new ClassOffering, $this->offeringData(['day_of_week' => 'Monday', 'start_time' => '10:00', 'end_time' => '11:00']), $this->admin());
         $route = route('admin.academic.offerings.instructor', $second);
-        $this->put($route, ['faculty_user_id' => $facultyId])->assertSessionHasErrors('faculty_user_id');
+        $this->put($route, ['faculty_user_id' => $facultyId, 'schedule_revision'=>$second->fresh()->schedule_revision])->assertSessionHasErrors('faculty_user_id');
         $this->assertSame(0, FacultyAssignment::where('class_offering_id', $second->id)->count());
-        $second->update(['start_time' => '10:30', 'end_time' => '11:30']);
-        $this->put($route, ['faculty_user_id' => $facultyId])->assertSessionHasNoErrors();
+        $second = app(\App\Services\AcademicOfferingService::class)->save($second, $this->offeringPayload($second, ['start_time'=>'10:30','end_time'=>'11:30']), $this->admin());
+        $this->put($route, ['faculty_user_id' => $facultyId, 'schedule_revision'=>$second->fresh()->schedule_revision])->assertSessionHasNoErrors();
         $this->patch(route('admin.academic.offerings.update', $second), $this->offeringPayload($second, ['start_time' => '10:15']))->assertSessionHasErrors('faculty_user_id');
         $this->assertSame('10:30', substr($second->fresh()->start_time, 0, 5));
         $nextTerm = AcademicTerm::create($this->termData());
-        $future = ClassOffering::create($this->offeringData(['academic_term_id' => $nextTerm->id, 'day_of_week' => 'Monday', 'start_time' => '09:00', 'end_time' => '10:30']));
-        $this->put(route('admin.academic.offerings.instructor', $future), ['faculty_user_id' => $facultyId])->assertSessionHasNoErrors();
+        $future = app(\App\Services\AcademicOfferingService::class)->save(new ClassOffering, $this->offeringData(['academic_term_id' => $nextTerm->id, 'day_of_week' => 'Monday', 'start_time' => '09:00', 'end_time' => '10:30']), $this->admin());
+        $this->put(route('admin.academic.offerings.instructor', $future), ['faculty_user_id' => $facultyId, 'schedule_revision'=>$future->fresh()->schedule_revision])->assertSessionHasNoErrors();
     }
 }

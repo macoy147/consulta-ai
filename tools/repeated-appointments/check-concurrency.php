@@ -113,24 +113,33 @@ try {
     repeatedCheck(AppointmentSchedule::where('student_id',$sharedStudentUser->id)->where('scheduled_start',$candidateC->start->copy()->utc())
         ->whereIn('status',App\Services\CaseLifecycleService::ACTIVE_APPOINTMENTS)->count()===1,'Student was double booked.');
     $invalidation=[];
-    foreach (['availability','class','term'] as $kind) {
+    foreach (['availability','class','term','class_insert'] as $kind) {
         [$requestE,$caseE,$meetingE]=$makeCase('INVALIDATION-'.strtoupper($kind),User::where('email','student5@consulta.ai')->sole());
         $offering=App\Models\ClassOffering::findOrFail($requestE->studyLoadItem->class_offering_id);
         $term=App\Models\AcademicTerm::findOrFail($offering->academic_term_id);
         $offeringBefore=$offering->getRawOriginal(); $termBefore=$term->getRawOriginal();
+        $secondBlock=null;
+        if (in_array($kind,['class','term'],true)) {
+            $secondBlock=$offering->meetings()->create(['position'=>2,'day_of_week'=>'Sunday','start_time'=>'07:00:00','end_time'=>'07:30:00',
+                'room_or_link'=>'Fictional second-block room','delivery_mode'=>'Face-to-face']);
+        }
         if ($kind==='term') $term->update(['is_active'=>false]);
         $slot=app(SmartSchedulingService::class)->recommendFollowUpSlots($requestE->fresh(),250)->firstOrFail();
         $window=App\Models\FacultyAvailability::findOrFail($slot->availability_id);
-        if ($kind==='term') $offering->update(['day_of_week'=>$slot->start->format('l'),'start_time'=>$slot->start->format('H:i:s'),'end_time'=>$slot->end->format('H:i:s')]);
+        if ($kind==='term') $secondBlock->update(['day_of_week'=>$slot->start->format('l'),'start_time'=>$slot->start->format('H:i:s'),'end_time'=>$slot->end->format('H:i:s')]);
         $result=$runRace('invalidation-'.$kind,[$job($caseE,$meetingE,$slot->key),$job($caseE,$meetingE,$slot->key)],$faculty->id,
-            function() use($kind,$window,$offering,$term,$slot): void {
+            function() use($kind,$window,$offering,$term,$slot,$secondBlock): void {
                 if ($kind==='availability') $window->update(['is_active'=>false]);
-                elseif ($kind==='class') $offering->update(['day_of_week'=>$slot->start->format('l'),'start_time'=>$slot->start->format('H:i:s'),'end_time'=>$slot->end->format('H:i:s')]);
+                elseif ($kind==='class') $secondBlock->update(['day_of_week'=>$slot->start->format('l'),'start_time'=>$slot->start->format('H:i:s'),'end_time'=>$slot->end->format('H:i:s')]);
+                elseif ($kind==='class_insert') $offering->meetings()->create(['position'=>2,'day_of_week'=>$slot->start->format('l'),
+                    'start_time'=>$slot->start->format('H:i:s'),'end_time'=>$slot->end->format('H:i:s'),
+                    'room_or_link'=>'Fictional newly added block','delivery_mode'=>'Face-to-face']);
                 else $term->update(['is_active'=>true]);
             });
         repeatedCheck(array_column($result['outcomes'],'outcome')===['rejected','rejected'],'A candidate survived a committed '.$kind.' change.');
         repeatedCheck($caseE->appointments()->count()===1 && $caseE->fresh()->current_appointment_id===$meetingE->id,'Invalidated slot changed the appointment head.');
         $invalidation[$kind]=$result;
+        $offering->meetings()->where('position',2)->delete();
         $window->update(['is_active'=>true]);
         DB::table('class_offerings')->where('id',$offering->id)->update($offeringBefore);
         DB::table('academic_terms')->where('id',$term->id)->update($termBefore);

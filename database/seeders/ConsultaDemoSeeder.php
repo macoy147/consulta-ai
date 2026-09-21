@@ -112,6 +112,13 @@ class ConsultaDemoSeeder extends Seeder
                     'updated_at' => now(),
                 ]);
                 $offering = DB::table('class_offerings')->where('academic_term_id', $term->id)->where('edp_code', $edp)->first();
+                // Older-schema migration rehearsals seed before the meeting table exists.
+                if (\Illuminate\Support\Facades\Schema::hasTable('class_offering_meetings')) {
+                    DB::table('class_offering_meetings')->updateOrInsert(['class_offering_id' => $offering->id, 'position' => 1], [
+                        'day_of_week' => $day, 'start_time' => $start, 'end_time' => $end,
+                        'room_or_link' => $room, 'delivery_mode' => 'Face-to-face', 'created_at' => now(), 'updated_at' => now(),
+                    ]);
+                }
                 $offeringIds[] = $offering->id;
                 $assignedFaculty = $facultyMembers[$index];
                 DB::table('faculty_assignments')->where('class_offering_id', $offering->id)->where('faculty_user_id', '!=', $assignedFaculty->id)->delete();

@@ -226,11 +226,28 @@ class SmartSchedulingService
 
     private function classConflict($offeringIds, Carbon $start, Carbon $end, bool $forWrite = false): bool
     {
-        return ClassOffering::whereIn('id', $offeringIds)->where('status', 'active')
+        $offerings = ClassOffering::whereIn('id', $offeringIds)->where('status', 'active')
             ->whereHas('term', fn ($term) => $term->where('is_active', true)->whereDate('start_date', '<=', $start->toDateString())
                 ->whereDate('end_date', '>=', $start->toDateString())->when($forWrite, fn ($query) => $query->sharedLock()))
-            ->where('day_of_week', $start->format('l'))
-            ->where('start_time', '<', $end->format('H:i:s'))->where('end_time', '>', $start->format('H:i:s'))
-            ->when($forWrite, fn ($query) => $query->sharedLock())->exists();
+            ->with(['meetings' => fn ($query) => $query->when($forWrite, fn ($meeting) => $meeting->sharedLock())])
+            ->when($forWrite, fn ($query) => $query->sharedLock())->get();
+        foreach ($offerings as $offering) {
+            // An incomplete or malformed verified schedule cannot mean that the participant is free.
+            if ($offering->meetings->isEmpty()) return true;
+            foreach ($offering->meetings as $meeting) {
+                if ($meeting->position < 1 || !in_array($meeting->day_of_week, AcademicOfferingService::DAYS, true)
+                    || !$this->validClassClock($meeting->start_time) || !$this->validClassClock($meeting->end_time)) return true;
+                $blockStart = strlen($meeting->start_time) === 5 ? $meeting->start_time.':00' : $meeting->start_time;
+                $blockEnd = strlen($meeting->end_time) === 5 ? $meeting->end_time.':00' : $meeting->end_time;
+                if ($blockEnd <= $blockStart) return true;
+                if ($meeting->day_of_week === $start->format('l') && $blockStart < $end->format('H:i:s') && $blockEnd > $start->format('H:i:s')) return true;
+            }
+        }
+        return false;
+    }
+
+    private function validClassClock(mixed $value): bool
+    {
+        return is_string($value) && preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?$/D', $value) === 1;
     }
 }

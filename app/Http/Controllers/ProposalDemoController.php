@@ -387,16 +387,70 @@ class ProposalDemoController extends Controller
 
     public function storeAvailability(Request $request)
     {
+        try {
         $data=$request->validate(['day_of_week'=>['required',Rule::in(['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'])],'start_time'=>['required','date_format:H:i'],'end_time'=>['required','date_format:H:i','after:start_time'],'slot_duration_minutes'=>['required','integer','min:15','max:120'],'mode'=>['required',Rule::in(['Face-to-face','Online'])],'location_or_link'=>['nullable','string','max:255']]);
-        $overlap=FacultyAvailability::where('staff_user_id',Auth::id())->where('day_of_week',$data['day_of_week'])->where('is_active',true)->where('start_time','<',$data['end_time'])->where('end_time','>',$data['start_time'])->exists();
-        abort_if($overlap,422,'This availability overlaps an existing window.');
-        $teachingIds=FacultyAssignment::where('faculty_user_id',Auth::id())->where('is_active',true)->pluck('class_offering_id');
-        $teachingConflict=ClassOffering::whereIn('id',$teachingIds)->where('status','active')->whereHas('term',fn($term)=>$term->where('is_active',true)->whereDate('end_date','>=',SchoolTime::today()))->where('day_of_week',$data['day_of_week'])->where('start_time','<',$data['end_time'])->where('end_time','>',$data['start_time'])->exists();
-        abort_if($teachingConflict,422,'This availability conflicts with your verified teaching schedule.');
         DB::transaction(function () use ($data) {
-            $availability = FacultyAvailability::create(['staff_user_id'=>Auth::id(),'availability_type'=>'recurring']+$data+['effective_from'=>SchoolTime::today(),'is_active'=>true]);
-            app(\App\Services\AuditService::class)->log('availability.created', Auth::user(), $availability);
-        });
+            // The participant lock serializes competing windows and matches academic/scheduling writers.
+            $faculty = User::whereKey(Auth::id())->lockForUpdate()->first();
+            abort_unless($faculty?->isFaculty() && $faculty->account_status === 'active', 403);
+            $start = $data['start_time'].':00'; $end = $data['end_time'].':00';
+            $clock = '/^(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?$/D';
+            $windows=FacultyAvailability::where('staff_user_id',$faculty->id)->where('day_of_week',$data['day_of_week'])
+                ->where('is_active',true)->sharedLock()->get();
+            foreach ($windows as $window) {
+                if (!is_string($window->start_time) || preg_match($clock,$window->start_time) !== 1
+                    || !is_string($window->end_time) || preg_match($clock,$window->end_time) !== 1) {
+                    throw ValidationException::withMessages(['start_time'=>'Your existing availability needs review before another window can be saved.']);
+                }
+                $from = strlen($window->start_time) === 5 ? $window->start_time.':00' : $window->start_time;
+                $until = strlen($window->end_time) === 5 ? $window->end_time.':00' : $window->end_time;
+                if ($until <= $from) throw ValidationException::withMessages(['start_time'=>'Your existing availability needs review before another window can be saved.']);
+                if ($from < $end && $until > $start) throw ValidationException::withMessages(['start_time'=>'This availability overlaps an existing window.']);
+            }
+
+            // Recurring windows also respect active future terms, as before; no start-date filter is added.
+            $termIds = AcademicTerm::where('is_active',true)->whereDate('end_date','>=',SchoolTime::today()->toDateString())
+                ->orderBy('id')->sharedLock()->pluck('id');
+            $teachingIds = FacultyAssignment::where('faculty_user_id',$faculty->id)->where('is_active',true)
+                ->sharedLock()->pluck('class_offering_id');
+            $offerings = ClassOffering::whereIn('id',$teachingIds)->whereIn('academic_term_id',$termIds)
+                ->where('status','active')->orderBy('id')->sharedLock()->get();
+            $blocks = \App\Models\ClassOfferingMeeting::whereIn('class_offering_id',$offerings->pluck('id'))
+                ->orderBy('class_offering_id')->orderBy('position')->orderBy('id')->sharedLock()->get()->groupBy('class_offering_id');
+            foreach ($offerings as $offering) {
+                $meetings = $blocks->get($offering->id, collect());
+                $valid = $meetings->isNotEmpty() && $meetings->count() <= \App\Services\AcademicOfferingService::MAX_MEETINGS
+                    && $meetings->pluck('position')->all() === range(1,$meetings->count());
+                $checked = [];
+                foreach ($meetings as $meeting) {
+                    $valid = $valid && in_array($meeting->day_of_week,\App\Services\AcademicOfferingService::DAYS,true)
+                        && in_array($meeting->delivery_mode,\App\Services\AcademicOfferingService::MODES,true)
+                        && is_string($meeting->start_time) && preg_match($clock,$meeting->start_time) === 1
+                        && is_string($meeting->end_time) && preg_match($clock,$meeting->end_time) === 1;
+                    if (!$valid) break;
+                    $from = strlen($meeting->start_time) === 5 ? $meeting->start_time.':00' : $meeting->start_time;
+                    $until = strlen($meeting->end_time) === 5 ? $meeting->end_time.':00' : $meeting->end_time;
+                    if ($until <= $from) { $valid = false; break; }
+                    foreach ($checked as $previous) {
+                        if ($previous[0] === $meeting->day_of_week && $previous[1] < $until && $previous[2] > $from) $valid = false;
+                    }
+                    if (!$valid) break;
+                    $checked[] = [$meeting->day_of_week,$from,$until];
+                }
+                if (!$valid) throw ValidationException::withMessages(['start_time'=>'Your teaching schedule needs review before availability can be saved.']);
+                foreach ($checked as [$day,$from,$until]) {
+                    if ($day === $data['day_of_week'] && $from < $end && $until > $start) {
+                        throw ValidationException::withMessages(['start_time'=>'This availability conflicts with your verified teaching schedule.']);
+                    }
+                }
+            }
+            $availability = FacultyAvailability::create(['staff_user_id'=>$faculty->id,'availability_type'=>'recurring']+$data+['effective_from'=>SchoolTime::today(),'is_active'=>true]);
+            app(\App\Services\AuditService::class)->log('availability.created', $faculty, $availability);
+        }, 3);
+        } catch (ValidationException $exception) {
+            if ($request->expectsJson()) return response()->json(['message'=>'Review the highlighted information and try again.', 'errors'=>$exception->errors()],422)->header('Cache-Control','no-store');
+            throw $exception;
+        }
         return back()->with('success','Availability saved.');
     }
 
@@ -416,7 +470,7 @@ class ProposalDemoController extends Controller
         return $load?->load(['term', 'items' => fn ($items) => $items->where('enrollment_status', 'enrolled')
             ->whereHas('classOffering', fn ($offering) => $offering->where('academic_term_id', $load->academic_term_id)
                 ->where('status', 'active')->whereHas('subject', fn ($subject) => $subject->where('is_active', true))),
-            'items.classOffering.subject', 'items.classOffering.activeFacultyAssignment.faculty']);
+            'items.classOffering.subject', 'items.classOffering.meetings', 'items.classOffering.activeFacultyAssignment.faculty']);
     }
 
     private function assertAwaitingReview(ConsultationRequest $request): void

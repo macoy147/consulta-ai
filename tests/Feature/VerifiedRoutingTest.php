@@ -173,6 +173,7 @@ class VerifiedRoutingTest extends TestCase
         $this->assertNotNull($slot);
         $history = AcademicTerm::create(['term_name' => 'Archived term', 'academic_year' => '2025-2026', 'semester' => 'First Semester', 'start_date' => today()->subYear(), 'end_date' => today()->subMonth(), 'is_active' => false]);
         $class = ClassOffering::create(['academic_term_id' => $history->id, 'subject_id' => $this->item()->classOffering->subject_id, 'edp_code' => 'ARCHIVED-01', 'day_of_week' => $slot->start->format('l'), 'start_time' => $slot->start->format('H:i:s'), 'end_time' => $slot->end->format('H:i:s'), 'status' => 'active']);
+        $class->meetings()->create($class->only(['day_of_week','start_time','end_time']) + ['position'=>1,'delivery_mode'=>'Face-to-face']);
         FacultyAssignment::create(['class_offering_id' => $class->id, 'faculty_user_id' => $request->assigned_faculty_id, 'is_active' => true]);
         $this->assertNotNull($scheduler->recommendSlots($request->fresh(), 100)->firstWhere('key', $slot->key));
         $class->update(['academic_term_id' => $request->academic_term_id]);

@@ -38,6 +38,7 @@ $privateDrafts = static function (): array {
 };
 $beforeDrafts = $privateDrafts();
 $hadAppointmentHead = Schema::hasColumn('consultation_cases', 'current_appointment_id');
+$hadClassMeetings = Schema::hasTable('class_offering_meetings');
 
 $tables = ['users','subjects','academic_terms','study_loads','staff_profiles','student_profiles',
     'class_offerings','faculty_assignments','concern_categories','study_load_items','consultation_requests',
@@ -92,6 +93,19 @@ if (Schema::hasColumn('consultation_cases', 'current_appointment_id')) {
         exit(1);
     }
 }
+if (Schema::hasTable('class_offering_meetings') && !$hadClassMeetings) {
+    foreach (DB::table('class_offerings')->orderBy('id')->get() as $offering) {
+        $blocks = DB::table('class_offering_meetings')->where('class_offering_id', $offering->id)->get();
+        $valid = $blocks->count() === 1 && (int) $blocks->first()->position === 1 && (int) $offering->schedule_revision === 1;
+        foreach (['day_of_week','start_time','end_time','room_or_link','delivery_mode','created_at','updated_at'] as $column) {
+            $valid = $valid && $blocks->first()?->$column === $offering->$column;
+        }
+        if (!$valid) {
+            fwrite(STDERR, "Class meeting backfill differs from its original record. Review the retained backup.\n");
+            exit(1);
+        }
+    }
+}
 if ($pdo->query('PRAGMA integrity_check')->fetchColumn() !== 'ok' || $pdo->query('PRAGMA foreign_key_check')->fetchAll()) {
     fwrite(STDERR, "Post-migration database integrity failed. Review the retained backup.\n");
     exit(1);
@@ -100,6 +114,7 @@ file_put_contents($backup.'.verification.json', json_encode([
     'verified_at'=>now()->toIso8601String(), 'tables'=>count($beforeRows), 'existing_rows_preserved'=>true,
     'private_ocr_files_preserved'=>count($beforeDrafts), 'existing_triggers_preserved'=>count($beforeTriggers),
     'appointment_history_verified'=>Schema::hasColumn('appointments', 'meeting_number'),
+    'class_meeting_backfill_verified'=>Schema::hasTable('class_offering_meetings') && !$hadClassMeetings,
     'integrity'=>'ok', 'foreign_key_errors'=>0,
 ], JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR));
 echo "Development upgrade complete. Existing core record counts unchanged.\n";
