@@ -162,6 +162,13 @@ class NotificationService
         return $delivered;
     }
 
+    public function aftercareReminder(User $user, string $key, string $type, string $title, string $message,
+        ConsultationCase $case, ?Referral $referral = null): ?SystemNotification
+    {
+        if (!in_array($type, AftercareReminderService::TYPES, true)) throw new \InvalidArgumentException('Unsupported aftercare reminder.');
+        return $this->deliver($user, $key, $type, $title, $message, $case, referral: $referral);
+    }
+
     private function deliver(User $user, string $key, string $type, string $title, string $message,
         ?ConsultationCase $case = null, ?CaseEvent $event = null, ?Referral $referral = null,
         ?AppointmentSchedule $appointment = null): ?SystemNotification

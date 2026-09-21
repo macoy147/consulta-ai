@@ -2,7 +2,7 @@
 
 CONSULTA.AI is a web-based consultation management system for students, faculty, the Dean, Guidance / Student Affairs Office (SAO), and administrators. It brings consultation requests, academic routing, appointments, referrals, documentation and follow-up tasks into a shared workflow with role-based access.
 
-Version 3.0 includes student study-load and faculty teaching-load OCR, Dean decisions and Guidance intervention records with follow-up tracking. Private review drafts, office notes and separately shared messages support consultation scheduling, action plans, notifications and reports.
+Version 3.0 includes student and faculty document OCR, local concern-analysis previews, Dean decisions and Guidance intervention records. Reviewed drafts, office-specific sharing, assigned intake recipients and dated reminders support consultation scheduling, documentation and follow-up.
 
 [Installation](docs/LOCAL_SETUP.md) · [Testing guide](docs/DEMONSTRATION_CHECKLIST.md) · [Version 2.0 baseline](https://github.com/TagoJustin/Capstone-Project-CONSULTA.AI/tree/v2.0.1)
 
@@ -13,6 +13,7 @@ Version 3.0 includes student study-load and faculty teaching-load OCR, Dean deci
 | Study-load OCR | Reads printed study loads from images or a selected PDF page, then lets students review, correct, save and export a private draft. |
 | Teaching-load OCR | Reads faculty details and class rows from images or a selected PDF page, including sections and meeting times, for review, correction and private draft storage. |
 | Academic records and routing | Connects verified enrollment, academic terms, class offerings and instructor assignments to route subject concerns to the responsible faculty member. |
+| Intake assignments | Lets administrators designate the faculty adviser, Dean and Guidance/SAO recipients for new non-subject requests. |
 | Consultation requests | Organizes concerns by category and priority, with faculty review and reasoned assessment overrides. |
 | Appointment scheduling | Supports faculty proposals, student confirmation, rescheduling and cancellation while checking availability and schedule conflicts. |
 | Case documentation | Keeps consultation notes, attendance, case status and activity history within the authorized case workspace. |
@@ -20,7 +21,8 @@ Version 3.0 includes student study-load and faculty teaching-load OCR, Dean deci
 | Action plans | Lets authorized staff publish dated tasks, obtain student acknowledgment and record completion or cancellation outcomes. |
 | Dean decisions | Records a private reason and decision, with optional messages published separately to the student and eligible case staff. |
 | Guidance interventions | Records private intervention notes, planned follow-up dates and outcomes within an assigned case or accepted referral. |
-| Notifications | Provides private in-app inboxes, unread filters, read timestamps and reminders for confirmed appointments within 24 hours. |
+| Notifications | Provides private inboxes, unread filters, read timestamps and reminders for upcoming appointments, published action-plan tasks and office follow-up dates. |
+| Account access | Supports password changes, expiring password-reset links and signed email verification when email delivery is configured. |
 | Reports | Provides Philippine-date filters, activity charts and aggregate Excel downloads for authorized staff and administrators. |
 | Audit logs | Records the actor, time and action for supported account, academic and consultation operations, with administrator filtering. |
 
@@ -36,9 +38,11 @@ The landing page presents the system overview and visual walkthrough. Working pa
 | Faculty | Review assigned academic requests and teaching-load OCR drafts, propose schedules, record attendance and consultation notes, manage referrals and maintain action plans. |
 | Dean | Review authorized academic cases, record decisions, coordinate referrals and monitor department activity. |
 | Guidance / SAO | Manage assigned support cases and incoming referrals, document interventions, complete follow-up and review permitted reports. |
-| Administrator | Manage Student and Faculty accounts, academic routing data, verified enrollment and scheduling settings; review audit logs and aggregate reports. |
+| Administrator | Manage Student, Faculty, Dean and Guidance/SAO accounts, intake recipients, academic routing data and verified enrollment; review audit logs and aggregate reports. |
 
 Case access follows the assigned staff member, authorized office and referral recipient. Students receive only permitted content from their own records. Referral access does not automatically include the originating office's private notes, and administrators do not receive private consultation content.
+
+Non-subject intake can use a designated active recipient or the sole eligible account for that role. Ambiguous, disabled or unavailable assignments prevent submission until administration resolves them. Assignment changes apply to new requests and preserve existing case ownership. Subject requests continue to use verified instructor mappings.
 
 ## Consultation workflow
 
@@ -52,13 +56,15 @@ Case access follows the assigned staff member, authorized office and referral re
 
 This sequence describes the academic consultation path. Office-routed concerns follow the receiving office's case and referral permissions.
 
+Published action-plan tasks produce due-day and overdue reminders for the student and current case owner. Guidance follow-up reminders reach only the responsible authorized office account. Completed, cancelled or reassigned work is checked before delivery and before opening a notice. These reminders appear in the application; external delivery requires separate configuration.
+
 ## OCR and automation
 
 | Function | Implementation |
 | --- | --- |
 | Printed study-load and teaching-load recognition | Standard/Tesseract.js 7.0.0 in the browser; optional local Microsoft TrOCR for printed text. |
 | Field extraction | Document-specific parsing followed by the account holder's review and correction. |
-| Category and priority suggestions | Keyword rules reviewed by faculty. |
+| Category and priority suggestions | Keyword rules for initial intake; optional local mDeBERTa category and XLM-RoBERTa sentiment previews with a provisional priority score for faculty review. |
 | Instructor routing and schedule selection | Verified academic mappings, availability checks and preference ranking. |
 | Consultation notes and action plans | Written and approved by authorized staff. |
 | Office decisions and interventions | Written by the authorized office, with explicit publication of selected messages. |
@@ -70,11 +76,33 @@ Faculty use **Teaching-load OCR** to review their name, faculty ID, department, 
 
 Standard/Tesseract processes image pixels in the browser and sends extracted text to the application. It rereads uncertain text regions and accepts a replacement only when multiple stronger-confidence readings agree. This can improve small text but cannot guarantee accuracy. Optional TrOCR sends a prepared image to the application server, where a pinned local model reads text regions without an external inference service. The original PDF stays in the browser; TrOCR receives only the selected page's rendered image. Temporary server images are removed after processing, and saved drafts retain reviewed fields and extracted text. TrOCR requires [local model setup](tools/trocr/README.md). Both readers require human review; Standard remains the default.
 
-**RoBERTa, LLM-generated summaries and recommendations, and Whisper/WhisperX transcription remain planned capabilities.** Handwriting support, automatic merging of PDF pages, importing reviewed OCR into verified schedules and representative institutional accuracy evaluation remain pending.
+Assigned faculty can run **AI concern review** on a pending academic request. Local mDeBERTa compares five concern categories; XLM-RoBERTa suggests negative, neutral or positive sentiment. Uncertain and truncated results require manual review. Eligible category suggestions can fill the correction form, where faculty check the original concern, record a reason and explicitly save their decision. Analysis itself leaves routing and records unchanged. Priority uses provisional rules and only case history already accessible to the reviewer; sentiment is not a diagnosis or a validated urgency measure. [Model setup and limitations](tools/concern-ai/README.md) describe the local installation and measured language errors.
+
+**LLM-generated summaries and recommendations, speech transcription and semantic retrieval remain planned capabilities.** Handwriting support, automatic merging of PDF pages, importing reviewed OCR into verified schedules and representative institutional accuracy evaluation remain pending.
 
 ## Screenshots
 
-The following screens use fictional demonstration records. The landing page includes a 50-screen walkthrough.
+The following screens use fictional demonstration records. The landing page includes a 55-screen walkthrough.
+
+### Intake assignments and account administration
+
+Designate the recipients for new non-subject concerns and maintain staff accounts without changing existing case ownership.
+
+![Administrator intake recipients](public/images/page-tour/admin-intake-routing.png)
+
+![Administrator account management](public/images/page-tour/admin-users.png)
+
+### Account recovery
+
+Request a reset link when email delivery is configured. Signed verification links confirm the address of the authenticated account.
+
+![Password recovery request](public/images/page-tour/guest-forgot-password.png)
+
+### AI concern review
+
+Compare category and sentiment suggestions with the submitted concern. Uncertain results remain available for manual review.
+
+![Faculty AI concern review with an uncertain category](public/images/page-tour/faculty-concern-ai.png)
 
 ### Study-load OCR
 
@@ -160,10 +188,12 @@ Review recorded operations by account, action and date range.
 
 Environment configuration, installation requirements and local startup instructions are available in the [setup guide](docs/LOCAL_SETUP.md).
 
+The [data model](docs/DATA_MODEL.md) describes academic records, consultation relationships, workflow extensions and account-recovery storage.
+
 Demonstration documents follow the [fictional sample policy](docs/SAMPLE_DOCUMENT_POLICY.md). Test instructions and verification records are linked from the setup guide.
 
 ## Roadmap
 
-Further development covers repeated appointments, automatic task and aftercare reminders, account recovery and email verification, expanded staff-account administration and the planned AI pipelines. MySQL validation for the new record guards, external notification delivery, PDF reports, official-form evaluation and deployment testing remain open.
+Further development covers repeated appointments, broader academic import and the planned AI pipelines. Real email delivery and deployment validation for account recovery remain open. MySQL validation for record guards, external consultation notifications, official-form evaluation and deployment testing are also pending.
 
 Implementation details: [readiness checklist](docs/READINESS_PLAN.md), [OCR testing](docs/OCR_TEST_CHECKLIST.md), [action plans](docs/ACTION_PLAN_HANDOFF.md), [reports](docs/REPORTS_HANDOFF.md), [notifications](docs/NOTIFICATION_HANDOFF.md), [audit](docs/AUDIT_HANDOFF.md), and [case access](docs/CASE_ACCESS_HANDOFF.md).

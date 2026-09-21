@@ -47,3 +47,5 @@ Thumbs.db
 !/bootstrap/cache/.gitignore
 /storage/ai/
 /tools/trocr/__pycache__/
+/tools/concern-ai/__pycache__/
+/tools/session-summary/__pycache__/

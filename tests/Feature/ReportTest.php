@@ -142,7 +142,7 @@ class ReportTest extends TestCase
     }
     public function test_service_unknown_status_and_priority_are_controlled_other_labels(): void
     {
-        $this->first->update(['case_status'=>'PrivateStatusMarker','priority'=>'=PrivateFormulaMarker()']);
+        $this->first->update(['case_status'=>'PrivateStatusMarker','priority'=>'=PrivateFormula()']);
         $report=$this->report($this->faculty);
         $this->assertContains(['label'=>'Other','total'=>1],$report['byStatus']);
         $this->assertContains(['label'=>'Other','total'=>1],$report['byPriority']);

@@ -208,14 +208,12 @@ class ProposalDemoController extends Controller
                 }
             }
         }
-        if ($officeRole) {
-            $faculty = $this->singleIntakeRecipient(User::where('role', $officeRole)->where('account_status', 'active'));
-        } elseif (! $item) {
-            $faculty = $this->singleIntakeRecipient(User::where('role', User::ROLE_FACULTY)->where('account_status', 'active')->where('position_title', 'Faculty Adviser'));
-        }
         $category = ConcernCategory::where('category_code', $assessment['category_code'])->firstOrFail();
 
-        $created = DB::transaction(function () use ($validated, $student, $term, $item, $faculty, $category, $assessment) {
+        $created = DB::transaction(function () use ($validated, $student, $term, $item, $faculty, $category, $assessment, $officeRole) {
+            if ($officeRole || ! $item) {
+                $faculty = app(\App\Services\IntakeRoutingService::class)->resolve($officeRole ?? User::ROLE_FACULTY, true);
+            }
             $next = (ConsultationRequest::max('id') ?? 0) + 1;
             $consultation = ConsultationRequest::create([
                 'request_number' => 'CR-'.now()->format('ymd').'-'.str_pad((string)$next, 4, '0', STR_PAD_LEFT),
@@ -307,6 +305,7 @@ class ProposalDemoController extends Controller
         $this->lifecycle->withLockedCase($consultationRequest->consultationCase, function($locked, $case, $appointment){
             $this->authorizeFacultyRequest($locked);
             $this->assertAwaitingReview($locked);
+            abort_if($locked->reviewed_at, 409, 'This assessment was already reviewed. Refresh the page.');
             $before = $this->lifecycle->snapshot($locked, $case, $appointment);
             $assessment=$locked->triageLog;
             abort_unless($assessment,422,'The automated assessment is missing.');
@@ -326,6 +325,7 @@ class ProposalDemoController extends Controller
         $this->lifecycle->withLockedCase($consultationRequest->consultationCase, function ($locked, $case, $appointment) use ($data) {
             $this->authorizeFacultyRequest($locked);
             $this->assertAwaitingReview($locked);
+            abort_if($locked->reviewed_at, 409, 'This assessment was already reviewed. Refresh the page.');
             $before = $this->lifecycle->snapshot($locked, $case, $appointment);
             abort_unless($locked->triageLog, 422, 'The automated assessment is missing.');
             $locked->update(['concern_category_id'=>$data['concern_category_id'],'priority'=>$data['priority'],'request_status'=>'faculty_review','reviewed_at'=>now(),'reviewed_by'=>Auth::id()]);
@@ -443,12 +443,4 @@ class ProposalDemoController extends Controller
         abort_unless($this->facultyRequestQuery()->whereKey($request->id)->exists(), 403);
     }
 
-    private function singleIntakeRecipient(Builder $query): User
-    {
-        $recipients = $query->limit(2)->get();
-        if ($recipients->count() !== 1) {
-            throw ValidationException::withMessages(['concern_description' => 'An intake recipient has not been uniquely assigned. Contact administration.']);
-        }
-        return $recipients->first();
-    }
 }

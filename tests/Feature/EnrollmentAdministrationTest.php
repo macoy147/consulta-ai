@@ -58,6 +58,7 @@ class EnrollmentAdministrationTest extends TestCase
         $this->assertSame(2, $load->items()->count());
         $this->assertSame($data['source_reference'], $load->source_reference);
         $item = $load->items()->firstOrFail();
+        $this->flushSession(); // The student uses a different browser session from the administrator.
         $this->actingAs($student)->get(route('student.study-load'))->assertOk()->assertSee($item->classOffering->edp_code);
         $this->post(route('student.requests.store'), ['study_load_item_id' => $item->id, 'concern_title' => 'Review my class project',
             'concern_description' => 'Please help me review the scope of my class project.', 'preferred_mode' => 'Either', 'privacy_acknowledgment' => '1'])->assertSessionHasNoErrors();

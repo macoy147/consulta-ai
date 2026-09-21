@@ -98,6 +98,7 @@ class RoleAccessTest extends TestCase
                 'password' => 'password123',
             ]);
             $newPassword = 'Updated'.$index.'Password9';
+            $this->flushSession(); // Each account owns an independent authenticated session.
 
             $this->actingAs($user)
                 ->put(route('profile.password.update'), [

@@ -12,6 +12,7 @@ use App\Models\StudyLoadItem;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class ConsultationRoutingService
 {
@@ -156,11 +157,12 @@ class ConsultationRoutingService
             default => User::ROLE_FACULTY,
         };
 
-        $user = $request->student_selected_recipient_id
-            ? User::whereKey($request->student_selected_recipient_id)->where('role', $role)->where('account_status', 'active')->first()
-            : null;
-
-        $user ??= User::where('role', $role)->where('account_status', 'active')->orderBy('id')->first();
+        if ($request->request_type === 'subject') {
+            throw ValidationException::withMessages(['study_load_item_id' => 'This class needs one active assigned faculty member. Contact academic administration.']);
+        }
+        // Legacy callers share the explicit intake configuration and cannot select
+        // an arbitrary account or override the assigned recipient with client input.
+        $user = app(IntakeRoutingService::class)->resolve($role, true);
 
         return [
             'role' => $role,

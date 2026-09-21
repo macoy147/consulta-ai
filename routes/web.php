@@ -21,7 +21,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [AuthController::class, 'register'])->name('register.submit');
 });
 
-Route::middleware(['auth', 'active'])->group(function () {
+Route::middleware(['auth', 'active', 'auth.session', \App\Http\Middleware\EnsureConfiguredEmailIsVerified::class])->group(function () {
     Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
     Route::post('/notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
 
@@ -32,6 +32,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password.update');
 
     Route::post('/workflow/cases/{consultationCase}/notes', [WorkflowExtensionController::class, 'storeNote'])->name('workflow.cases.notes.store');
+    Route::post('/workflow/cases/{consultationCase}/summary-preview', \App\Http\Controllers\SessionSummaryController::class)->middleware('throttle:6,1')->name('workflow.cases.summary.preview');
     Route::post('/workflow/cases/{consultationCase}/action-plans', [ActionPlanController::class, 'store'])->name('workflow.action-plans.store');
     Route::patch('/workflow/action-plans/{caseActionPlan}', [ActionPlanController::class, 'update'])->name('workflow.action-plans.update');
     Route::post('/workflow/action-plans/{caseActionPlan}/publish', [ActionPlanController::class, 'publish'])->name('workflow.action-plans.publish');
@@ -77,6 +78,7 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/dashboard', [ProposalDemoController::class, 'dashboard'])->name('dashboard');
         Route::get('/queue', [ProposalDemoController::class, 'facultyQueue'])->name('queue.index');
         Route::get('/requests/{consultationRequest}', [ProposalDemoController::class, 'facultyShow'])->name('requests.show');
+        Route::post('/requests/{consultationRequest}/analyze', \App\Http\Controllers\ConcernAnalysisController::class)->middleware('throttle:6,1')->name('requests.analyze');
         Route::post('/requests/{consultationRequest}/accept', [ProposalDemoController::class, 'acceptSuggestion'])->name('requests.accept');
         Route::post('/requests/{consultationRequest}/review', [ProposalDemoController::class, 'review'])->name('requests.review');
         Route::post('/requests/{consultationRequest}/propose', [ProposalDemoController::class, 'propose'])->name('requests.propose');
@@ -101,11 +103,9 @@ Route::middleware(['auth', 'active'])->group(function () {
     }
 
     Route::prefix('admin')->name('admin.')->middleware('role:admin')->group(function () {
-        Route::get('/users', [ProposalDemoController::class, 'adminUsers'])->name('users.index');
-        Route::post('/users', [ProposalDemoController::class, 'storeAdminUser'])->name('users.store');
-        Route::post('/users/{user}/toggle', [ProposalDemoController::class, 'toggleAdminUser'])->name('users.toggle');
-        Route::delete('/users/{user}', [ProposalDemoController::class, 'deleteAdminUser'])->name('users.destroy');
+        require __DIR__.'/accounts.php';
         require __DIR__.'/academic.php';
+        require __DIR__.'/intake.php';
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
         Route::get('/audit-logs', [\App\Http\Controllers\AuditLogController::class, 'index'])->name('audit.index');
@@ -131,3 +131,5 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     });
 });
+
+require __DIR__.'/auth.php';

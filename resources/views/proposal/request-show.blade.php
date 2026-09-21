@@ -44,6 +44,27 @@
         </section>
 
         @if($facultyView)
+        @if(!$item->reviewed_at && $canReview)
+        <section id="concern-ai-review" class="app-card" data-analyze-url="{{ route('faculty.requests.analyze', $item) }}">
+            <div class="section-title"><div><h2>AI concern review</h2></div><span class="status-badge">Needs review</span></div>
+            <div class="action-row">
+                <button id="concern-ai-analyze" type="button" class="btn btn-outline-charcoal">Analyze concern</button>
+                <button id="concern-ai-cancel" type="button" class="btn btn-outline-secondary" hidden>Cancel</button>
+            </div>
+            <p id="concern-ai-status" class="small mt-3 mb-0" role="status" aria-live="polite" aria-atomic="true"></p>
+            <div id="concern-ai-result" class="mt-3" hidden>
+                <div class="detail-grid">
+                    <div class="detail-item"><span>Suggested category</span><strong id="concern-ai-category" class="d-block"></strong><small id="concern-ai-category-score" class="d-block mt-1 text-muted"></small></div>
+                    <div class="detail-item"><span>Sentiment</span><strong id="concern-ai-sentiment" class="d-block"></strong><small id="concern-ai-sentiment-score" class="d-block mt-1 text-muted"></small></div>
+                    <div class="detail-item"><span>Review priority</span><strong id="concern-ai-priority" class="d-block"></strong><small id="concern-ai-priority-score" class="d-block mt-1 text-muted"></small></div>
+                </div>
+                <ul id="concern-ai-factors" class="small mt-3"></ul>
+                <p id="concern-ai-warning" class="small" hidden></p>
+                <button id="concern-ai-use" type="button" class="btn btn-outline-charcoal" disabled>Use in review</button>
+            </div>
+            <noscript><p class="small mt-3 mb-0">Enable JavaScript to analyze this concern.</p></noscript>
+        </section>
+        @endif
         <section class="app-card">
             <div class="section-title"><div><h2>Human review of automated suggestion</h2></div></div>
             <div class="system-note mb-3">
@@ -57,13 +78,13 @@
                     <form method="POST" action="{{ route('faculty.requests.accept',$item) }}" onsubmit="return confirm('Accept the automatically generated category and priority?')">@csrf
                         <button class="btn btn-charcoal">Accept automated suggestion</button>
                     </form>
-                    <details class="flex-grow-1">
+                    <details id="concern-review-details" class="flex-grow-1">
                         <summary class="btn btn-outline-charcoal">Modify suggestion</summary>
-                        <form method="POST" action="{{ route('faculty.requests.review',$item) }}" class="form-section mt-3">@csrf
+                        <form id="concern-review-form" method="POST" action="{{ route('faculty.requests.review',$item) }}" class="form-section mt-3">@csrf
                             <div class="row g-3">
-                                <div class="col-md-6"><label class="form-label">Correct category</label><select name="concern_category_id" class="form-select" required>@foreach(\App\Models\ConcernCategory::where('is_active',true)->where('category_code','!=','student_welfare')->get() as $category)<option value="{{ $category->id }}" @selected($category->id===$item->concern_category_id)>{{ $category->category_name }}</option>@endforeach</select></div>
-                                <div class="col-md-6"><label class="form-label">Correct priority</label><select name="priority" class="form-select" required>@foreach(['Low','Normal','High','Urgent'] as $priority)<option @selected($priority===$item->priority)>{{ $priority }}</option>@endforeach</select></div>
-                                <div class="col-12"><label class="form-label">Reason for override</label><textarea name="review_notes" class="form-control" minlength="5" required></textarea></div>
+                                <div class="col-md-6"><label for="concern-review-category" class="form-label">Correct category</label><select id="concern-review-category" name="concern_category_id" class="form-select" required>@foreach(\App\Models\ConcernCategory::where('is_active',true)->where('category_code','!=','student_welfare')->get() as $category)<option value="{{ $category->id }}" @selected($category->id===$item->concern_category_id)>{{ $category->category_name }}</option>@endforeach</select></div>
+                                <div class="col-md-6"><label for="concern-review-priority" class="form-label">Correct priority</label><select id="concern-review-priority" name="priority" class="form-select" required>@foreach(['Low','Normal','High','Urgent'] as $priority)<option @selected($priority===$item->priority)>{{ $priority }}</option>@endforeach</select></div>
+                                <div class="col-12"><label for="concern-review-notes" class="form-label">Reason for override</label><textarea id="concern-review-notes" name="review_notes" class="form-control" minlength="5" required></textarea></div>
                             </div><button class="btn btn-charcoal mt-3">Save modified review</button>
                         </form>
                     </details>
@@ -135,3 +156,9 @@
 </div>
 
 @endsection
+
+@if(!$item->reviewed_at && $canReview)
+@push('scripts')
+<script src="{{ asset('js/concern-review.js') }}" defer></script>
+@endpush
+@endif

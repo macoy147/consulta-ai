@@ -176,6 +176,7 @@ class CaseAccessTest extends TestCase
         $outsideDean = $this->staff(User::ROLE_DEAN);
         $this->referral($this->case, $this->faculty, $outsideDean)->update(['status' => 'accepted']);
         $this->note($this->case, $this->faculty, 'case_team', 'OriginalDepartmentPrivateContext');
+        $this->flushSession(); // A different recipient uses an independent authenticated session.
         $this->actingAs($outsideDean)->get(route('dean.cases.show', $this->case))->assertOk()->assertSee('SharedReferralSummaryMarker')->assertDontSee('OriginalDepartmentPrivateContext');
     }
 
@@ -203,8 +204,10 @@ class CaseAccessTest extends TestCase
         $this->assertNull($referral->fresh()->target_user_id);
         $this->patchJson($url, ['status' => 'accepted'])->assertRedirect();
         $this->assertSame($this->guidance->id, $referral->fresh()->target_user_id);
+        $this->flushSession();
         $this->actingAs($otherGuidance)->patchJson($url, ['status' => 'in_progress'])->assertForbidden();
         $this->get(route('guidance.cases.show', $this->case))->assertForbidden();
+        $this->flushSession();
         $this->actingAs($this->guidance)->patchJson($url, ['status' => 'in_progress'])->assertRedirect();
         $this->patchJson($url, ['status' => 'resolved'])->assertRedirect();
         $this->patchJson($url, ['status' => 'pending'])->assertRedirect()->assertSessionHasErrors();

@@ -368,7 +368,7 @@ class ActionPlanTest extends TestCase
     {
         $plan=$this->draft();
         try { CaseActionPlan::create(['consultation_case_id'=>$this->case->id,'created_by'=>$this->faculty->id,'title'=>'Second unfinished plan']); $this->fail('Duplicate unfinished plan accepted.'); }
-        catch(QueryException $error) { $this->assertStringContainsString('UNIQUE',$error->getMessage()); }
+        catch(QueryException $error) { $this->assertSame('23000',$error->errorInfo[0]); }
         foreach([fn()=>$plan->delete(),fn()=>$plan->items->first()->delete()] as $delete) {
             try { $delete(); $this->fail('Plan history was deleted.'); }
             catch(\LogicException $error) { $this->assertStringContainsString('cannot be deleted',$error->getMessage()); }

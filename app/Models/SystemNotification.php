@@ -48,7 +48,7 @@ class SystemNotification extends Model
                             ->whereColumn('consultation_cases.assigned_user_id', 'appointments.provider_user_id')
                             ->whereColumn('consultation_cases.student_id', 'appointments.student_id')))
                     ->whereHas('consultationCase', fn (Builder $case) => $case->whereNotIn('case_status', CaseLifecycleService::TERMINAL_CASES)));
-        });
+        })->where(fn (Builder $current) => \App\Services\AftercareReminderService::scopeCurrent($current, $user));
     }
 
     public static function inboxRoute(User $user): string

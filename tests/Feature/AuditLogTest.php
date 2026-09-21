@@ -173,9 +173,13 @@ class AuditLogTest extends TestCase
     public function test_only_active_admin_can_read_audit_page(): void
     {
         $this->get(route('admin.audit.index'))->assertRedirect(route('login'));
-        foreach(['student','faculty','dean','guidance_sao'] as $role) $this->actingAs($this->user($role))->get(route('admin.audit.index'))->assertForbidden();
+        foreach(['student','faculty','dean','guidance_sao'] as $role) {
+            $this->flushSession();
+            $this->actingAs($this->user($role))->get(route('admin.audit.index'))->assertForbidden();
+        }
         $admin=$this->user('admin');
         $log=app(AuditService::class)->log('account.created',$admin,$admin);
+        $this->flushSession();
         $this->actingAs($admin)->get(route('admin.audit.index'))->assertOk()->assertSee('Account Created')->assertSee('Time (PHT)');
         $this->post(route('admin.audit.index'))->assertStatus(405);
         $this->delete(route('admin.audit.index'))->assertStatus(405);

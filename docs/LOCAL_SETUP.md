@@ -55,6 +55,10 @@ On other platforms, start the application with `php artisan serve --host=127.0.0
 
 The Windows launcher checks database/storage isolation and starts the appointment reminder worker. Its local PHP server uses app-specific 8 MB upload / 10 MB request limits and a 240-second request budget for optional TrOCR. It does not change global PHP settings or reset/reseed records. For an existing installation, retain the database and encryption key, back up records, and apply only the required migrations.
 
+The same reminder command also checks published action-plan tasks and office follow-up dates. Intake assignment and account recovery add two tables: `intake_routes` and `password_reset_tokens`. Existing academic/case records are preserved. Administrator → Academic routing data → Intake recipients configures new non-subject routing; Users & roles manages Student, Faculty, Dean and Guidance/SAO accounts.
+
+Account email is disabled by default. Configure a supported mail transport and sender before setting `AUTH_EMAIL_ENABLED=true`. `AUTH_REQUIRE_VERIFIED_EMAIL` independently enforces verification and defaults to false; if enabled, it continues to gate unverified accounts during mail outages. Existing users are not automatically marked verified. Test real delivery before requiring it. Local browser fixtures intercept notifications and cannot prove inbox receipt; see [account recovery](AUTH_RECOVERY_HANDOFF.md).
+
 ## Optional TrOCR
 
 Follow [the local TrOCR setup guide](../tools/trocr/README.md) to create the isolated Python environment, download the pinned model and enable `OCR_TROCR_ENABLED`. Model weights and Python dependencies are excluded from Git. Standard/Tesseract remains usable without that installation and stays the default. TrOCR runs on the application server, with temporary private images and required human review; it does not update verified enrollment or schedules.

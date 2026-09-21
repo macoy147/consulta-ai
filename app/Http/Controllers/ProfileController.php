@@ -48,7 +48,10 @@ class ProfileController extends Controller
     {
         $validated = $request->validate([
             'current_password' => ['required', 'current_password:web'],
-            'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
+            'password' => ['bail', 'required', 'string', 'confirmed', 'max:72', Password::min(8)->letters()->numbers(),
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (strlen($value) > 72 || str_contains($value, "\0")) $fail('Please choose a different password.');
+                }],
         ], [
             'current_password.current_password' => 'The current password is incorrect.',
             'password.confirmed' => 'The new password and confirmation do not match.',
@@ -56,7 +59,10 @@ class ProfileController extends Controller
 
         $user = $request->user();
         DB::transaction(function () use ($user, $validated) {
-            $user->update(['password' => $validated['password']]);
+            $user->forceFill(['password' => $validated['password'], 'remember_token' => \Illuminate\Support\Str::random(60)])->save();
+            if (\Illuminate\Support\Facades\Schema::hasTable(config('auth.passwords.users.table'))) {
+                \Illuminate\Support\Facades\Password::broker()->deleteToken($user);
+            }
             app(NotificationService::class)->accountChanged($user, 'password_changed', $user);
             app(AuditService::class)->log('account.password_changed', $user, $user);
         });

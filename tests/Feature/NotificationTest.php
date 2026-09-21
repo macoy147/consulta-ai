@@ -338,6 +338,7 @@ class NotificationTest extends TestCase
     public function test_real_account_updates_deliver_alerts_without_storing_personal_values(): void
     {
         foreach (['student', 'faculty', 'dean', 'guidance', 'admin'] as $role) {
+            $this->flushSession(); // Password changes belong to separate account sessions.
             $user = $this->{$role};
             $this->actingAs($user)->put(route('profile.update'), ['name' => 'PrivateProfileValueFixture'])->assertRedirect();
             $this->assertSame(1, SystemNotification::visibleTo($user)->count());

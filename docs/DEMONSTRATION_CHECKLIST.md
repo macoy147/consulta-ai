@@ -1,6 +1,6 @@
 # Five-role demonstration checklist
 
-Rehearsal date: September 20, 2026. Dean checking begins September 21, 2026.
+Updated September 21, 2026. Dean checking is September 21–26, 2026.
 
 This is an internal rehearsal record. Unchecked items are not accepted or verified by a demonstrator. Automated evidence is recorded separately in the feature handoffs; it does not establish institutional acceptance.
 
@@ -8,8 +8,8 @@ This is an internal rehearsal record. Unchecked items are not accepted or verifi
 
 | Application | Address | Scope |
 | --- | --- | --- |
-| Active 3.0 | http://127.0.0.1:8002 | Existing 2.0 capabilities plus tested manual Dean decisions and Guidance interventions/aftercare. The working database has the office migration. See OFFICE_WORKFLOW_HANDOFF.md for scope and evidence. |
-| Preserved 2.0 milestone | http://127.0.0.1:8001 | Verified enrollment/routing, scheduling, protected cases/referrals, OCR drafts, notifications, audit, Excel reports and manual action plans. New 3.0 office records are absent. |
+| Active 3.0 | http://127.0.0.1:8002 | OCR/PDF drafts, local concern review, office workflows, reminders, intake assignments and account administration. Recovery/verification requires configured email delivery. The current working schema includes both September21 additive tables. |
+| Frozen 2.0 milestone | GitHub tag v2.0.1 | Historical checkpoint. Its former port8001 copy was retired and deleted; do not recreate or restart it. |
 | Historical earlier copy named 2.0 | http://127.0.0.1:8000 | Earlier MySQL application; do not use it for this rehearsal. |
 
 - [ ] Record the tested branch/commit, app address and Philippine date/time below.
@@ -25,8 +25,11 @@ Start with Administrator enrollment verification, then Student request, Faculty 
 | Done | Role and click steps | Expected result |
 | --- | --- | --- |
 | [ ] | **Administrator:** Academic routing data → Enrollments. Open the fictional student's current term and verify the intended class. Check Classes & instructors. | The student has the correct current class/EDP and assigned instructor. OCR drafts have not created verified enrollment. |
+| [ ] | **Administrator:** Academic routing data → Intake recipients. Designate the faculty adviser and office recipients using fictional active accounts. | New non-subject requests use the designated recipient; ambiguity/deactivation prevents fallback. Existing cases retain ownership and subject requests retain their instructor. |
+| [ ] | **Administrator:** Users & roles → create a fictional Dean or Guidance/SAO account → Edit. Open the edit screen in two tabs and change a field in one. | The staff profile matches the account. Role/department stay fixed; the outdated second form is rejected. Active assignments prevent deletion. No private case content appears in account administration. |
 | [ ] | **Student:** Verified study load → New consultation request. Select that subject and submit a fictional academic concern. | The request routes to the exact assigned instructor. No arbitrary instructor is chosen for an invalid or missing mapping. |
 | [ ] | **Faculty:** Consultation queue → request. Review category/priority, record a correction if needed, and propose a valid future slot. | The reviewed assessment and proposed time appear consistently. Overlapping or unavailable times are rejected. |
+| [ ] | **Faculty:** Pending assigned request → AI concern review → Analyze. Compare the category/sentiment and provisional priority with the original text. | Analysis saves nothing. Uncertain output needs manual category selection; eligible suggestions require a reason and explicit reviewed save. The model does not change routing or make an urgency decision. |
 | [ ] | **Student:** My requests & cases → request, or Appointments. Confirm the proposal. | Request, appointment and case states agree. The displayed time is Philippine time. The relevant inbox contains a generic update. |
 | [ ] | **Faculty:** Appointment schedule → prepared past confirmed appointment → Save attendance. Then Case documentation → its case. | Completed/no-show attendance is retained. Recording attendance alone does not close the case. |
 | [ ] | **Faculty:** Case documentation → open case → Action plans → New action plan. Save a draft, edit it and Publish to student. | The student cannot see the draft. After publication, the student sees the plan and tasks; private staff outcomes remain restricted. |
@@ -47,6 +50,9 @@ Start with Administrator enrollment verification, then Student request, Faculty 
 - [ ] **Cancellation history:** cancel a published fictional office record with a private reason. Its published history remains marked Cancelled; the reason stays restricted.
 - [ ] **Unfinished work:** attempt closure or terminal referral status while its office draft/follow-up is outstanding. The action is blocked. Cancel a future fictional appointment with unfinished office work; the case remains open.
 - [ ] **Student OCR:** Study-load OCR → Try the sample. Confirm Alex Sample, sample ID and all three subject rows; correct a field, review, save, reopen and download JSON. The draft remains unverified and verified enrollment is unchanged.
+- [ ] **PDF and faculty OCR:** choose a fictional PDF page; compare the rendered page with the extracted fields. Faculty Teaching-load OCR includes class sections and meetings. Correct uncertain codes before saving. TrOCR is optional and has documented recognition errors.
+- [ ] **Account recovery:** use the isolated fake-delivery fixture to request a reset, follow the captured link and sign in with the new password. Old links, old password sessions and wrong-account verification links must fail. Real email delivery is a separate deployment check.
+- [ ] **Task and aftercare reminders:** in the isolated fixture, publish a due task and Guidance follow-up, run reminders twice, then complete/cancel the work. Notices must be deduplicated, role-scoped and unavailable after their source work ceases to qualify.
 - [ ] **Reports and inboxes:** permitted staff can filter reports and download Excel. All five roles can read their own notifications and retain read state after signing in again. A limited referral does not expand report scope.
 - [ ] **Direct access:** an unrelated account cannot read another student's OCR draft, private case or office record through a copied URL. Administrator receives no case-decision controls.
 - [ ] **Mobile and keyboard:** check navigation, long records, form errors and landing screenshot enlargement without horizontal page overflow or lost keyboard focus.
@@ -57,23 +63,28 @@ An automated database-only snapshot/restore check passed on September 20 in sepa
 
 - [ ] Record a consistent backup of the 3.0 database and its private storage before deployment changes. Retain the current and required previous decryption keys securely outside Git and screenshots.
 - [ ] Restore that backup into a separate disposable location. Confirm integrity, core record counts, appointment instants and decryption of a fictional encrypted record. Do not overwrite a working database to prove restoration.
-- [ ] Restart only the 3.0 app using its local launcher. Confirm port 8002, its own SQLite/storage and `consulta30_session`; port 8001 must keep its preserved data/configuration.
+- [ ] Restart only the 3.0 app using its local launcher. Confirm port 8002, its own SQLite/storage and `consulta30_session`; retired port8001 must stay stopped.
 - [ ] Sign in as each role after restart and open a permitted case or administrative page. A healthy landing/health endpoint alone is insufficient.
 - [ ] Confirm the local reminder worker resumes and records a fresh successful tick. In the isolated fixture, a due appointment reminder is delivered once and survives restart without duplication.
 - [ ] Confirm actual sample OCR still works with locally bundled assets. Save the launch/restart result and any failures in the evidence record.
 
 ## Claims and known limits
 
-- OCR executes **Tesseract.js** on printed study-load images. **TrOCR, RoBERTa, Whisper/WhisperX and LLM integrations are not implemented.** Classification uses rules; action plans, Dean decisions and Guidance records are written by authorized staff.
-- Official forms and real-format accuracy evaluation are unavailable. Use original fictional materials marked `FICTIONAL SAMPLE - NOT AN OFFICIAL SCHOOL RECORD`; follow SAMPLE_DOCUMENT_POLICY.md. Sample success is not measured official-document accuracy.
-- Reminders currently run locally and appear in the application. Email/SMS/push delivery, automatic task/aftercare reminders and a deployed production scheduler are not included.
+- Standard **Tesseract.js** reads student/faculty images and selected PDF pages. Optional local **TrOCR** has measured errors, including unresolved faculty sample quality. Two supplied student images matched8fields/35cells each with Standard. Broader institutional accuracy remains unverified.
+- Local **mDeBERTa/XLM-RoBERTa** runs a transient faculty concern preview; initial routing remains rule-based. Staff review is mandatory and multilingual errors are documented. Transcription, semantic retrieval and approved generated recommendations remain unfinished. The local note organizer is undergoing separate evaluation; do not call its earlier failed summary candidates ready.
+- Official institutional forms and representative authorized evaluation sets remain pending. Use labeled fictional materials for public screenshots and demos; follow SAMPLE_DOCUMENT_POLICY.md.
+- Appointment, published task and office follow-up reminders operate in-app with current-access and deduplication checks. External consultation email/SMS/push and production scheduling remain unverified.
 - Each case currently has one appointment. Follow-up dates and reopening do not create a repeated meeting series. Concurrent-load evidence remains separate from sequential or outdated-tab checks.
-- Recovery/email verification, broader staff administration, faculty-initiated intake, configured adviser/office assignments and an approved urgent-response workflow remain readiness gaps. A Dean's Clarification requested decision does not implement a complete clarification exchange.
+- Recovery and signed verification workflows are implemented with fake-delivery tests; real mail and numeric-code/activation reconciliation remain open. Four-role account administration and global intake assignments are implemented. Per-student adviser assignments, faculty-originated intake and an approved urgency protocol remain gaps. A Dean's Clarification requested decision is not a complete clarification exchange.
 - Manuscript model claims, teaching-load ingestion and the appointment-selection workflow still require reconciliation with the implementation. No adviser acceptance is implied by this checklist.
 
 ## Rehearsal evidence
 
-Automated evidence is separate from the unchecked human rehearsal: the complete isolated suite passed **324 tests / 2,855 assertions**; the five-role office workflow, all 49 fictional walkthrough captures, sample OCR and landing checks passed. Working app 8002 passed five-role sign-in/navigation and sample OCR without case-record changes. Evidence is under workspace-root `.tmp/office-workflow-browser-20260920/results/`, including `office-browser-results.json`, `phpunit-results.json` and `working-smoke.json`. Database-only recovery evidence is `recovery-result-20260920-012330-3cad8a62.json` in that folder's parent. No adviser or demonstrator approval is recorded by these results.
+September21 combined isolated suite passed **485 tests / 4,200 assertions**. Independent browser checks passed for concern preview/manual save, task/aftercare reminders, recovery/verification, intake assignments and account administration. All54walkthrough images and navigation/mobile/no-script behavior passed. Working8002passedfive-role navigation and actual fictional sample OCR without case/draft saves. Evidence: workspace-root `.tmp/concern-ai-20260921/results/`, `.tmp/intake-20260921/results/` and `.tmp/auth-20260921/results/`. The guarded working migration preserved18corecounts/appointmentinstants with backup `before-migration-20260921-101951-6ae162.sqlite`. These automated results do not tick the human/adviser acceptance boxes.
+
+Complete fictional encrypted/private-file/key restore passed, including deliberately missing-file/key failures and successful corrections. All five sessions survived a real server restart; a second reminder run created no duplicate notices. See RECOVERY_REHEARSAL_HANDOFF.md for the 10 before-restart and 9 after-restart browser checks. Restricted MariaDB validation passed 218 tests / 1,925 assertions; it does not establish MySQL 8 or concurrency support. The final landing gallery includes 55 fictional screens and passed navigation, mobile and no-script checks.
+
+Historical September20 evidence: **324 tests / 2,855 assertions**, the five-role office workflow,49fictional captures and working navigation/OCR passed. Evidence remains in workspace-root `.tmp/office-workflow-browser-20260920/results/`; database-only restore record `recovery-result-20260920-012330-3cad8a62.json` is in that folder's parent. No adviser or demonstrator approval is implied.
 
 | Record | Entry |
 | --- | --- |

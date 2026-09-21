@@ -61,21 +61,20 @@ class FullWorkflowTest extends TestCase
         $faculty=User::where('email','faculty6@consulta.ai')->firstOrFail();
         $this->assertDatabaseHas('staff_profiles',['user_id'=>$faculty->id,'can_accept_consultations'=>true]);
 
-        $this->actingAs($admin)->post(route('admin.users.toggle',$student))->assertSessionHasNoErrors();
+        $this->actingAs($admin)->post(route('admin.users.toggle',$student),['account_revision'=>app(\App\Services\ManagedAccountService::class)->revision($student->fresh())])->assertSessionHasNoErrors();
         $this->assertSame('inactive',$student->fresh()->account_status);
-        $this->actingAs($admin)->post(route('admin.users.toggle',$student))->assertSessionHasNoErrors();
+        $this->actingAs($admin)->post(route('admin.users.toggle',$student),['account_revision'=>app(\App\Services\ManagedAccountService::class)->revision($student->fresh())])->assertSessionHasNoErrors();
         $this->assertSame('active',$student->fresh()->account_status);
 
-        $this->actingAs($admin)->delete(route('admin.users.destroy',$faculty))->assertSessionHasNoErrors();
+        $this->actingAs($admin)->delete(route('admin.users.destroy',$faculty),['account_revision'=>app(\App\Services\ManagedAccountService::class)->revision($faculty->fresh())])->assertSessionHasNoErrors();
         $this->assertSoftDeleted('users',['id'=>$faculty->id]);
     }
 
-    public function test_admin_cannot_manage_dean_or_guidance_accounts_in_the_mvp(): void
+    public function test_admin_cannot_deactivate_their_own_administrator_account(): void
     {
         $admin=User::where('email','admin@consulta.ai')->first();
-        $dean=User::where('email','dean@consulta.ai')->first();
-        $this->actingAs($admin)->post(route('admin.users.toggle',$dean))->assertForbidden();
-        $this->assertSame('active',$dean->fresh()->account_status);
+        $this->actingAs($admin)->post(route('admin.users.toggle',$admin))->assertForbidden();
+        $this->assertSame('active',$admin->fresh()->account_status);
     }
 
     public function test_student_id_requires_exactly_eight_digits_but_faculty_id_remains_flexible(): void
@@ -179,6 +178,6 @@ class FullWorkflowTest extends TestCase
         $expected=['users','subjects','academic_terms','study_loads','staff_profiles','student_profiles','class_offerings','faculty_assignments','concern_categories','study_load_items','consultation_requests','availability_slots','consultation_cases','routing_decisions','ai_assessments','referrals','appointments','case_notes'];
         foreach($expected as $table) $this->assertTrue(\Schema::hasTable($table),"Missing {$table}");
         $actual=collect(DB::select("select name from sqlite_master where type='table'"))->pluck('name')->reject(fn($name)=>in_array($name,['migrations','sqlite_sequence'],true))->values();
-        $this->assertCount(24,$actual); $this->assertEqualsCanonicalizing([...$expected, 'case_events', 'system_notifications', 'audit_logs', 'case_action_plans', 'case_action_plan_items', 'office_case_records'],$actual->all());
+        $this->assertCount(26,$actual); $this->assertEqualsCanonicalizing([...$expected, 'case_events', 'system_notifications', 'audit_logs', 'case_action_plans', 'case_action_plan_items', 'office_case_records', 'intake_routes', 'password_reset_tokens'],$actual->all());
     }
 }

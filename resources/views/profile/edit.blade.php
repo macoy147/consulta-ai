@@ -11,7 +11,7 @@
             <div class="row g-3">
                 <div class="col-md-6"><label class="form-label" for="name">Full name</label><input id="name" name="name" value="{{ old('name', $user->name) }}" class="form-control" required></div>
                 <div class="col-md-6"><label class="form-label" for="display_name">Display name</label><input id="display_name" name="display_name" value="{{ old('display_name', $user->display_name) }}" class="form-control"></div>
-                <div class="col-md-6"><label class="form-label">Email</label><input value="{{ $user->email }}" class="form-control" disabled></div>
+                <div class="col-md-6"><label class="form-label">Email</label><input value="{{ $user->email }}" class="form-control" disabled><div class="mt-2">{{ $user->hasVerifiedEmail() ? 'Verified' : 'Not verified' }} <a href="{{ route('verification.notice') }}" class="ms-2">Email verification</a></div></div>
                 <div class="col-md-6"><label class="form-label">Institutional ID</label><input value="{{ $user->institutional_id ?? $user->school_id_number ?? 'Not assigned' }}" class="form-control" disabled></div>
                 <div class="col-md-6"><label class="form-label" for="contact_number">Contact number</label><input id="contact_number" name="contact_number" value="{{ old('contact_number', $user->contact_number) }}" class="form-control"></div>
                 <div class="col-md-6"><label class="form-label">Role</label><input value="{{ $user->roleLabel() }}" class="form-control" disabled></div>

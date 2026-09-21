@@ -22,9 +22,9 @@
             <div class="tour-gallery">
                 @foreach($group['pages'] as $key => $page)
                 <figure class="tour-page" id="tour-page-{{ $role }}-{{ $key }}" data-tour-page="{{ $role }}-{{ $key }}">
-                    <a class="tour-image-link" href="{{ asset('images/page-tour/'.$role.'-'.$key.'.jpg') }}" target="_blank" rel="noopener" data-tour-zoom aria-label="Enlarge {{ $group['label'] }}: {{ $page['title'] }} screenshot">
+                    <a class="tour-image-link" href="{{ asset('images/page-tour/'.($page['image'] ?? $role.'-'.$key.'.jpg')) }}" target="_blank" rel="noopener" data-tour-zoom aria-label="Enlarge {{ $group['label'] }}: {{ $page['title'] }} screenshot">
                         <div class="tour-window-bar" aria-hidden="true"><span class="tour-window-dots"><i></i><i></i><i></i></span><span>CONSULTA.AI / {{ $group['label'] }}</span><span>↗</span></div>
-                        <img src="{{ asset('images/page-tour/'.$role.'-'.$key.'.jpg') }}" width="1440" height="1000" loading="lazy" decoding="async" alt="{{ $group['label'] }} — {{ $page['title'] }} page with fictional sample records">
+                        <img src="{{ asset('images/page-tour/'.($page['image'] ?? $role.'-'.$key.'.jpg')) }}" width="1440" height="{{ $page['height'] ?? 1000 }}" loading="lazy" decoding="async" alt="{{ $group['label'] }} — {{ $page['title'] }} page with fictional sample records">
                     </a>
                     <figcaption>
                         <div class="tour-caption-heading"><h4>{{ $page['title'] }}</h4>@isset($page['status'])<span class="wip-badge">{{ $page['status'] }}</span>@endisset</div>

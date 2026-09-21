@@ -4,6 +4,7 @@
 @section('content')
 <section class="auth-card app-card">
     <h1>Welcome back</h1>
+    @if(session('status'))<div class="alert alert-success mt-3" role="status">{{ session('status') }}</div>@endif
 
 
     <form method="POST" action="{{ route('login.submit') }}" class="mt-4">
@@ -18,6 +19,7 @@
         </div>
         <button class="btn btn-charcoal w-100 py-2" type="submit">Sign in</button>
     </form>
+    <div class="text-center mt-3"><a href="{{ route('password.request') }}">Forgot password?</a></div>
 
     <div class="text-center mt-3 small text-muted">Student without an account? <a href="{{ route('register') }}"><strong>Register here</strong></a></div>
 

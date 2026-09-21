@@ -73,6 +73,16 @@ class AuthController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
+        $request->session()->put('password_hash_web', $user->getAuthPassword());
+
+        $email = app(\App\Services\AccountEmailService::class);
+        if ($email->available()) {
+            $result = $email->sendVerification($user);
+            $request->session()->flash('status', $result === 'sent'
+                ? 'Verification email sent.'
+                : 'The verification email could not be sent. Try again from your profile.');
+        }
+        if ($email->verificationRequired()) return redirect()->route('verification.notice');
 
         return redirect()->route('student.dashboard');
     }
@@ -131,8 +141,9 @@ class AuthController extends Controller
         }
         RateLimiter::clear($key);
         $request->session()->regenerate();
+        $request->session()->put('password_hash_web', Auth::user()->getAuthPassword());
 
-        return redirect()->route('dashboard.redirect');
+        return redirect()->intended(route('dashboard.redirect'));
     }
 
     public function redirectAfterLogin()

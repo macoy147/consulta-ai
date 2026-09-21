@@ -1,5 +1,43 @@
 # CONSULTA.AI version checkpoint
 
+## Verified readiness checkpoint — September 21, 2026
+
+The user authorized continuing until overall 90% readiness is achieved or usage runs out. The active goal remains unfinished: there is no approved completion denominator, and substantial manuscript requirements remain. All work stays in version3.0 on branch version-3.0; frozen2.0, historical MySQL/8000 and retired8001 remain preserved.
+
+Current combined isolated regression: **489 tests / 4,211 assertions passed**, including 17 experimental summary boundary tests. Actual concern-model inference/manual-review browser checks, task/office reminders, recovery/verification, explicit intake recipients and four-role account administration passed their documented checks. All **55 fictional landing walkthrough images** passed desktop/mobile/navigation/no-script checks. Working8002 passed five-role navigation and actual sample OCR without case/draft saves.
+
+The two working additive migrations (password_reset_tokens and intake_routes) were applied with backup `before-migration-20260921-101951-6ae162.sqlite`, preserving all18corecounts and appointment instants. Working schema:25application tables plus password-reset infrastructure and migrations (27total). Active8002 remains its own SQLite runtime. Local concern preview is enabled; real email and the experimental note organizer are disabled.
+
+Recovery rehearsal passed a separate fictional database/private-file/current-and-previous-key restore, missing-file/key failure controls,10before/9after restart browser checks, all five retained sessions and reminder deduplication. Restricted MariaDB10.4.32 compatibility passed218tests/1925assertions plus five migration-preservation checks. Additive migration000020 protects audit/plan/office history and prevents old MariaDB implicit timestamp auto-updates. No working MySQL conversion occurred; MySQL8, production concurrency, offsite recovery and human acceptance remain unverified.
+
+Local Qwen1.5B/4B summary and note-organizer candidates failed real semantic tests, including separating cancellation/negation from related text despite verbatim coverage. Keep SESSION_SUMMARY_ENABLED=false; no usable summary claim. Worker/PHP integration is experimental and its boundary tests do not establish model quality. Read SESSION_SUMMARY_HANDOFF.md for final evaluation results.
+
+Next: publish the verified base checkpoint, then implement repeated appointments according to REPEATED_APPOINTMENTS_DESIGN.md. Core draft exists only in root .tmp/repeated-preparation-20260921/draft until released for integration. Root owns controllers/views/general fixture updates; concern_model_worker owns lifecycle/models/scheduling/migration000030; faculty_ocr_review owns reminder head guards and concern-history integration. Complete meaningful regression, migration preservation, actual browser and guarded working upgrade before calling that feature ready. Broader OCR import, faculty TrOCR accuracy, transcription, semantic retrieval, summary/recommendation quality and institutional acceptance remain open.
+
+Latest published/local HEAD before this checkpoint is38300cd5e078d428438d481b2e5a04b105877be3. New readiness changes are still uncommitted at this writing; verify Git rather than assuming publication. Disposable fixtures8371–8374 and schema-only MariaDB fixture are private; verify command line/path before stopping any process. Feature handoffs contain exact evidence. Earlier paragraphs below are historical and superseded where they disagree.
+
+
+
+## Active whole-system readiness work — September 21, 2026
+
+Latest user direction is to keep working autonomously toward overall 90% readiness until completion or usage exhaustion. The goal remains active; no adviser-approved denominator or 90% claim exists. All edits remain in active version 3.0; frozen 2.0, historical MySQL/8000 and retired 8001 are unchanged. Earlier paragraphs below are historical checkpoints.
+
+Completed locally: real offline mDeBERTa/XLM-RoBERTa concern preview, actual evaluation, nine browser boundary checks and four actual-model/manual-save checks. Working 8002's concern flag is enabled; no working case was mutated. Staff reason/save remains required. Held-out category 6/8 and sentiment 7/9 results, provisional priority and Cebuano/negation limitations are in docs/CONCERN_AI_HANDOFF.md. Full suite 391/3471 preceded final small fixes; 63 focused/445 and 30 concern/199 subsequently passed.
+
+Published action-task and Guidance aftercare reminders passed 16 tests/86 assertions and seven browser checks. Explicit Admin intake recipients passed 16 tests/166 assertions and eight browser checks. Account recovery/verification passed 24 new scenarios in 67 focused tests/570 assertions; notifications were faked, real mail is unconfigured. These changes are unpublished. The working database has NOT received the two additive migrations (password_reset_tokens and intake_routes). Latest combined suite: 450 tests, 446 passed, 3,925 assertions, four failures (three older cross-account session fixtures and an obsolete table count). Corrections and retesting are underway; do not claim this combined suite passed.
+
+Ongoing independent work: isolated auth browser checks and enforcement of explicitly enabled verification during mail outage; safe Admin Dean/Guidance provisioning and account editing; local Qwen extractive-summary download/benchmark and PHP/UI integration. Summary is not yet verified or enabled. It selects verbatim staff notes; generated facts or advice are outside this slice. Repeated appointments, audio/transcription, verified OCR import, embeddings, MySQL parity and broader recovery/rehearsal/acceptance remain open.
+
+Disposable fixtures: .tmp/concern-ai-20260921 on 8371 (PHP 11416); .tmp/intake-20260921 on 8372 (PHP 22584). Verify identity before stopping processes. Runtime weights/private evidence are ignored. Read feature handoffs and docs/READINESS_AUDIT_20260921.md. Latest published commit remains 38300cd5e078d428438d481b2e5a04b105877be3; substantial new edits are uncommitted. Next: combined regression, guarded additive migration with backup, accurate documentation/publication, and continued readiness work.
+
+## Current AI work — September 21, 2026
+
+The user reviewed the latest `new ver partial 2` manuscript model changes and authorized proceeding. Next slice is **local mDeBERTa category suggestions and XLM-RoBERTa sentiment with provisional priority review**, in active version3.0 only. Working OCR remains preserved. Source comparison and conflicts are in docs/MANUSCRIPT_SCOPE_BASELINE.md and docs/AI_MODEL_ROADMAP.md; older engine lists below are historical.
+
+Code, model download and review UI are implemented locally but actual browser/accuracy evaluation is still in progress. Analyze is a temporary faculty-only preview on pending assigned academic requests; it never changes routing or official records. Use in review fills the existing correction form and requires explicit staff review/save. No table/migration was added. Full isolated suite passed379tests/3377assertions before12additional history tests/94assertions passed. Actual model runs and independent fictional holdout checks are underway; do not claim this milestone ready until docs/CONCERN_AI_HANDOFF.md records their results.
+
+Private disposable test fixture: workspace-root `.tmp/concern-ai-20260921`, port8371, PHP PID11416, ownSQLite/storage/key/session. Working8002 remains separate. Runtime models are ignored under storage/ai/concern; Python reuses the installed local TrOCR environment without dependency changes. No cloud inference, credential purchase, working database reset or frozen2.0 changes. Working enablement and GitHub publication are pending.
+
 ## Latest OCR milestone — September 21, 2026
 
 PDF uploads and targeted Standard OCR rereading are verified in active3.0. The new supplied PNG (previously misreading its final subject code) now matches all **8 fields and 35 cells** in both the isolated fixture and working8002, without saving real data. The earlier JPG still matches8/35. PDF inputs up to8MB/20pages select one page at a time; original PDFs remain in the browser. Twelve PDF workflow checks, twelve student workflow checks, eight refinement safeguards and **364 tests /3,284 assertions** passed. Working academic data was not migrated/reset/imported. See docs/OCR_PDF_HANDOFF.md in the active app.

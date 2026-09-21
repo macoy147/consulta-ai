@@ -6,6 +6,7 @@
     @foreach(['offerings' => 'Classes & instructors', 'subjects' => 'Subjects', 'terms' => 'Academic terms', 'enrollments' => 'Enrollments'] as $key => $label)
         <a class="btn {{ $tab === $key ? 'btn-charcoal' : 'btn-outline-charcoal' }}" href="{{ route('admin.academic.index', ['tab' => $key]) }}" @if($tab === $key) aria-current="page" @endif>{{ $label }}</a>
     @endforeach
+    <a class="btn btn-outline-charcoal" href="{{ route('admin.intake.index') }}">Intake recipients</a>
 </nav>
 @if($tab === 'enrollments')
     @include('proposal.academic-enrollments')

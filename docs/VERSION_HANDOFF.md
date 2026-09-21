@@ -1,5 +1,17 @@
 # Version 2.0 milestone and 3.0 development
 
+## September 21 verified readiness checkpoint
+
+The combined isolated suite passed **489 tests / 4,211 assertions**, and all 55 fictional landing walkthrough screens passed. Account recovery/verification, four-role account administration, explicit intake recipients, local concern review and task/aftercare reminders have actual browser evidence. Recovery and restart passed complete fictional database/private-file/key restoration and reminder deduplication. Restricted MariaDB 10.4.32 validation passed 218 tests / 1,925 assertions with migration preservation and native history guards; MySQL 8 and production concurrency remain unverified. The working runtime remains SQLite. See RECOVERY_REHEARSAL_HANDOFF.md and MYSQL_COMPATIBILITY_HANDOFF.md.
+
+Local summary/note-organizer candidates failed semantic evaluation and remain disabled. Repeated meetings are the next active implementation; broader manuscript completion and human acceptance remain open. Earlier milestones below retain their original evidence and do not supersede this checkpoint.
+
+## September 21 local concern-review milestone
+
+Optional local mDeBERTa category and XLM-RoBERTa sentiment previews now run for assigned faculty on pending academic requests. Analysis changes no official record; staff review/correction/save is explicit, stale second-tab decisions are rejected, and private office history cannot contribute to the provisional priority score. Real-model evaluation, browser privacy/error/cancellation checks and actual correction/save/reload passed. Current language errors and post-evaluation threshold changes are recorded honestly in [CONCERN_AI_HANDOFF.md](CONCERN_AI_HANDOFF.md). Source publication status is tracked in the project checkpoint.
+
+The user authorized continuing beyond this slice toward overall readiness. Task/aftercare reminders, recovery/verification, explicit intake recipients and four-role account administration now have isolated application and actual browser evidence. Combined regression passed485tests/4200assertions. Two additive migrations were applied after backup `before-migration-20260921-101951-6ae162.sqlite`, preserving18corecounts and appointment instants. The new schema has25application tables, password-reset infrastructure and migration bookkeeping (27total excludingSQLite internals). Real email delivery remains unconfigured. The54-screen fictional landing walkthrough passed. Summary evaluation, complete recovery/restart, MariaDB compatibility and repeated meetings are still in progress or pending; do not count them complete. Latest manuscript comparison: [MANUSCRIPT_SCOPE_BASELINE.md](MANUSCRIPT_SCOPE_BASELINE.md). Frozen2.0 remains unchanged.
+
 ## September 21: PDF intake and Standard accuracy verified
 
 PDF page selection and image-only PDF reading are implemented. The newest supplied PNG and earlier JPG each match all 8 student fields and 35 subject cells; the newest PNG also passes on working port8002 without saving real data. Final isolated suite: **364 tests / 3,284 assertions**. Twelve PDF browser checks, twelve student workflow checks and eight refinement safeguards passed. Faculty Standard review/save/reload/export is verified with two flagged subject-code corrections; faculty TrOCR accuracy remains unresolved. See [OCR_PDF_HANDOFF.md](OCR_PDF_HANDOFF.md) for evidence and limits. Earlier descriptions of PDF support as absent are historical.
