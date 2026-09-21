@@ -1,5 +1,10 @@
 # Version 2.0 milestone and 3.0 development
 
+## September 21: PDF intake and Standard accuracy verified
+
+PDF page selection and image-only PDF reading are implemented. The newest supplied PNG and earlier JPG each match all 8 student fields and 35 subject cells; the newest PNG also passes on working port8002 without saving real data. Final isolated suite: **364 tests / 3,284 assertions**. Twelve PDF browser checks, twelve student workflow checks and eight refinement safeguards passed. Faculty Standard review/save/reload/export is verified with two flagged subject-code corrections; faculty TrOCR accuracy remains unresolved. See [OCR_PDF_HANDOFF.md](OCR_PDF_HANDOFF.md) for evidence and limits. Earlier descriptions of PDF support as absent are historical.
+
+
 User decision: September 19, 2026. The approximately 60% planning checkpoint becomes 2.0; subsequent development is 3.0. The readiness target stays September 20 before checking begins September 21. Version numbers and estimates do not establish acceptance.
 
 ## GitHub

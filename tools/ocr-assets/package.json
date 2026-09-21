@@ -5,10 +5,12 @@
   "description": "Pinned, self-hosted OCR runtime assets for Consulta.AI",
   "type": "module",
   "scripts": {
-    "copy-assets": "node copy-assets.mjs"
+    "copy-assets": "node copy-assets.mjs",
+    "copy-pdf-assets": "node copy-pdf-assets.mjs"
   },
   "dependencies": {
     "@tesseract.js-data/eng": "1.0.0",
+    "pdfjs-dist": "6.3.289",
     "tesseract.js": "7.0.0",
     "tesseract.js-core": "7.0.0"
   },

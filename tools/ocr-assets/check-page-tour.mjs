@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 
 const base = process.env.PAGE_TOUR_BASE_URL;
 const output = process.env.PAGE_TOUR_OUTPUT;
-if (base !== 'http://127.0.0.1:8368' || !output) throw new Error('Use the isolated page-tour instance on port 8368 and set PAGE_TOUR_OUTPUT.');
+if (!['http://127.0.0.1:8368', 'http://127.0.0.1:8369'].includes(base) || process.env.PAGE_TOUR_ISOLATED !== 'true' || !output) throw new Error('Use an isolated fictional-data instance on port 8368 or 8369, set PAGE_TOUR_ISOLATED=true and PAGE_TOUR_OUTPUT.');
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', headless: true });
 const errors = [];
@@ -29,7 +29,7 @@ try {
     const response = await page.goto(base, { waitUntil: 'networkidle' });
     assert.equal(response.status(), 200);
     await page.locator('.tour-role-picker').waitFor({ state: 'visible' });
-    assert.equal(await page.locator('[data-tour-page]').count(), 49);
+    assert.equal(await page.locator('[data-tour-page]').count(), 50);
     await page.screenshot({ path: path.join(output, 'landing-desktop.png'), fullPage: true });
     for (const role of ['student', 'faculty', 'dean', 'guidance', 'admin', 'guest']) {
         await page.locator(`[data-tour-role-button="${role}"]`).click();
@@ -50,6 +50,8 @@ try {
         assert.equal(await group.locator('[data-tour-next]').isEnabled(), true);
         await group.locator('[data-tour-next]').click();
     }
+    await page.locator('[data-tour-shortcut="faculty-teaching-load-ocr"]').click();
+    assert.equal(await page.locator('#tour-page-faculty-teaching-load-ocr').isVisible(), true);
     await page.locator('[data-tour-shortcut="student-study-load-ocr"]').click();
     const ocrFigure = page.locator('#tour-page-student-study-load-ocr');
     assert.equal(await ocrFigure.isVisible(), true);
@@ -87,8 +89,8 @@ try {
     const fallback = await noScript.newPage();
     await fallback.goto(base);
     assert.equal(await fallback.locator('.tour-group:visible').count(), 6);
-    assert.equal(await fallback.locator('.tour-page:visible').count(), 49);
-    assert.equal(await fallback.locator('[data-tour-zoom][href$=".jpg"]').count(), 49);
+    assert.equal(await fallback.locator('.tour-page:visible').count(), 50);
+    assert.equal(await fallback.locator('[data-tour-zoom][href$=".jpg"]').count(), 50);
     await noScript.close();
     assert.deepEqual(errors, []);
     assert.deepEqual(failedResponses, []);

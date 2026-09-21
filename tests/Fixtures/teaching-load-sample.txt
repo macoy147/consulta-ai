@@ -1,0 +1,12 @@
+FICTIONAL SAMPLE - NOT AN OFFICIAL SCHOOL RECORD
+Teaching Load
+Faculty name: Jordan Example
+Faculty ID: SAMPLE-FAC-01
+Department: Sample Computing Department
+Semester: First Semester
+School year: 2026-2027
+
+EDP CODE | SUBJECT | TYPE | UNITS | SECTION | DAYS | TIME | ROOM
+EDP-401-A | IT401 | LEC | 3 | 4A | MWF | 08:00-09:00 | R-401
+EDP-402-B | IT402 | LAB | 1 | 4B | TTH | 09:00-10:30 | LAB-2
+EDP-403-C | GE403 | LEC | 3 | 4C | FRI | 13:00-14:00 | R-303

@@ -170,6 +170,16 @@ class StudyLoadOcrParserTest extends TestCase
         $this->assertStringContainsString('Some details for 08036', implode(' ', $parsed['warnings']));
     }
 
+    public function test_chained_or_multiple_clock_ranges_preserve_the_subject_without_selecting_a_partial_schedule(): void
+    {
+        foreach (['08:00-09:00-10:00', '08:00-09:00 / 10:00-11:00', '8 AM-9 AM and 10 AM-11 AM', '08:00-09:00-29:99'] as $time) {
+            $parsed = (new StudyLoadOcrParser)->parse('00123 IT401 LEC 3 MWF '.$time.' R-401');
+            $this->assertCount(1, $parsed['subjects'], $time);
+            $this->assertSame(['edp_code' => '00123', 'subject_code' => 'IT401', 'type' => 'LEC', 'units' => '3', 'days' => 'MWF', 'time' => '', 'room' => ''], $parsed['subjects'][0], $time);
+            $this->assertStringContainsString('more than one range or an extra clock', implode(' ', $parsed['warnings']), $time);
+        }
+    }
+
     public function test_parenthetical_name_note_is_not_an_id_and_conflicting_ids_require_review(): void
     {
         $note = (new StudyLoadOcrParser)->parse('Name SAMPLE, ALEX (Junior)');

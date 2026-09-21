@@ -2,7 +2,7 @@
 
 CONSULTA.AI is a web-based consultation management system for students, faculty, the Dean, Guidance / Student Affairs Office (SAO), and administrators. It brings consultation requests, academic routing, appointments, referrals, documentation and follow-up tasks into a shared workflow with role-based access.
 
-Version 3.0 adds Dean decisions and Guidance intervention records with follow-up tracking, private office notes and separately shared student and staff messages. These workflows extend consultation scheduling, study-load OCR, action plans, notifications and reports.
+Version 3.0 includes student study-load and faculty teaching-load OCR, Dean decisions and Guidance intervention records with follow-up tracking. Private review drafts, office notes and separately shared messages support consultation scheduling, action plans, notifications and reports.
 
 [Installation](docs/LOCAL_SETUP.md) · [Testing guide](docs/DEMONSTRATION_CHECKLIST.md) · [Version 2.0 baseline](https://github.com/TagoJustin/Capstone-Project-CONSULTA.AI/tree/v2.0.1)
 
@@ -10,7 +10,8 @@ Version 3.0 adds Dean decisions and Guidance intervention records with follow-up
 
 | Module | Description |
 | --- | --- |
-| Study-load OCR | Extracts text from printed study-load images and lets students review, correct, save and export a private draft. |
+| Study-load OCR | Reads printed study loads from images or a selected PDF page, then lets students review, correct, save and export a private draft. |
+| Teaching-load OCR | Reads faculty details and class rows from images or a selected PDF page, including sections and meeting times, for review, correction and private draft storage. |
 | Academic records and routing | Connects verified enrollment, academic terms, class offerings and instructor assignments to route subject concerns to the responsible faculty member. |
 | Consultation requests | Organizes concerns by category and priority, with faculty review and reasoned assessment overrides. |
 | Appointment scheduling | Supports faculty proposals, student confirmation, rescheduling and cancellation while checking availability and schedule conflicts. |
@@ -32,7 +33,7 @@ The landing page presents the system overview and visual walkthrough. Working pa
 | Role | Responsibilities |
 | --- | --- |
 | Student | Submit concerns, respond to appointments, review personal case history, manage OCR drafts and acknowledge published action plans. |
-| Faculty | Review assigned academic requests, propose schedules, record attendance and consultation notes, manage referrals and maintain action plans. |
+| Faculty | Review assigned academic requests and teaching-load OCR drafts, propose schedules, record attendance and consultation notes, manage referrals and maintain action plans. |
 | Dean | Review authorized academic cases, record decisions, coordinate referrals and monitor department activity. |
 | Guidance / SAO | Manage assigned support cases and incoming referrals, document interventions, complete follow-up and review permitted reports. |
 | Administrator | Manage Student and Faculty accounts, academic routing data, verified enrollment and scheduling settings; review audit logs and aggregate reports. |
@@ -55,23 +56,25 @@ This sequence describes the academic consultation path. Office-routed concerns f
 
 | Function | Implementation |
 | --- | --- |
-| Printed study-load recognition | Standard/Tesseract.js 7.0.0 in the browser; optional local Microsoft TrOCR for printed text. |
-| Field extraction | Application parsing followed by student review and correction. |
+| Printed study-load and teaching-load recognition | Standard/Tesseract.js 7.0.0 in the browser; optional local Microsoft TrOCR for printed text. |
+| Field extraction | Document-specific parsing followed by the account holder's review and correction. |
 | Category and priority suggestions | Keyword rules reviewed by faculty. |
 | Instructor routing and schedule selection | Verified academic mappings, availability checks and preference ranking. |
 | Consultation notes and action plans | Written and approved by authorized staff. |
 | Office decisions and interventions | Written by the authorized office, with explicit publication of selected messages. |
 | Reports and trends | Aggregated activity from records within the viewer's permitted scope. |
 
-The OCR reader accepts printed English JPG, PNG and WebP images up to 8 MB and 24 megapixels, with up to 40 subject rows. Students compare the extracted identity and schedule with the image, correct the fields and save a private, unverified draft. Portal layouts support parenthesized student IDs, spaced subject codes and separate room/course columns. Extracted drafts remain separate from verified enrollment.
+The OCR reader accepts printed English PDF, JPG, PNG and WebP files up to 8 MB, with up to 40 subject rows per draft. Images are limited to 24 megapixels. PDFs may contain 1-20 pages: choose one page and read its rendered image. Pages are reviewed individually and are not automatically merged. Students compare the extracted identity and schedule with the preview, correct the fields and save a private, unverified draft. Portal layouts support parenthesized student IDs, spaced subject codes and separate room/course columns. Extracted drafts remain separate from verified enrollment.
 
-Standard/Tesseract processes image pixels in the browser and sends extracted text to the application. Optional TrOCR sends a prepared image to the application server, where a pinned local model reads text regions without an external inference service. Temporary images are removed after processing; saved drafts retain reviewed fields and original extracted text. TrOCR requires [local model setup](tools/trocr/README.md) and can make different recognition errors. Both readers require human review; Standard remains the default.
+Faculty use **Teaching-load OCR** to review their name, faculty ID, department, semester and school year, together with EDP codes, subjects, lecture/laboratory types, units, sections, days, times and rooms. The workflow is **choose a file and PDF page if applicable → read → compare and correct → confirm review → save or download the draft**. A later save replaces that account's teaching-load draft. OCR does not verify a faculty assignment, import class schedules, create consultation availability or grant record access. A [fictional teaching-load sample](docs/TEACHING_LOAD_SAMPLE_SOURCES.md) is available while official institutional forms await evaluation.
 
-**RoBERTa, LLM-generated summaries and recommendations, and Whisper/WhisperX transcription remain planned capabilities.** Direct PDF input, handwriting support, faculty-load intake, importing reviewed OCR into verified schedules and representative institutional accuracy evaluation remain pending.
+Standard/Tesseract processes image pixels in the browser and sends extracted text to the application. It rereads uncertain text regions and accepts a replacement only when multiple stronger-confidence readings agree. This can improve small text but cannot guarantee accuracy. Optional TrOCR sends a prepared image to the application server, where a pinned local model reads text regions without an external inference service. The original PDF stays in the browser; TrOCR receives only the selected page's rendered image. Temporary server images are removed after processing, and saved drafts retain reviewed fields and extracted text. TrOCR requires [local model setup](tools/trocr/README.md). Both readers require human review; Standard remains the default.
+
+**RoBERTa, LLM-generated summaries and recommendations, and Whisper/WhisperX transcription remain planned capabilities.** Handwriting support, automatic merging of PDF pages, importing reviewed OCR into verified schedules and representative institutional accuracy evaluation remain pending.
 
 ## Screenshots
 
-The following screens use fictional demonstration records. The landing page includes a complete 49-screen walkthrough.
+The following screens use fictional demonstration records. The landing page includes a 50-screen walkthrough.
 
 ### Study-load OCR
 
@@ -79,9 +82,19 @@ Review recognized student information and subject rows before saving a draft.
 
 ![Study-load OCR with fictional student and subject fields](public/images/page-tour/student-study-load-ocr.jpg)
 
+Select a PDF page, compare its preview with the recognized details, and review the result before saving.
+
+![PDF page selection and editable fictional study-load details](public/images/page-tour/student-study-load-pdf.png)
+
 Optional TrOCR returns editable fields from a local printed-text model. The original reading remains available while the student checks and corrects the draft.
 
 ![Local TrOCR reader with fictional, unverified results](public/images/page-tour/student-study-load-trocr.png)
+
+### Teaching-load OCR
+
+Review faculty details, class sections and meeting times, correct recognition errors, and retain a private draft separate from verified teaching assignments.
+
+![Teaching-load OCR with fictional faculty and class details](public/images/page-tour/faculty-teaching-load-ocr.jpg)
 
 ### Verified enrollment
 
@@ -143,6 +156,7 @@ Review recorded operations by account, action and date range.
 | Interface | Blade, Bootstrap and JavaScript |
 | Intended project database | MySQL |
 | Printed-text recognition | Tesseract.js; optional local TrOCR through Transformers/PyTorch |
+| PDF page rendering | Bundled PDF.js 6.3.289 in the browser |
 
 Environment configuration, installation requirements and local startup instructions are available in the [setup guide](docs/LOCAL_SETUP.md).
 

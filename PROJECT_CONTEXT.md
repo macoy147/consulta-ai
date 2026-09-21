@@ -1,5 +1,23 @@
 # CONSULTA.AI version checkpoint
 
+## Latest OCR milestone — September 21, 2026
+
+PDF uploads and targeted Standard OCR rereading are verified in active3.0. The new supplied PNG (previously misreading its final subject code) now matches all **8 fields and 35 cells** in both the isolated fixture and working8002, without saving real data. The earlier JPG still matches8/35. PDF inputs up to8MB/20pages select one page at a time; original PDFs remain in the browser. Twelve PDF workflow checks, twelve student workflow checks, eight refinement safeguards and **364 tests /3,284 assertions** passed. Working academic data was not migrated/reset/imported. See docs/OCR_PDF_HANDOFF.md in the active app.
+
+Faculty Standard draft intake is verified, including five fields, three rows, correction/save/reload/export; two sample subject codes still require correction. Faculty TrOCR accuracy remains failed/unresolved. Student TrOCR accepts rendered PDF pages but still needs ID correction; Standard is the better tested reader on the supplied documents. General100%accuracy and verified schedule import are not claimed.
+
+Public documentation and a fictional PDF screenshot are updated. Twelve faculty screens were refreshed, including Teaching-load OCR; the landing gallery checks pass all50images, controls, mobile and no-script behavior. The source contains this verified milestone; the workspace-root PROJECT_CONTEXT.md records the verified GitHub publication reference. Current priority remains OCR/PDF quality, not unrelated3.0features.
+
+
+## In progress: faculty OCR and PDF clarification — September 21, 2026
+
+Faculty teaching-load page/backend/parser/sample and shared UI changes are local and unpublished. Focused isolated tests pass **17 tests / 227 assertions**. Actual Standard sample read all five fields but misread two subject codes as digit-leading values; parser now preserves those rows with warnings, pending browser rerun. Actual TrOCR faculty sample failed accuracy (zero parsed fields/rows); do not claim this reader complete. Full suite, shared student browser regression, new screenshots and publishing remain unfinished. See active3.0 `docs/TEACHING_LOAD_OCR_HANDOFF.md` for exact files, evidence and resume steps.
+
+Automatic approval review blocked the next browser run because its account usage limit was reached; this was not an unsafe-action finding. All three agents also stopped on usage limit. Do not bypass the approval check. Working8002 remains available. Isolated8369 PHP PID18392 started September21 12:30:30local; verify identity before stopping it. No working database migration/reset/import occurred.
+
+Latest user asks about PDF scanning. The new DOCX's literature review mentions scanned files/PDFs/images; other PDF references are report exports. Existing OCR accepts only JPG/PNG/WebP. Direct PDF intake is still missing; do not confuse the manuscript mention or PDF report export with implemented PDF OCR.
+
+
 Updated September 21, 2026.
 
 ## Latest: optional TrOCR student reader enabled

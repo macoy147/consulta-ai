@@ -1,10 +1,12 @@
 # Manuscript scope baseline
 
+September21 PDF clarification: the latest DOCX's literature-review section **OCR for Administrative Automation and Scheduling** mentions scanned files, PDFs and images. Figure22 describes student study-load and faculty teaching-load uploads without explicitly listing accepted extensions in that passage. PDF report exports elsewhere are separate from OCR input. Current OCR accepts JPG/PNG/WebP and selected pages from PDFs; verified academic import remains separate.
+
 ## Newer OCR reference — September21, 2026
 
 Read-only content review of `Main Capstone ConsultAI/manuscript pdf's/new ver partial 1/IORequiem CONSULTAAI (for Oral Defense).docx` supersedes the older PDF for the OCR scope checked here. **AI System Architecture/Figure22** specifies TrOCR for student study-load and faculty teaching-load extraction. **Manage Profile/Figure26, steps3.2–3.5** lists student ID, subjects, codes, weekdays and times, a retry on unreadable input, human verification, availability/conflict analysis and verified schedule storage. **System Functions, itemD** also specifies faculty teaching-load TrOCR. **Process Registration/Figure24** narrates OCR-assisted intake, although its detailed steps focus on credential registration. This is a focused OCR review, not an audit of every requirement or an assertion of adviser approval.
 
-Current implementation supports a student Standard/TrOCR review draft. Faculty intake, registration integration and promotion into verified schedules/availability remain missing. Optional TrOCR's measured errors require human correction; its availability does not establish full compliance with Figures22/26. The September16 PDF audit below remains historical context for unreviewed sections.
+Current implementation supports student Standard/TrOCR review drafts and faculty Standard review drafts, including PDF page intake. Faculty TrOCR accuracy, registration integration and promotion into verified schedules/availability remain unfinished. Optional TrOCR's measured errors require human correction; its availability does not establish full compliance with Figures22/26. The September16 PDF audit below remains historical context for unreviewed sections.
 
 Reviewed: 2026-09-16. Read-only review; the manuscript was not edited.
 

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Original fictional teaching-load document for OCR regression testing.">
+    <title>Fictional teaching-load sample</title>
+    <style>
+        * { box-sizing: border-box; }
+        html, body { margin: 0; background: #fff; color: #111; }
+        body { width: 1600px; min-height: 1100px; padding: 64px; font: 24px/1.5 Arial, sans-serif; }
+        .sample-label { margin: 0 0 28px; padding: 16px 20px; border: 2px solid #111; font-weight: 700; text-align: center; }
+        h1 { margin: 0 0 32px; font-size: 38px; font-weight: 700; }
+        .identity { margin-bottom: 52px; }
+        .identity p { margin: 0 0 16px; }
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        th, td { text-align: left; vertical-align: middle; white-space: nowrap; padding: 22px 8px; }
+        th { font-size: 23px; font-weight: 700; border-bottom: 2px solid #111; }
+        td { border-bottom: 1px solid #aaa; }
+        th:first-child, td:first-child { padding-left: 0; }
+        th:last-child, td:last-child { padding-right: 0; }
+        .edp { width: 235px; }
+        .subject { width: 180px; }
+        .type { width: 125px; }
+        .units { width: 120px; }
+        .section { width: 160px; }
+        .days { width: 145px; }
+        .time { width: 255px; }
+        .room { width: 252px; }
+    </style>
+</head>
+<body>
+    <p class="sample-label">FICTIONAL SAMPLE - NOT AN OFFICIAL SCHOOL RECORD</p>
+    <h1>Teaching Load</h1>
+    <div class="identity">
+        <p>Faculty name: Jordan Example</p>
+        <p>Faculty ID: SAMPLE-FAC-01</p>
+        <p>Department: Sample Computing Department</p>
+        <p>Semester: First Semester</p>
+        <p>School year: 2026-2027</p>
+    </div>
+    <table aria-label="Fictional teaching assignments">
+        <colgroup>
+            <col class="edp"><col class="subject"><col class="type"><col class="units">
+            <col class="section"><col class="days"><col class="time"><col class="room">
+        </colgroup>
+        <thead>
+            <tr><th>EDP CODE</th><th>SUBJECT</th><th>TYPE</th><th>UNITS</th><th>SECTION</th><th>DAYS</th><th>TIME</th><th>ROOM</th></tr>
+        </thead>
+        <tbody>
+            <tr><td>EDP-401-A</td><td>IT401</td><td>LEC</td><td>3</td><td>4A</td><td>MWF</td><td>08:00-09:00</td><td>R-401</td></tr>
+            <tr><td>EDP-402-B</td><td>IT402</td><td>LAB</td><td>1</td><td>4B</td><td>TTH</td><td>09:00-10:30</td><td>LAB-2</td></tr>
+            <tr><td>EDP-403-C</td><td>GE403</td><td>LEC</td><td>3</td><td>4C</td><td>FRI</td><td>13:00-14:00</td><td>R-303</td></tr>
+        </tbody>
+    </table>
+</body>
+</html>

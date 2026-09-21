@@ -5,6 +5,10 @@
 *.html diff=html
 *.md diff=markdown
 *.php diff=php
+*.pdf binary
+
+# Preserve the pinned PDF runtime and its upstream licenses byte-for-byte.
+public/vendor/pdfjs/** -text -whitespace
 
 /.github export-ignore
 CHANGELOG.md export-ignore

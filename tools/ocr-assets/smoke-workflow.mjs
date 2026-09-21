@@ -127,8 +127,8 @@ try {
     assert.equal(await page.locator('#study-load-ocr').getAttribute('aria-busy'), 'false');
     results.push('Cancelling a pending sample fetch keeps the restored draft intact.');
 
-    await page.locator('#ocr-file').setInputFiles({ name: 'unsupported.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-not-an-image') });
-    await page.waitForFunction(() => document.getElementById('ocr-message').textContent.includes('Choose a JPG'));
+    await page.locator('#ocr-file').setInputFiles({ name: 'unsupported.txt', mimeType: 'text/plain', buffer: Buffer.from('not an image or PDF') });
+    await page.waitForFunction(() => document.getElementById('ocr-message').textContent.includes('Choose a PDF, JPG'));
     assert.equal(await page.locator('#ocr-student_name').inputValue(), 'Alex Sample Reviewed');
     results.push('Unsupported file is rejected without losing the draft.');
 

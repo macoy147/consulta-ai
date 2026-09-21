@@ -166,6 +166,13 @@ class StudyLoadOcrParser
             $schedulePrefix = trim(substr($rest, 0, $schedule['time'][1]));
             $subject['time'] = $schedule['time'][0];
             $subject['room'] = trim(substr($rest, $schedule['time'][1] + strlen($schedule['time'][0])));
+            // A further clock belongs to an ambiguous schedule, not a room.
+            // Keep the identifiable subject without selecting only its first range.
+            if (preg_match('/(?:'.$clock.'|(?<![A-Z0-9:])\d{1,3}:\d{1,3}(?![A-Z0-9:]))/iu', $subject['room'])) {
+                $subject['time'] = '';
+                $subject['room'] = '';
+                $warnings[] = 'The time for '.$subject['edp_code'].' contains more than one range or an extra clock. Check the original document.';
+            }
         }
 
         $day = '(?:MON(?:DAY)?|TUE(?:SDAY)?|WED(?:NESDAY)?|THU(?:RSDAY)?|FRI(?:DAY)?|SAT(?:URDAY)?|SUN(?:DAY)?|TH|SU|[MTWHFS])';
@@ -200,6 +207,8 @@ class StudyLoadOcrParser
                 $warnings[] = 'The room and course columns for '.$subject['edp_code'].' could not be separated. Check the original document.';
             }
         }
+
+        $subject['time'] = preg_replace('/(?<=\d)(?=[AP]\.?M\.?\b)/iu', ' ', $subject['time']);
 
         return $subject;
     }

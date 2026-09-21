@@ -25,6 +25,7 @@ return [
         'description' => 'Review assigned concerns, manage consultation times, and document the support you provide.',
         'pages' => [
             'dashboard' => ['title' => 'Faculty overview', 'description' => 'See pending requests, active cases, higher-priority concerns, and today’s appointments. Use the queue to review the next request.'],
+            'teaching-load-ocr' => ['title' => 'Teaching-load OCR', 'description' => 'Read a teaching-load image or selected PDF page and review faculty details, class sections, days, times and rooms. Correct and save or download a private, unverified draft. Verified teaching assignments, schedules and consultation availability remain separate.'],
             'queue' => ['title' => 'Consultation queue', 'description' => 'Review requests assigned to you, with student, subject, priority, and status information together. Open a record to assess the concern.'],
             'request-show' => ['title' => 'Review a request', 'description' => 'Accept or adjust the suggested assessment before proposing a schedule. The request includes academic routing context and available meeting times.'],
             'appointments' => ['title' => 'Appointments', 'description' => 'Track meetings and student confirmations. After a confirmed meeting ends, its assigned provider records completion or a no-show. Attendance preserves the case for follow-up.'],

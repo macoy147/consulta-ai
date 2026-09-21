@@ -1,5 +1,10 @@
 # September 20 system readiness plan
 
+## September 21: PDF intake and Standard accuracy verified
+
+PDF page selection and image-only PDF reading are implemented. The newest supplied PNG and earlier JPG each match all 8 student fields and 35 subject cells; the newest PNG also passes on working port8002 without saving real data. Final isolated suite: **364 tests / 3,284 assertions**. Twelve PDF browser checks, twelve student workflow checks and eight refinement safeguards passed. Faculty Standard review/save/reload/export is verified with two flagged subject-code corrections; faculty TrOCR accuracy remains unresolved. See [OCR_PDF_HANDOFF.md](OCR_PDF_HANDOFF.md) for evidence and limits. Earlier descriptions of PDF support as absent are historical.
+
+
 > Versioning decision, September 19: this is active **3.0 development**, branched from the frozen **v2.0.1** milestone. Its own SQLite database, storage and `consulta30_session` cookie use port **8002**. Older port8001/90 Percent Development checkpoints below describe the preserved 2.0 milestone. See VERSION_HANDOFF.md.
 
 Updated: 2026-09-20
@@ -55,7 +60,7 @@ User rule: descriptions and system overviews belong only on the landing page. Ot
 | R19 | Dean decisions with reason; Guidance interventions/aftercare | Passed manual private draft/edit/publication, separate audience messages, Dean outcomes/reasons, Guidance follow-up dates/results, cancellation/history, exact-referral access, unfinished-work guards, revision/rollback/privacy and browser checks; official form acceptance, AI assistance, automatic aftercare reminders and repeat meetings pending |
 | R20 | Login protection/recovery and authorized staff account administration | Login throttling/session checks passed; recovery/email verification/full staff management pending |
 | R21 | Clarification, faculty-initiated intake, reopening/recurrence where required | Reasoned reopening passed; clarification, faculty intake and repeated appointments pending |
-| R22 | AI requirements match manuscript; actual model execution and human review | Student Tesseract/TrOCR draft readers execute; faculty-load/registration/verified-schedule integration remain pending. Classification is rules; RoBERTa, LLM and Whisper pipelines remain pending. New DOCX OCR requirements reviewed September21. |
+| R22 | AI requirements match manuscript; actual model execution and human review | Student image/PDF Standard and optional TrOCR readers execute; faculty Standard draft intake is verified, while faculty TrOCR accuracy, registration and verified-schedule integration remain pending. Classification is rules; RoBERTa, LLM and Whisper pipelines remain pending. New DOCX OCR requirements reviewed September21. |
 | R23 | Complete five-role demonstration, restart/backup checks and user acceptance | Partial: automated five-role office flow and working-app sign-in/navigation/OCR passed; separate database snapshot/restore integrity passed. Human rehearsal, restart, encrypted/private-file recovery and adviser acceptance remain unchecked in DEMONSTRATION_CHECKLIST.md |
 | R24 | Manuscript, diagrams, schema and feature claims match implementation | Pending reconciliation |
 

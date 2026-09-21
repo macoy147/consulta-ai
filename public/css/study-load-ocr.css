@@ -16,6 +16,9 @@
 .ocr-upload-icon { font-size:27px; line-height:1; padding:8px; }
 .ocr-upload > span:not(.ocr-upload-icon) { color:var(--muted); font-size:12px; }
 .ocr-document-actions { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin:16px 0; }
+.ocr-pdf-controls { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-top:16px; font-size:13px; }
+.ocr-pdf-controls label { font-weight:650; }
+.ocr-pdf-controls select { width:80px; font-size:13px; }
 .ocr-document-actions .btn { font-size:13px; }
 .ocr-text-link { font-size:12px; text-decoration:underline; text-underline-offset:3px; border:0; background:none; padding:0; color:var(--charcoal); cursor:pointer; }
 .ocr-preview { margin:18px 0; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:white; }

@@ -3,10 +3,18 @@
     const root = document.getElementById('study-load-ocr');
     if (!root) return;
     const el = (id) => document.getElementById(`ocr-${id}`);
-    const fieldNames = ['student_name', 'student_id', 'program', 'year_level', 'section', 'semester', 'school_year', 'enrollment_status'];
-    const subjectNames = ['edp_code', 'subject_code', 'type', 'units', 'days', 'time', 'room'];
-    const subjectLabels = ['EDP code', 'Subject code', 'Type', 'Units', 'Days', 'Time', 'Room'];
-    const subjectLimits = [50, 50, 30, 20, 80, 100, 100];
+    const isTeachingLoad = root.dataset.documentType === 'teaching_load';
+    const documentSlug = isTeachingLoad ? 'teaching-load' : 'study-load';
+    const fieldNames = isTeachingLoad
+        ? ['faculty_name', 'faculty_id', 'department', 'semester', 'school_year']
+        : ['student_name', 'student_id', 'program', 'year_level', 'section', 'semester', 'school_year', 'enrollment_status'];
+    const subjectNames = isTeachingLoad
+        ? ['edp_code', 'subject_code', 'type', 'units', 'section', 'days', 'time', 'room']
+        : ['edp_code', 'subject_code', 'type', 'units', 'days', 'time', 'room'];
+    const subjectLabels = isTeachingLoad
+        ? ['EDP code', 'Subject code', 'Type', 'Units', 'Section', 'Days', 'Time', 'Room']
+        : ['EDP code', 'Subject code', 'Type', 'Units', 'Days', 'Time', 'Room'];
+    const subjectLimits = isTeachingLoad ? [50, 50, 30, 20, 80, 80, 100, 100] : [50, 50, 30, 20, 80, 100, 100];
     let sourceCanvas = null;
     let sourceUrl = null;
     let activeWorker = null;
@@ -18,6 +26,10 @@
     let isSample = false;
     let rawText = '';
     let resultReader = 'unknown';
+    let selectedPdf = null;
+    let selectedPdfPage = 1;
+    let sourceName = '';
+    let activePreparation = null;
 
     function message(text, kind = 'info') {
         el('message').textContent = text;
@@ -30,6 +42,8 @@
         el('file').disabled = busy || saving;
         el('sample').disabled = busy || saving;
         el('reader').disabled = busy || saving;
+        el('pdf-page').disabled = busy || saving;
+        el('read').textContent = selectedPdf ? 'Read page' : 'Read image';
         el('save').disabled = busy || saving;
         el('export').disabled = busy || saving;
         el('add-subject').disabled = busy || saving;
@@ -106,7 +120,7 @@
             body: JSON.stringify(body), signal: AbortSignal.timeout(30000),
         });
         if (response.redirected || response.status === 401 || response.status === 419) {
-            throw new Error('Your sign-in has expired. Sign in again, then reopen the study-load reader.');
+            throw new Error(`Your sign-in has expired. Sign in again, then reopen the ${documentSlug} reader.`);
         }
         const isJson = response.headers.get('content-type')?.includes('application/json');
         const result = isJson ? await response.json() : null;
@@ -123,9 +137,71 @@
         return !dirty || window.confirm('Replace your unsaved OCR review? Your previously saved draft will remain available.');
     }
 
+    function displaySource(canvas, url, name, sample) {
+        if (sourceUrl) URL.revokeObjectURL(sourceUrl);
+        sourceUrl = url;
+        sourceCanvas = canvas;
+        isSample = sample;
+        dirty = false;
+        rawText = '';
+        resultReader = 'unknown';
+        el('preview').src = url;
+        el('open-image').href = url;
+        el('preview-container').hidden = false;
+        el('file-name').textContent = name;
+        el('review-form').hidden = true;
+        el('empty').hidden = false;
+        el('reviewed').checked = false;
+        updateButtons();
+    }
+
+    async function preparePdf(file, pageNumber, current) {
+        if (!window.ConsultaPdf) throw new Error('The PDF reader could not load. Refresh the page and try again.');
+        const controller = new AbortController();
+        activePreparation = controller;
+        let candidate = null;
+        const timer = setTimeout(() => {
+            if (current === operation) cancelReading('PDF preparation took too long. Choose a smaller file.');
+        }, 30000);
+        try {
+            if (file) candidate = await ConsultaPdf.open(file, root.dataset.pdfUrl, controller.signal);
+            const handle = candidate || selectedPdf;
+            if (current !== operation) return false;
+            const canvas = await ConsultaPdf.render(handle, pageNumber, controller.signal);
+            const blob = await new Promise((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error('The PDF preview could not be prepared.')), 'image/png'));
+            if (current !== operation) return false;
+            if (candidate) {
+                selectedPdf?.destroy();
+                selectedPdf = candidate;
+                candidate = null;
+                sourceName = file.name;
+            }
+            selectedPdfPage = pageNumber;
+            const select = el('pdf-page');
+            select.replaceChildren();
+            for (let number = 1; number <= selectedPdf.document.numPages; number++) select.add(new Option(String(number), String(number)));
+            select.value = String(pageNumber);
+            el('pdf-page-count').textContent = `of ${selectedPdf.document.numPages}`;
+            el('pdf-controls').hidden = false;
+            displaySource(canvas, URL.createObjectURL(blob), `${sourceName} · Page ${pageNumber} of ${selectedPdf.document.numPages}`, false);
+            message('PDF page ready. Select “Read page”.');
+            return true;
+        } finally {
+            clearTimeout(timer);
+            candidate?.destroy();
+            if (activePreparation === controller) activePreparation = null;
+        }
+    }
+
+    async function selectDocument(file, current) {
+        if (file.size > 8 * 1024 * 1024) throw new Error('The file is larger than 8 MB. Choose a smaller file.');
+        if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) return preparePdf(file, 1, current);
+        return selectImage(file, false, current);
+    }
+
     async function selectImage(file, sample, current) {
         if (!file) return false;
-        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('Choose a JPG, PNG or WebP image. For PDFs, use a screenshot of the page.');
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('Choose a PDF, JPG, PNG or WebP file.');
         if (file.size > 8 * 1024 * 1024) throw new Error('The image is larger than 8 MB. Choose a smaller image.');
         const nextUrl = URL.createObjectURL(file);
         try {
@@ -148,20 +224,11 @@
             context.fillRect(0, 0, canvas.width, canvas.height);
             if (scale > 1) context.imageSmoothingQuality = 'high';
             context.drawImage(image, 0, 0, canvas.width, canvas.height);
-            if (sourceUrl) URL.revokeObjectURL(sourceUrl);
-            sourceUrl = nextUrl;
-            sourceCanvas = canvas;
-            isSample = sample;
-            dirty = false;
-            rawText = '';
-            resultReader = 'unknown';
-            el('preview').src = nextUrl;
-            el('open-image').href = nextUrl;
-            el('preview-container').hidden = false;
-            el('file-name').textContent = `${file.name} · ${sample ? 'Fictional sample' : 'Selected image'}`;
-            el('review-form').hidden = true;
-            el('empty').hidden = false;
-            el('reviewed').checked = false;
+            selectedPdf?.destroy();
+            selectedPdf = null;
+            sourceName = file.name;
+            el('pdf-controls').hidden = true;
+            displaySource(canvas, nextUrl, `${file.name} · ${sample ? 'Fictional sample' : 'Selected image'}`, sample);
             message(sample ? 'Fictional sample ready.' : 'Image ready. Select “Read image”.');
             updateButtons();
             return true;
@@ -177,6 +244,9 @@
         activeWorker = null;
         const request = activeRequest;
         activeRequest = null;
+        activePreparation?.abort();
+        activePreparation = null;
+        if (selectedPdf) el('pdf-page').value = String(selectedPdfPage);
         busy = false;
         if (request) request.abort();
         if (worker) Promise.resolve(worker.terminate()).catch(() => {});
@@ -226,15 +296,21 @@
             if (current !== operation) return;
             activeWorker = worker;
             await worker.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });
-            const result = await worker.recognize(sourceCanvas);
+            const result = await worker.recognize(sourceCanvas, {}, { text: true, blocks: true });
             if (current !== operation) return;
-            const extracted = result.data.text.trim();
+            el('progress-label').textContent = 'Checking uncertain text…';
+            const refined = window.ConsultaOcrQuality
+                ? await ConsultaOcrQuality.enhance(worker, sourceCanvas, result, () => current === operation)
+                : { text: result.data.text, warnings: [] };
+            if (current !== operation) return;
+            const extracted = refined.text.trim();
             if (!extracted) throw new Error('No readable text was found. Try a clearer, upright photo with the whole page visible.');
-            if (extracted.length > 40000) throw new Error('There is too much text in this image. Choose only the study-load page.');
+            if (extracted.length > 40000) throw new Error(`There is too much text in this image. Choose only the ${documentSlug} page.`);
             el('progress').value = 95;
-            el('progress-label').textContent = 'Organizing student details and subjects…';
+            el('progress-label').textContent = isTeachingLoad ? 'Organizing faculty details and classes…' : 'Organizing student details and subjects…';
             const parsed = await post(root.dataset.parseUrl, { raw_text: extracted });
             if (current !== operation) return;
+            parsed.warnings = [...new Set([...(parsed.warnings || []), ...refined.warnings])];
             rawText = extracted;
             resultReader = 'tesseract';
             isSample = isSample || /FICTIONAL SAMPLE|SAMPLE STUDY LOAD/i.test(extracted);
@@ -263,7 +339,7 @@
         if (current !== operation) return null;
         if (blob.size > 8 * 1024 * 1024) throw new Error('The prepared image is larger than 8 MB. Choose a smaller image.');
         const body = new FormData();
-        body.append('image', blob, blob.type === 'image/jpeg' ? 'study-load.jpg' : 'study-load.png');
+        body.append('image', blob, `${documentSlug}.${blob.type === 'image/jpeg' ? 'jpg' : 'png'}`);
         el('progress-label').textContent = 'TrOCR is reading text…';
         el('progress').removeAttribute('value');
         const response = await fetch(root.dataset.extractUrl, {
@@ -273,7 +349,7 @@
         });
         if (current !== operation) return null;
         if (response.redirected || response.status === 401 || response.status === 419) {
-            throw new Error('Your sign-in has expired. Sign in again, then reopen the study-load reader.');
+            throw new Error(`Your sign-in has expired. Sign in again, then reopen the ${documentSlug} reader.`);
         }
         const result = response.headers.get('content-type')?.includes('application/json') ? await response.json() : null;
         if (current !== operation) return null;
@@ -291,14 +367,15 @@
             throw new Error('TrOCR returned an unexpected response. Try reading the image again.');
         }
         if (!result.text.trim()) throw new Error('No readable text was found. Try a clearer, upright photo with the whole page visible.');
-        if (result.text.length > 40000) throw new Error('There is too much text in this image. Choose only the study-load page.');
+        if (result.text.length > 40000) throw new Error(`There is too much text in this image. Choose only the ${documentSlug} page.`);
         return result;
     }
 
     function draftData() {
         const fields = Object.fromEntries(fieldNames.map((name) => [name, el(name).value.trim()]));
         const subjects = Array.from(el('subjects').children).map((row) => Object.fromEntries(subjectNames.map((name) => [name, row.querySelector(`[data-field="${name}"]`).value.trim()])));
-        return { fields, subjects, raw_text: rawText, reader: resultReader, is_sample: isSample, review_confirmed: el('reviewed').checked };
+        return { fields, subjects, raw_text: rawText, reader: resultReader, is_sample: isSample, review_confirmed: el('reviewed').checked,
+            ...(isTeachingLoad ? { document_type: 'teaching_load' } : {}) };
     }
 
     function reviewedData() {
@@ -314,10 +391,21 @@
         if (!file || !confirmReplacement()) return;
         const current = ++operation;
         busy = true; updateButtons();
-        el('progress-label').textContent = 'Opening image…';
+        el('progress-label').textContent = 'Opening document…';
         el('progress').value = 0;
-        try { await selectImage(file, false, current); }
+        try { await selectDocument(file, current); }
         catch (error) { if (current === operation) message(error.message || 'This image could not be opened. Choose another file.', 'danger'); }
+        finally { if (current === operation) { busy = false; updateButtons(); } }
+    });
+    el('pdf-page').addEventListener('change', async (event) => {
+        const nextPage = Number(event.target.value);
+        if (!selectedPdf || busy || saving || !confirmReplacement()) { event.target.value = String(selectedPdfPage); return; }
+        const current = ++operation;
+        busy = true; updateButtons();
+        el('progress-label').textContent = 'Preparing PDF page…';
+        el('progress').removeAttribute('value');
+        try { await preparePdf(null, nextPage, current); }
+        catch (error) { if (current === operation) { event.target.value = String(selectedPdfPage); message(error.message || 'The PDF page could not be opened.', 'danger'); } }
         finally { if (current === operation) { busy = false; updateButtons(); } }
     });
     el('sample').addEventListener('click', async () => {
@@ -330,7 +418,7 @@
             const response = await fetch(root.dataset.sampleUrl, { signal: AbortSignal.timeout(15000) });
             if (current !== operation) return;
             if (!response.ok) throw new Error('The sample image could not load. Please try again.');
-            const file = new File([await response.blob()], 'study-load-sample.png', { type: 'image/png' });
+            const file = new File([await response.blob()], `${documentSlug}-sample.png`, { type: 'image/png' });
             if (current !== operation) return;
             const selected = await selectImage(file, true, current);
             if (current !== operation) return;
@@ -364,7 +452,7 @@
         const exportData = { ...draft, verified: false, status: 'unverified_review_draft', exported_at: new Date().toISOString() };
         const url = URL.createObjectURL(new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' }));
         const link = document.createElement('a');
-        link.href = url; link.download = 'study-load-review-draft.json'; link.click();
+        link.href = url; link.download = `${documentSlug}-review-draft.json`; link.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
     window.addEventListener('beforeunload', (event) => { if (dirty) { event.preventDefault(); event.returnValue = ''; } });

@@ -2,18 +2,19 @@
 @section('title', 'Read a study load - CONSULTA.AI')
 @section('content')
 <link href="{{ asset('css/study-load-ocr.css') }}" rel="stylesheet">
-<div id="study-load-ocr" data-parse-url="{{ route('student.study-load.ocr.parse') }}" data-extract-url="{{ route('student.study-load.ocr.recognize') }}" data-save-url="{{ route('student.study-load.ocr.draft') }}" data-engine-url="{{ asset('vendor/tesseract') }}" data-sample-url="{{ asset('samples/study-load-sample.png') }}">
+<div id="study-load-ocr" data-parse-url="{{ route('student.study-load.ocr.parse') }}" data-extract-url="{{ route('student.study-load.ocr.recognize') }}" data-save-url="{{ route('student.study-load.ocr.draft') }}" data-pdf-url="{{ asset('vendor/pdfjs') }}" data-engine-url="{{ asset('vendor/tesseract') }}" data-sample-url="{{ asset('samples/study-load-sample.png') }}">
     <div class="page-heading">
         <div><span class="ocr-eyebrow">STUDY LOAD · OCR</span><h1>Read a study load</h1></div>
         <a class="btn btn-outline-secondary" href="{{ route('student.study-load') }}">View verified study load</a>
     </div>
-    <ol class="ocr-steps" aria-label="Study-load reading steps"><li><span>1</span> Choose an image</li><li><span>2</span> Read and review</li><li><span>3</span> Save your draft</li></ol>
+    <ol class="ocr-steps" aria-label="Study-load reading steps"><li><span>1</span> Choose a file</li><li><span>2</span> Read and review</li><li><span>3</span> Save your draft</li></ol>
     <div id="ocr-message" class="alert" role="status" aria-live="polite" hidden></div>
-    <noscript><div class="alert alert-warning">Enable JavaScript to read a study-load image.</div></noscript>
+    <noscript><div class="alert alert-warning">Enable JavaScript to read a study-load document.</div></noscript>
     <div class="ocr-workspace">
         <section class="app-card ocr-document" aria-labelledby="ocr-document-title">
             <div class="section-title"><h2 id="ocr-document-title">Your document</h2></div>
-            <label for="ocr-file" class="ocr-upload"><span class="ocr-upload-icon" aria-hidden="true">↑</span><strong>Choose a study-load image</strong><span>JPG, PNG or WebP · up to 8 MB</span><input id="ocr-file" type="file" accept="image/jpeg,image/png,image/webp"></label>
+            <label for="ocr-file" class="ocr-upload"><span class="ocr-upload-icon" aria-hidden="true">↑</span><strong>Choose a study-load file</strong><span>PDF, JPG, PNG or WebP · up to 8 MB</span><input id="ocr-file" type="file" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp"></label>
+            <div id="ocr-pdf-controls" class="ocr-pdf-controls" hidden><label for="ocr-pdf-page">PDF page</label><select id="ocr-pdf-page" class="form-select" aria-label="PDF page"></select><span id="ocr-pdf-page-count"></span></div>
             <div class="ocr-document-actions"><button id="ocr-sample" class="btn btn-outline-secondary" type="button">Try the sample</button><a href="{{ asset('samples/study-load-sample.png') }}" class="ocr-text-link" download>Download sample image</a></div>
             <figure id="ocr-preview-container" class="ocr-preview" hidden><img id="ocr-preview" alt="Selected study-load document"><figcaption><span id="ocr-file-name"></span><a id="ocr-open-image" class="ocr-text-link" target="_blank" rel="noopener">Open full-size image</a></figcaption></figure>
             <div class="ocr-field ocr-reader"><label for="ocr-reader">Reader</label><select id="ocr-reader" class="form-control"><option value="tesseract" selected>Standard (Tesseract)</option><option value="trocr" @disabled(!($trocrAvailable ?? false))>{{ ($trocrAvailable ?? false) ? 'TrOCR' : 'TrOCR unavailable' }}</option></select></div>
@@ -44,5 +45,7 @@
 @endsection
 @push('scripts')
 <script src="{{ asset('vendor/tesseract/tesseract.min.js') }}" defer></script>
+<script src="{{ asset('js/ocr-pdf.js') }}" defer></script>
+<script src="{{ asset('js/ocr-quality.js') }}" defer></script>
 <script src="{{ asset('js/study-load-ocr.js') }}" defer></script>
 @endpush

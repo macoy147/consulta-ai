@@ -26,6 +26,21 @@ The separate configuration keeps development and test activity away from the ori
 
 Browser OCR assets are included in the repository. Installed PHP dependencies, environment secrets and working databases are excluded.
 
+## PDF and browser OCR assets
+
+PDF.js **6.3.289**, its worker, fonts and supporting files are bundled under `public/vendor/pdfjs`. PDF preparation runs in the browser using these local assets. Node.js is not required to use the application or read a PDF.
+
+To rebuild the bundled PDF assets, use Node.js **22.13 or later** from `tools/ocr-assets`:
+
+```sh
+npm ci
+npm run copy-pdf-assets
+```
+
+The copy script enforces the pinned package version and records file hashes in `public/vendor/pdfjs/manifest.json`. Keep the generated runtime assets and license together when publishing the application. `npm run copy-assets` rebuilds the separately bundled Tesseract assets.
+
+The OCR pages accept PDF, JPG, PNG and WebP files up to 8 MB. Images are limited to 24 megapixels; PDFs must be unlocked and contain 1-20 pages. Select one PDF page for recognition; results are not automatically merged across pages. Standard processes the rendered page in the browser. With optional TrOCR, only its prepared image is sent to the application's local model service, never the original PDF. OCR results remain private unverified drafts and do not change academic records or scheduling permissions.
+
 ## New installation
 
 Use these steps for a new, empty checkout:
@@ -60,7 +75,7 @@ These credentials are for local demonstrations. Working passwords, application k
 
 ## Automated checks
 
-The office workflow build passed 324 automated tests with 2,855 assertions on isolated SQLite data. Browser checks covered the 49-screen walkthrough, desktop/mobile layouts, sample OCR and the Dean/Guidance workflow. These results do not establish MySQL compatibility for the new database guards.
+The current application suite passed 364 automated tests with 3,284 assertions on isolated SQLite data. Feature handoffs record the separate browser checks for OCR, PDF handling, office workflows and the public walkthrough. These results do not establish MySQL compatibility for the new database guards or general recognition accuracy.
 
 Run `php artisan test` with the testing configuration. Tests use SQLite in memory or an explicitly guarded disposable fixture. Use separate test storage and never point a test reset or seed operation at working records.
 

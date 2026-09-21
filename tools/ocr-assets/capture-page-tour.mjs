@@ -19,6 +19,7 @@ export const tourPages = [
     ['student','notifications','Student notifications','/student/notifications'],
     ['student','profile','Student profile','/profile'],
     ['faculty','dashboard','Faculty overview','/faculty/dashboard'],
+    ['faculty','teaching-load-ocr','Teaching-load OCR','/faculty/teaching-load/ocr'],
     ['faculty','queue','Request queue','/faculty/queue'],
     ['faculty','request-show','Review a request','/faculty/requests/1'],
     ['faculty','appointments','Faculty appointments','/faculty/appointments'],
@@ -64,18 +65,20 @@ await writeFile(path.join(evidence, 'manifest.json'), JSON.stringify(tourPages, 
 if (process.argv.includes('--manifest')) process.exit(0);
 
 const baseUrl = process.env.PAGE_TOUR_BASE_URL;
-if (baseUrl !== 'http://127.0.0.1:8368' || process.env.PAGE_TOUR_ISOLATED !== 'true') {
-    throw new Error('Capture requires PAGE_TOUR_BASE_URL=http://127.0.0.1:8368 and PAGE_TOUR_ISOLATED=true after seeding the separate screenshot fixture.');
+if (!['http://127.0.0.1:8368', 'http://127.0.0.1:8369'].includes(baseUrl) || process.env.PAGE_TOUR_ISOLATED !== 'true') {
+    throw new Error('Capture requires an isolated fictional-data instance on port 8368 or 8369 and PAGE_TOUR_ISOLATED=true.');
 }
 const images = path.join(appRoot, 'public/images/page-tour');
 await mkdir(images, { recursive: true });
+const reportsOnly = process.argv.includes('--reports-only');
+const officeOnly = process.argv.includes('--office-only');
+const facultyOnly = process.argv.includes('--faculty-only');
+if ([reportsOnly, officeOnly, facultyOnly].filter(Boolean).length > 1) throw new Error('Choose only one capture filter.');
+const capturePages = facultyOnly ? tourPages.filter(item => item.role === 'faculty') : (officeOnly ? tourPages.filter(item => item.screen === 'case-show') : (reportsOnly ? tourPages.filter(item => item.screen === 'reports') : tourPages));
 const browser = await chromium.launch({ executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', headless: true });
 const results = [];
 const errors = [];
 const external = [];
-const reportsOnly = process.argv.includes('--reports-only');
-const officeOnly = process.argv.includes('--office-only');
-const capturePages = officeOnly ? tourPages.filter(item => item.screen === 'case-show') : (reportsOnly ? tourPages.filter(item => item.screen === 'reports') : tourPages);
 try {
     for (const role of [...new Set(capturePages.map(item => item.role))]) {
         const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
@@ -101,22 +104,25 @@ try {
             assert.equal(response.status(), 200, `${item.slug} must load successfully`);
             const currentUrl = new URL(page.url());
             assert.equal(currentUrl.pathname + currentUrl.search, item.path, `${item.slug} must not redirect`);
-            if (item.screen === 'study-load-ocr') {
+            if (['study-load-ocr', 'teaching-load-ocr'].includes(item.screen)) {
+                const teachingLoad = item.screen === 'teaching-load-ocr';
                 await Promise.all([
                     page.waitForResponse((response) => response.url().endsWith('/ocr/parse') && response.status() === 200, { timeout: 120000 }),
                     page.locator('#ocr-sample').click(),
                 ]);
                 await page.locator('#ocr-review-form').waitFor({ state: 'visible', timeout: 120000 });
-                assert.equal(await page.locator('#ocr-student_name').inputValue(), 'Alex Sample');
-                assert.equal(await page.locator('#ocr-student_id').inputValue(), '20000001');
+                const nameField = teachingLoad ? '#ocr-faculty_name' : '#ocr-student_name';
+                const idField = teachingLoad ? '#ocr-faculty_id' : '#ocr-student_id';
+                assert.equal(await page.locator(nameField).inputValue(), teachingLoad ? 'Jordan Example' : 'Alex Sample');
+                assert.equal(await page.locator(idField).inputValue(), teachingLoad ? 'SAMPLE-FAC-01' : '20000001');
                 assert.equal(await page.locator('#ocr-subjects tr').count(), 3);
-                const extraction = await page.evaluate(() => ({
-                    name: document.getElementById('ocr-student_name').value,
-                    studentId: document.getElementById('ocr-student_id').value,
+                const extraction = await page.evaluate(({ nameField, idField, teachingLoad }) => ({
+                    name: document.querySelector(nameField).value,
+                    [teachingLoad ? 'facultyId' : 'studentId']: document.querySelector(idField).value,
                     subjects: [...document.querySelectorAll('#ocr-subjects tr')].map((row) => Object.fromEntries([...row.querySelectorAll('input')].map((input) => [input.dataset.field, input.value]))),
                     rawText: document.getElementById('ocr-raw-text').value,
-                }));
-                await writeFile(path.join(evidence, 'actual-ocr-extraction.json'), JSON.stringify(extraction, null, 2));
+                }), { nameField, idField, teachingLoad });
+                await writeFile(path.join(evidence, teachingLoad ? 'actual-teaching-load-ocr-extraction.json' : 'actual-ocr-extraction.json'), JSON.stringify(extraction, null, 2));
             }
             await page.evaluate(async () => { await document.fonts.ready; window.scrollTo(0, 0); });
             await page.waitForTimeout(200);
@@ -145,7 +151,7 @@ try {
     assert.deepEqual(errors, [], 'Page captures must have no browser errors');
     assert.deepEqual(external, [], 'Page captures must use local runtime assets');
     const mobileOverflows = results.filter((item) => item.mobile.body > item.mobile.viewport + 1).map((item) => item.slug);
-    await writeFile(path.join(evidence, officeOnly ? 'office-capture-results.json' : (reportsOnly ? 'report-capture-results.json' : 'capture-results.json')), JSON.stringify({ count: results.length, viewport: '1440x1000', syntheticData: true, results, errors, external, mobileOverflows }, null, 2));
+    await writeFile(path.join(evidence, facultyOnly ? 'faculty-capture-results.json' : (officeOnly ? 'office-capture-results.json' : (reportsOnly ? 'report-capture-results.json' : 'capture-results.json'))), JSON.stringify({ count: results.length, viewport: '1440x1000', syntheticData: true, results, errors, external, mobileOverflows }, null, 2));
     console.log(JSON.stringify({ captured: results.length, errors: errors.length, externalRequests: external.length, mobileOverflows }));
 } finally {
     await browser.close();

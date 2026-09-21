@@ -7,6 +7,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\StudyLoadOcrController;
+use App\Http\Controllers\TeachingLoadOcrController;
 use App\Http\Controllers\ProposalDemoController;
 use App\Http\Controllers\WorkflowExtensionController;
 use Illuminate\Support\Facades\Route;
@@ -69,6 +70,10 @@ Route::middleware(['auth', 'active'])->group(function () {
     });
 
     Route::prefix('faculty')->name('faculty.')->middleware('role:faculty')->group(function () {
+        Route::get('/teaching-load/ocr', [TeachingLoadOcrController::class, 'index'])->name('teaching-load.ocr');
+        Route::post('/teaching-load/ocr/recognize', [TeachingLoadOcrController::class, 'recognize'])->middleware('throttle:6,1')->name('teaching-load.ocr.recognize');
+        Route::post('/teaching-load/ocr/parse', [TeachingLoadOcrController::class, 'parse'])->middleware('throttle:30,1')->name('teaching-load.ocr.parse');
+        Route::post('/teaching-load/ocr/draft', [TeachingLoadOcrController::class, 'saveDraft'])->middleware('throttle:20,1')->name('teaching-load.ocr.draft');
         Route::get('/dashboard', [ProposalDemoController::class, 'dashboard'])->name('dashboard');
         Route::get('/queue', [ProposalDemoController::class, 'facultyQueue'])->name('queue.index');
         Route::get('/requests/{consultationRequest}', [ProposalDemoController::class, 'facultyShow'])->name('requests.show');
