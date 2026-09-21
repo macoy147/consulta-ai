@@ -58,10 +58,11 @@ class WorkflowExtensionController extends Controller
                 $referrals->with(['referredBy', 'targetUser']);
             }]);
         if ($canViewFull) {
-            $consultationCase->load(['request.student', 'request.faculty', 'request.studyLoadItem.classOffering.subject', 'appointment']);
+            $consultationCase->load(['request.student', 'request.faculty', 'request.studyLoadItem.classOffering.subject', 'appointment', 'appointments.faculty']);
         } else {
             $consultationCase->setRelation('request', null);
             $consultationCase->setRelation('appointment', null);
+            $consultationCase->setRelation('appointments', collect());
             $consultationCase->resolution_summary = null;
         }
 
@@ -74,6 +75,14 @@ class WorkflowExtensionController extends Controller
                 $event->metadata = array_intersect_key($event->metadata ?? [], array_flip(['previous_schedule', 'new_schedule', 'schedule_timezone']));
             });
         }
+        $canProposeFollowUp = $canViewFull && $user->isFaculty() && CaseAccess::canManage($consultationCase, $user)
+            && (int) $consultationCase->assigned_user_id === (int) $user->id
+            && (int) $consultationCase->request?->assigned_faculty_id === (int) $user->id
+            && $consultationCase->request?->reviewed_at
+            && !in_array($consultationCase->case_status, CaseLifecycleService::TERMINAL_CASES, true)
+            && in_array($consultationCase->appointment?->status, ['completed', 'no_show', 'cancelled'], true)
+            && !$consultationCase->appointments->contains(fn ($meeting) => in_array($meeting->status, CaseLifecycleService::ACTIVE_APPOINTMENTS, true));
+
         return view('proposal.case-show', [
             'case' => $consultationCase,
             'caseEvents' => $events,
@@ -83,6 +92,9 @@ class WorkflowExtensionController extends Controller
             'canViewFull' => $canViewFull,
             'canWrite' => CaseAccess::canManage($consultationCase, $user),
             'canDocument' => CaseAccess::canDocument($consultationCase, $user),
+            'canProposeFollowUp' => (bool) $canProposeFollowUp,
+            'followUpCandidates' => $canProposeFollowUp
+                ? app(\App\Services\SmartSchedulingService::class)->recommendFollowUpSlots($consultationCase->request, 8) : collect(),
             'recipients' => User::whereIn('role', [User::ROLE_DEAN, User::ROLE_GUIDANCE_SAO])->where('account_status', 'active')->orderBy('role')->orderBy('name')->get(),
         ]);
     }
@@ -113,18 +125,34 @@ class WorkflowExtensionController extends Controller
             'case_status' => ['required', Rule::in(['open', 'in_progress', 'awaiting_student', 'scheduled', 'appointment_confirmed', 'reschedule_requested', 'referred', 'resolved', 'closed', 'rejected'])],
             'resolution_summary' => ['nullable', 'string', 'max:5000'],
             'appointment_revision' => ['required', 'integer', 'min:0'],
+            'current_appointment_id' => ['required', 'integer', 'min:0'],
         ], ['appointment_revision.*' => 'This appointment has changed. Refresh the page and try again.']);
 
-        $this->lifecycle->updateCase($consultationCase, Auth::user(), $data['case_status'], $data['resolution_summary'] ?? null, (int) $data['appointment_revision']);
+        $this->lifecycle->updateCase($consultationCase, Auth::user(), $data['case_status'], $data['resolution_summary'] ?? null, (int) $data['appointment_revision'], (int) $data['current_appointment_id']);
         return back()->with('success', 'Case status updated.');
     }
 
     public function reopen(Request $request, ConsultationCase $consultationCase)
     {
         abort_unless(CaseAccess::canManage($consultationCase, Auth::user()), 403);
-        $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:2000']]);
-        $this->lifecycle->reopen($consultationCase, Auth::user(), $data['reason']);
+        $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:2000'],
+            'appointment_revision' => ['required', 'integer', 'min:0'], 'current_appointment_id' => ['required', 'integer', 'min:0']]);
+        $this->lifecycle->reopen($consultationCase, Auth::user(), $data['reason'], (int) $data['appointment_revision'], (int) $data['current_appointment_id']);
         return back()->with('success', 'Case reopened for follow-up.');
+    }
+
+    public function proposeFollowUp(Request $request, ConsultationCase $consultationCase)
+    {
+        abort_unless(Auth::user()->isFaculty() && CaseAccess::canManage($consultationCase, Auth::user()), 403);
+        $data = $request->validate([
+            'candidate_key' => ['required', 'string', 'max:100'],
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+            'appointment_revision' => ['required', 'integer', 'min:1'],
+            'current_appointment_id' => ['required', 'integer', 'min:1'],
+        ]);
+        app(\App\Services\SmartSchedulingService::class)->proposeFollowUp($consultationCase, $data['candidate_key'], Auth::user(),
+            $data['reason'], (int) $data['appointment_revision'], (int) $data['current_appointment_id']);
+        return redirect()->route('faculty.cases.show', $consultationCase)->with('success', 'Follow-up appointment proposed. Student confirmation is pending.');
     }
 
     public function attendance(Request $request, AppointmentSchedule $appointment)

@@ -23,11 +23,11 @@ The current schema contains **25 application tables**, plus `password_reset_toke
 | --- | --- |
 | `concern_categories` | Supported concern categories and routing classifications. |
 | `consultation_requests` | Submitted concerns, selected academic context and review state. |
-| `consultation_cases` | Case ownership, priority, lifecycle and resolution. |
+| `consultation_cases` | Case ownership, priority, lifecycle, resolution and the current appointment pointer. |
 | `routing_decisions` | Recorded routing decisions and reasons. |
 | `ai_assessments` | Initial assessment and review-related data used by the intake workflow. |
 | `referrals` | Named office recipients, minimum necessary context and referral status. |
-| `appointments` | Proposed schedules, student responses, revisions and attendance. |
+| `appointments` | Numbered meetings within a case, each with its own schedule, student response, revision and attendance. |
 | `case_notes` | Authorized documentation with a recorded audience scope. |
 
 ## Workflow extensions
@@ -54,8 +54,8 @@ Office records and action-plan private fields use application encryption. Recove
 
 ## Current boundaries
 
-Each request has one case. The currently deployed appointment workflow still supports one meeting per case, with schedule revisions. Repeated meetings require the separately reviewed [appointment design](REPEATED_APPOINTMENTS_DESIGN.md); they must preserve existing attendance and notification history.
+Each request has one case, and each case can contain multiple appointments. The pair of case ID and meeting number is unique. A nullable, unique current-appointment pointer identifies the meeting targeted by lifecycle actions; the appointment must belong to that same case. Terminal meetings remain as history when a follow-up is proposed. This changes two existing tables and adds no table. The additive migration maps each prior appointment to meeting1 while preserving its ID and previous fields. Verification and local deployment status are recorded in [REPEATED_APPOINTMENTS_HANDOFF.md](REPEATED_APPOINTMENTS_HANDOFF.md).
 
-MySQL is the intended project database. The supplied3.0 working profile currently uses an isolated SQLite database. SQLite history/audit guards have verification evidence; separate MariaDB compatibility work must not be described as MySQL8 validation or a completed working-database conversion.
+MySQL is the intended project database. The supplied3.0 working profile currently uses an isolated SQLite database. SQLite and separately tested MariaDB10.4.32 history/audit guards have verification evidence. MariaDB checks do not establish MySQL8 support or a completed working-database conversion.
 
 Schema changes must also be reflected in the manuscript's table list and relationship diagrams. Historical handoffs describe their schema at the time of that milestone; this document describes the current table inventory.

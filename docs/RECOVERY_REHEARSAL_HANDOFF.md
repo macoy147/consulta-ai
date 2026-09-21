@@ -78,3 +78,7 @@ Tools:
 - Each run contains `fixture-env.ps1`; load it with `-Stage restored` only in the terminal used for that disposable server/check. Do not reuse it for the working application.
 
 No product code, schema, working data or project model changed in this rehearsal. No SMTP email was sent. Remaining recovery work includes MySQL-specific backup tooling, secure offsite backup custody, retention/rotation, real deployment restart procedures and a human recovery rehearsal. The locally stored fictional secret files demonstrate key completeness; they are not a production secret-storage design.
+
+## Repeated-appointment schema follow-up
+
+After migration000030, the preparation/backup/restore helper passed again in `.tmp/recovery-20260921/run-190834-839da6e9/`:27tables, all row/schema/byte hashes, UTC appointment instants, two private OCR files, current/previous-key decryption, integrity and foreign keys. Missing-file/key controls also passed. The fixture now explicitly creates meeting1 and its current head. This run repeated restoration checks; the actual before/after-server-restart evidence remains the earlier run documented above.

@@ -120,7 +120,7 @@ class CaseAccessTest extends TestCase
         $this->postJson(route('workflow.cases.notes.store', $counseling), $this->notePayload())->assertForbidden();
         $this->patchJson(route('workflow.referrals.update', $referral), ['status' => 'accepted'])->assertRedirect();
         $this->postJson(route('workflow.cases.notes.store', $counseling), $this->notePayload())->assertRedirect();
-        $this->patchJson(route('workflow.cases.update', $counseling), ['appointment_revision' => $counseling->fresh()->appointment?->revision ?? 0, 'case_status' => 'resolved'])->assertForbidden();
+        $this->patchJson(route('workflow.cases.update', $counseling), ['current_appointment_id' => $counseling->fresh()->current_appointment_id ?? 0, 'appointment_revision' => $counseling->fresh()->appointment?->revision ?? 0, 'case_status' => 'resolved'])->assertForbidden();
         $this->assertSame('open', $counseling->fresh()->case_status);
     }
 
@@ -149,7 +149,7 @@ class CaseAccessTest extends TestCase
             ->assertSee('AcademicOnlyMarker')->assertDontSee('SupportOfficeNote')->assertDontSee('AuthorOnlyMarker')->assertDontSee('SharedWithStudentMarker');
         $this->actingAs($this->student)->get(route('student.cases.show', $this->case))->assertOk()
             ->assertSee('SharedWithStudentMarker')->assertDontSee('SupportOfficeNote')->assertDontSee('AuthorOnlyMarker');
-        $this->actingAs($this->guidance)->patchJson(route('workflow.cases.update', $this->case), ['appointment_revision' => $this->case->fresh()->appointment?->revision ?? 0, 'case_status' => 'closed'])->assertForbidden();
+        $this->actingAs($this->guidance)->patchJson(route('workflow.cases.update', $this->case), ['current_appointment_id' => $this->case->fresh()->current_appointment_id ?? 0, 'appointment_revision' => $this->case->fresh()->appointment?->revision ?? 0, 'case_status' => 'closed'])->assertForbidden();
     }
 
     public function test_admin_receives_aggregate_reports_and_cannot_make_case_or_referral_decisions(): void
@@ -218,7 +218,7 @@ class CaseAccessTest extends TestCase
     private function assertWritesForbidden(User $user, ConsultationCase $case): void
     {
         $this->actingAs($user)->postJson(route('workflow.cases.notes.store', $case), $this->notePayload())->assertForbidden();
-        $this->patchJson(route('workflow.cases.update', $case), ['appointment_revision' => $case->fresh()->appointment?->revision ?? 0, 'case_status' => 'closed'])->assertForbidden();
+        $this->patchJson(route('workflow.cases.update', $case), ['current_appointment_id' => $case->fresh()->current_appointment_id ?? 0, 'appointment_revision' => $case->fresh()->appointment?->revision ?? 0, 'case_status' => 'closed'])->assertForbidden();
         $this->postJson(route('workflow.cases.referrals.store', $case), $this->referralPayload())->assertForbidden();
     }
 

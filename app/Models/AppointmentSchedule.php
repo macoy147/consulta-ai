@@ -6,8 +6,14 @@ class AppointmentSchedule extends Model
 {
     protected $table = 'appointments';
     protected $guarded = [];
-    protected $attributes = ['revision' => 1];
-    protected function casts(): array { return ['revision'=>'integer','scheduled_start'=>'datetime','scheduled_end'=>'datetime','requested_date'=>'date','student_confirmed_at'=>'datetime','completed_at'=>'datetime','cancelled_at'=>'datetime']; }
+    protected $attributes = ['revision' => 1, 'meeting_number' => 1];
+    protected function casts(): array { return ['revision'=>'integer','meeting_number'=>'integer','scheduled_start'=>'datetime','scheduled_end'=>'datetime','requested_date'=>'date','student_confirmed_at'=>'datetime','completed_at'=>'datetime','cancelled_at'=>'datetime']; }
+    public function scopeCurrent(\Illuminate\Database\Eloquent\Builder $query): void
+    {
+        $query->whereExists(fn ($head) => $head->selectRaw('1')->from('consultation_cases as appointment_heads')
+            ->whereColumn('appointment_heads.id', 'appointments.consultation_case_id')
+            ->whereColumn('appointment_heads.current_appointment_id', 'appointments.id'));
+    }
     public function consultationCase() { return $this->belongsTo(ConsultationCase::class); }
     public function request() { return $this->hasOneThrough(ConsultationRequest::class, ConsultationCase::class, 'id', 'id', 'consultation_case_id', 'consultation_request_id'); }
     public function student() { return $this->belongsTo(User::class, 'student_id'); }

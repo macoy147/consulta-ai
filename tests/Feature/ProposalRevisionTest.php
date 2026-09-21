@@ -42,7 +42,7 @@ class ProposalRevisionTest extends TestCase
     {
         $record=$this->record->fresh();
         $key=app(SmartSchedulingService::class)->recommendSlots($record)->first()->key;
-        return app(SmartSchedulingService::class)->propose($record,$key,$this->faculty,null,$revision ?? ($record->appointmentSchedule?->revision ?? 0));
+        return app(SmartSchedulingService::class)->propose($record,$key,$this->faculty,null,$revision ?? ($record->appointmentSchedule?->revision ?? 0),$record->consultationCase?->current_appointment_id ?? 0);
     }
     private function reschedule(AppointmentSchedule $appointment): void
     {
@@ -58,14 +58,16 @@ class ProposalRevisionTest extends TestCase
         foreach(['appointments','consultation_requests','consultation_cases','case_events','system_notifications','audit_logs'] as $table) $rows[$table]=DB::table($table)->orderBy('id')->get()->toArray();
         return hash('sha256',serialize($rows));
     }
-    private function assertStale($response, string $before): void
+    private function assertStale($response, string $before, string $field='appointment_revision'): void
     {
-        $response->assertRedirect()->assertSessionHasErrors(['appointment_revision'=>'This appointment has changed. Refresh the page and try again.']);
+        $response->assertRedirect()->assertSessionHasErrors([$field=>'This appointment has changed. Refresh the page and try again.']);
         $this->assertSame($before,$this->checksum(),'Stale response changed records, history, notifications or audit.');
     }
 
     public function test_existing_appointments_receive_initial_revision_without_schedule_changes(): void
     {
+        $appointment=$this->propose();
+        $this->assertSame($appointment->id,$this->case->fresh()->current_appointment_id);
         $before=DB::table('appointments')->get()->map(fn($row)=>collect((array)$row)->except('revision')->all())->all();
         Schema::table('appointments',fn($table)=>$table->dropColumn('revision'));
         (require database_path('migrations/2026_09_18_120000_add_appointment_revision.php'))->up();
@@ -116,9 +118,9 @@ class ProposalRevisionTest extends TestCase
         $this->assertSame(4,$appointment->fresh()->revision);
         $before=$this->checksum();
         $this->actingAs($this->faculty);
-        $this->assertStale($this->post(route('faculty.requests.propose',$this->record),['candidate_key'=>$key,'appointment_revision'=>$old->revision]),$before);
+        $this->assertStale($this->post(route('faculty.requests.propose',$this->record),['candidate_key'=>$key,'current_appointment_id'=>$old->id,'appointment_revision'=>$old->revision]),$before,'current_appointment_id');
         $this->assertStale($this->post(route('faculty.appointments.reject-reschedule',$old),['reason'=>'Decline the older request.','appointment_revision'=>$old->revision]),$before);
-        $this->post(route('faculty.requests.propose',$this->record),['candidate_key'=>$key,'appointment_revision'=>4])->assertSessionHasNoErrors();
+        $this->post(route('faculty.requests.propose',$this->record),['candidate_key'=>$key,'current_appointment_id'=>$appointment->id,'appointment_revision'=>4])->assertSessionHasNoErrors();
         $this->assertSame(5,$appointment->fresh()->revision);
     }
 
@@ -128,11 +130,11 @@ class ProposalRevisionTest extends TestCase
         $payload=['case_status'=>'closed','resolution_summary'=>'The consultation request was withdrawn.'];
         $before=$this->checksum();
         $this->actingAs($this->faculty);
-        $this->assertStale($this->patch(route('workflow.cases.update',$this->case),$payload+['appointment_revision'=>0]),$before);
+        $this->assertStale($this->patch(route('workflow.cases.update',$this->case),$payload+['current_appointment_id'=>0,'appointment_revision'=>0]),$before,'current_appointment_id');
         app(CaseLifecycleService::class)->confirm($appointment,$this->student,1);
         $before=$this->checksum();
-        $this->assertStale($this->patch(route('workflow.cases.update',$this->case),$payload+['appointment_revision'=>1]),$before);
-        $this->patch(route('workflow.cases.update',$this->case),$payload+['appointment_revision'=>2])->assertSessionHasNoErrors();
+        $this->assertStale($this->patch(route('workflow.cases.update',$this->case),$payload+['current_appointment_id'=>$appointment->id,'appointment_revision'=>1]),$before,'current_appointment_id');
+        $this->patch(route('workflow.cases.update',$this->case),$payload+['current_appointment_id'=>$appointment->id,'appointment_revision'=>2])->assertSessionHasNoErrors();
         $this->assertSame('cancelled',$appointment->fresh()->status);
         $this->assertSame(3,$appointment->fresh()->revision);
     }
@@ -163,21 +165,24 @@ class ProposalRevisionTest extends TestCase
         $this->actingAs($this->faculty);
         $this->assertStale($this->post(route('faculty.appointments.reject-reschedule',$appointment),['reason'=>'Keep the original time.']),$before);
         $this->assertStale($this->post(route('workflow.appointments.attendance',$appointment),['outcome'=>'completed','reason'=>'The student attended.']),$before);
-        $this->assertStale($this->patch(route('workflow.cases.update',$this->case),['case_status'=>'closed','resolution_summary'=>'The student withdrew.']),$before);
+        $this->assertStale($this->patch(route('workflow.cases.update',$this->case),['current_appointment_id'=>$appointment->id,'case_status'=>'closed','resolution_summary'=>'The student withdrew.']),$before);
     }
 
     public function test_initial_proposal_requires_explicit_zero_and_forms_carry_current_revision(): void
     {
         $candidate=app(SmartSchedulingService::class)->recommendSlots($this->record->fresh())->first();
-        $this->actingAs($this->faculty)->get(route('faculty.requests.show',$this->record))->assertOk()->assertSee('name="appointment_revision" value="0"',false);
+        $this->actingAs($this->faculty)->get(route('faculty.requests.show',$this->record))->assertOk()
+            ->assertSee('name="appointment_revision" value="0"',false)->assertSee('name="current_appointment_id" value="0"',false);
         $before=$this->checksum();
-        $this->assertStale($this->post(route('faculty.requests.propose',$this->record),['candidate_key'=>$candidate->key]),$before);
-        $this->post(route('faculty.requests.propose',$this->record),['candidate_key'=>$candidate->key,'appointment_revision'=>'0'])->assertSessionHasNoErrors();
+        $this->assertStale($this->post(route('faculty.requests.propose',$this->record),['candidate_key'=>$candidate->key,'current_appointment_id'=>0]),$before);
+        $this->post(route('faculty.requests.propose',$this->record),['candidate_key'=>$candidate->key,'current_appointment_id'=>'0','appointment_revision'=>'0'])->assertSessionHasNoErrors();
         $this->actingAs($this->student)->get(route('student.appointments.index'))->assertOk()->assertSee('name="appointment_revision" value="1"',false);
         $appointment=$this->record->fresh()->appointmentSchedule;
         $this->reschedule($appointment);
-        $this->actingAs($this->faculty)->get(route('faculty.requests.show',$this->record))->assertOk()->assertSee('name="appointment_revision" value="2"',false);
-        $this->get(route('faculty.cases.show',$this->case))->assertOk()->assertSee('name="appointment_revision" value="2"',false);
+        $this->actingAs($this->faculty)->get(route('faculty.requests.show',$this->record))->assertOk()
+            ->assertSee('name="appointment_revision" value="2"',false)->assertSee('name="current_appointment_id" value="'.$appointment->id.'"',false);
+        $this->get(route('faculty.cases.show',$this->case))->assertOk()
+            ->assertSee('name="appointment_revision" value="2"',false)->assertSee('name="current_appointment_id" value="'.$appointment->id.'"',false);
     }
 
     public function test_attendance_requires_current_revision_and_increments_it(): void
@@ -227,7 +232,7 @@ class ProposalRevisionTest extends TestCase
         $candidate=app(SmartSchedulingService::class)->recommendSlots($this->record->fresh())->first();
         $before=$this->checksum();
         DB::unprepared("CREATE TRIGGER proposal_revision_audit_failure BEFORE INSERT ON audit_logs BEGIN SELECT RAISE(ABORT, 'revision audit test failure'); END");
-        $this->actingAs($this->faculty)->post(route('faculty.requests.propose',$this->record),['candidate_key'=>$candidate->key,'appointment_revision'=>2])->assertStatus(500);
+        $this->actingAs($this->faculty)->post(route('faculty.requests.propose',$this->record),['candidate_key'=>$candidate->key,'current_appointment_id'=>$appointment->id,'appointment_revision'=>2])->assertStatus(500);
         $this->assertSame($before,$this->checksum());
         $this->assertSame(2,$appointment->fresh()->revision);
         $this->assertSame('reschedule_requested',$appointment->fresh()->status);

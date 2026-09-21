@@ -26,9 +26,16 @@ class CaseLifecycleService
                 ->orderBy('id')->lockForUpdate()->get();
             $request = ConsultationRequest::whereKey($snapshot->consultation_request_id)->lockForUpdate()->firstOrFail();
             $locked = ConsultationCase::whereKey($case->id)->lockForUpdate()->firstOrFail();
-            $appointment = AppointmentSchedule::where('consultation_case_id', $locked->id)->lockForUpdate()->first();
+            $meetings = AppointmentSchedule::where('consultation_case_id', $locked->id)->orderBy('id')->lockForUpdate()->get();
+            $appointment = $locked->current_appointment_id ? $meetings->firstWhere('id', $locked->current_appointment_id) : null;
+            if (($meetings->isNotEmpty() && !$locked->current_appointment_id) || ($locked->current_appointment_id && !$appointment)
+                || $meetings->contains(fn ($meeting) => $meeting->id !== $appointment?->id && in_array($meeting->status, self::ACTIVE_APPOINTMENTS, true))) {
+                throw ValidationException::withMessages(['current_appointment_id' => 'The appointment history needs review before this action can continue.']);
+            }
             $locked->setRelation('request', $request);
             $locked->setRelation('appointment', $appointment);
+            $locked->setRelation('currentAppointment', $appointment);
+            $locked->setRelation('appointments', $meetings);
             $request->setRelation('consultationCase', $locked);
             $request->setRelation('appointmentSchedule', $appointment);
             return $action($request, $locked, $appointment);
@@ -48,9 +55,17 @@ class CaseLifecycleService
         }
     }
 
+    public function assertAppointmentHead(?AppointmentSchedule $appointment, int $expectedHeadId, int $expectedRevision): void
+    {
+        if (($appointment?->id ?? 0) !== $expectedHeadId || ($appointment?->revision ?? 0) !== $expectedRevision) {
+            throw ValidationException::withMessages(['current_appointment_id' => 'This appointment has changed. Refresh the page and try again.']);
+        }
+    }
+
     public function snapshot(ConsultationRequest $request, ConsultationCase $case, ?AppointmentSchedule $appointment): array
     {
         return ['request_status' => $request->request_status, 'case_status' => $case->case_status,
+            'current_appointment_id' => $appointment?->id, 'meeting_number' => $appointment?->meeting_number,
             'appointment_revision' => $appointment?->revision,
             'closed_at' => $case->closed_at?->toIso8601String(), 'appointment_status' => $appointment?->status,
             'scheduled_start' => $appointment?->scheduled_start?->toIso8601String(),
@@ -137,13 +152,14 @@ class CaseLifecycleService
                 422, 'This appointment cannot be cancelled.');
             $before = $this->snapshot($request, $case, $current);
             $this->cancelCurrent($current, $reason);
-            $request->update(['request_status' => 'cancelled']);
+            $isFollowUp = $current->meeting_number > 1;
+            $request->update(['request_status' => $isFollowUp ? 'follow_up' : 'cancelled']);
             // A referral still needs its own recipient's decision; cancellation does not close that work.
             $hasReferrals = $this->hasActiveReferrals($case);
             $hasPlans = $this->hasActivePlans($case);
             $hasOfficeWork = app(OfficeRecordService::class)->hasOutstandingForCase($case);
-            $case->update(['case_status' => $hasReferrals ? 'referred' : ($hasPlans || $hasOfficeWork ? 'in_progress' : 'cancelled'),
-                'closed_at' => $hasReferrals || $hasPlans || $hasOfficeWork ? null : now()]);
+            $case->update(['case_status' => $hasReferrals ? 'referred' : ($isFollowUp || $hasPlans || $hasOfficeWork ? 'in_progress' : 'cancelled'),
+                'closed_at' => $isFollowUp || $hasReferrals || $hasPlans || $hasOfficeWork ? null : now()]);
             $this->record($request, $case, $current, $student, 'appointment_cancelled', 'Appointment cancelled', $before, $reason, 'student_visible');
         });
     }
@@ -165,11 +181,11 @@ class CaseLifecycleService
         });
     }
 
-    public function updateCase(ConsultationCase $case, User $actor, string $status, ?string $reason, int $expectedRevision): void
+    public function updateCase(ConsultationCase $case, User $actor, string $status, ?string $reason, int $expectedRevision, int $expectedHeadId): void
     {
-        $this->withLockedCase($case, function ($request, $locked, $appointment) use ($actor, $status, $reason, $expectedRevision) {
+        $this->withLockedCase($case, function ($request, $locked, $appointment) use ($actor, $status, $reason, $expectedRevision, $expectedHeadId) {
             abort_unless(CaseAccess::canManage($locked, $actor), 403);
-            $this->assertAppointmentRevision($appointment, $expectedRevision);
+            $this->assertAppointmentHead($appointment, $expectedHeadId, $expectedRevision);
             $this->assertOpen($locked);
             $closing = in_array($status, ['resolved', 'closed', 'rejected'], true);
             if ($closing && mb_strlen(trim($reason ?? '')) < 5) {
@@ -209,10 +225,11 @@ class CaseLifecycleService
         });
     }
 
-    public function reopen(ConsultationCase $case, User $actor, string $reason): void
+    public function reopen(ConsultationCase $case, User $actor, string $reason, int $expectedRevision, int $expectedHeadId): void
     {
-        $this->withLockedCase($case, function ($request, $locked, $appointment) use ($actor, $reason) {
+        $this->withLockedCase($case, function ($request, $locked, $appointment) use ($actor, $reason, $expectedRevision, $expectedHeadId) {
             abort_unless(CaseAccess::canManage($locked, $actor), 403);
+            $this->assertAppointmentHead($appointment, $expectedHeadId, $expectedRevision);
             abort_unless(in_array($locked->case_status, self::TERMINAL_CASES, true), 422, 'This case is already open.');
             abort_if($appointment && in_array($appointment->status, self::ACTIVE_APPOINTMENTS, true), 422,
                 'Resolve the existing appointment before reopening this legacy case.');

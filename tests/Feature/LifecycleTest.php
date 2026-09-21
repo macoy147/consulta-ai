@@ -75,7 +75,7 @@ class LifecycleTest extends TestCase
         $appointment->update(['cancelled_at' => now()->subDays(2), 'completed_at' => now()->subDays(3), 'cancellation_reason' => 'Prior obsolete cancellation.']);
         $candidate = app(SmartSchedulingService::class)->recommendSlots($this->consultation->fresh(), 250)->first();
         $this->assertNotNull($candidate);
-        $this->actingAs($this->faculty)->postJson(route('faculty.requests.propose', $this->consultation), ['appointment_revision' => $this->consultation->fresh()->appointmentSchedule?->revision ?? 0, 'candidate_key' => $candidate->key, 'faculty_note' => 'The alternative date is available.'])->assertRedirect();
+        $this->actingAs($this->faculty)->postJson(route('faculty.requests.propose', $this->consultation), ['current_appointment_id' => $this->consultation->fresh()->consultationCase?->current_appointment_id ?? 0, 'appointment_revision' => $this->consultation->fresh()->appointmentSchedule?->revision ?? 0, 'candidate_key' => $candidate->key, 'faculty_note' => 'The alternative date is available.'])->assertRedirect();
         $this->assertStates($appointment, 'pending_student_confirmation', 'schedule_proposed', 'scheduled');
         $appointment->refresh();
         $this->assertSame(\App\Support\SchoolTime::utc($candidate->start)->toDateTimeString(), $appointment->scheduled_start->toDateTimeString());
@@ -191,9 +191,9 @@ class LifecycleTest extends TestCase
     public function test_closure_requires_a_reason_and_cancels_a_future_booking(string $status): void
     {
         $appointment = $this->appointment('confirmed');
-        $this->actingAs($this->faculty)->patchJson(route('workflow.cases.update', $this->case), ['appointment_revision' => $this->case->fresh()->appointment?->revision ?? 0, 'case_status' => $status, 'resolution_summary' => ''])->assertRedirect()->assertSessionHasErrors('resolution_summary');
+        $this->actingAs($this->faculty)->patchJson(route('workflow.cases.update', $this->case), ['current_appointment_id' => $this->case->fresh()->current_appointment_id ?? 0, 'appointment_revision' => $this->case->fresh()->appointment?->revision ?? 0, 'case_status' => $status, 'resolution_summary' => ''])->assertRedirect()->assertSessionHasErrors('resolution_summary');
         $reason = 'The case decision has been documented.';
-        $this->patchJson(route('workflow.cases.update', $this->case), ['appointment_revision' => $this->case->fresh()->appointment?->revision ?? 0, 'case_status' => $status, 'resolution_summary' => $reason])->assertRedirect();
+        $this->patchJson(route('workflow.cases.update', $this->case), ['current_appointment_id' => $this->case->fresh()->current_appointment_id ?? 0, 'appointment_revision' => $this->case->fresh()->appointment?->revision ?? 0, 'case_status' => $status, 'resolution_summary' => $reason])->assertRedirect();
         $this->assertStates($appointment, 'cancelled', $status === 'rejected' ? 'rejected' : 'completed', $status);
         $this->assertNotNull($this->case->fresh()->closed_at);
         $this->assertNotNull($appointment->fresh()->cancelled_at);
@@ -209,24 +209,24 @@ class LifecycleTest extends TestCase
     public function test_manual_case_status_does_not_override_active_appointment(): void
     {
         $appointment = $this->appointment('confirmed');
-        $this->actingAs($this->faculty)->patchJson(route('workflow.cases.update', $this->case), ['appointment_revision' => $this->case->fresh()->appointment?->revision ?? 0, 'case_status' => 'in_progress', 'resolution_summary' => 'A conflicting manual status change.'])->assertRedirect()->assertSessionHasErrors('case_status');
+        $this->actingAs($this->faculty)->patchJson(route('workflow.cases.update', $this->case), ['current_appointment_id' => $this->case->fresh()->current_appointment_id ?? 0, 'appointment_revision' => $this->case->fresh()->appointment?->revision ?? 0, 'case_status' => 'in_progress', 'resolution_summary' => 'A conflicting manual status change.'])->assertRedirect()->assertSessionHasErrors('case_status');
         $this->assertStates($appointment, 'confirmed', 'appointment_confirmed', 'appointment_confirmed');
     }
 
     public function test_past_confirmed_attendance_must_be_recorded_before_closure(): void
     {
         $appointment = $this->appointment('confirmed', true);
-        $this->actingAs($this->faculty)->patchJson(route('workflow.cases.update', $this->case), ['appointment_revision' => $this->case->fresh()->appointment?->revision ?? 0, 'case_status' => 'closed', 'resolution_summary' => 'Trying closure before attendance.'])->assertRedirect()->assertSessionHasErrors('case_status');
+        $this->actingAs($this->faculty)->patchJson(route('workflow.cases.update', $this->case), ['current_appointment_id' => $this->case->fresh()->current_appointment_id ?? 0, 'appointment_revision' => $this->case->fresh()->appointment?->revision ?? 0, 'case_status' => 'closed', 'resolution_summary' => 'Trying closure before attendance.'])->assertRedirect()->assertSessionHasErrors('case_status');
         $this->assertStates($appointment, 'confirmed', 'appointment_confirmed', 'appointment_confirmed');
         $this->postJson(route('workflow.appointments.attendance', $appointment), ['appointment_revision' => $appointment->fresh()->revision, 'outcome' => 'completed', 'reason' => 'Both participants attended today.'])->assertRedirect();
-        $this->patchJson(route('workflow.cases.update', $this->case), ['appointment_revision' => $this->case->fresh()->appointment?->revision ?? 0, 'case_status' => 'closed', 'resolution_summary' => 'Consultation and follow-up finished.'])->assertRedirect();
+        $this->patchJson(route('workflow.cases.update', $this->case), ['current_appointment_id' => $this->case->fresh()->current_appointment_id ?? 0, 'appointment_revision' => $this->case->fresh()->appointment?->revision ?? 0, 'case_status' => 'closed', 'resolution_summary' => 'Consultation and follow-up finished.'])->assertRedirect();
         $this->assertStates($appointment, 'completed', 'completed', 'closed');
     }
 
     public function test_past_unconfirmed_proposal_can_be_cancelled_during_closure(): void
     {
         $appointment = $this->appointment('pending_student_confirmation', true);
-        $this->actingAs($this->faculty)->patchJson(route('workflow.cases.update', $this->case), ['appointment_revision' => $this->case->fresh()->appointment?->revision ?? 0, 'case_status' => 'closed', 'resolution_summary' => 'The unconfirmed proposal has expired.'])->assertRedirect();
+        $this->actingAs($this->faculty)->patchJson(route('workflow.cases.update', $this->case), ['current_appointment_id' => $this->case->fresh()->current_appointment_id ?? 0, 'appointment_revision' => $this->case->fresh()->appointment?->revision ?? 0, 'case_status' => 'closed', 'resolution_summary' => 'The unconfirmed proposal has expired.'])->assertRedirect();
         $this->assertStates($appointment, 'cancelled', 'completed', 'closed');
     }
 
@@ -235,10 +235,10 @@ class LifecycleTest extends TestCase
         $referral = $this->referral();
         foreach (['pending', 'accepted', 'in_progress'] as $status) {
             $referral->update(['status' => $status]);
-            $this->actingAs($this->faculty)->patchJson(route('workflow.cases.update', $this->case), ['appointment_revision' => $this->case->fresh()->appointment?->revision ?? 0, 'case_status' => 'closed', 'resolution_summary' => 'This referral still needs a decision.'])->assertRedirect()->assertSessionHasErrors('case_status');
+            $this->actingAs($this->faculty)->patchJson(route('workflow.cases.update', $this->case), ['current_appointment_id' => $this->case->fresh()->current_appointment_id ?? 0, 'appointment_revision' => $this->case->fresh()->appointment?->revision ?? 0, 'case_status' => 'closed', 'resolution_summary' => 'This referral still needs a decision.'])->assertRedirect()->assertSessionHasErrors('case_status');
         }
         $referral->update(['status' => 'resolved', 'resolved_at' => now()]);
-        $this->patchJson(route('workflow.cases.update', $this->case), ['appointment_revision' => $this->case->fresh()->appointment?->revision ?? 0, 'case_status' => 'closed', 'resolution_summary' => 'The referral has now been resolved.'])->assertRedirect();
+        $this->patchJson(route('workflow.cases.update', $this->case), ['current_appointment_id' => $this->case->fresh()->current_appointment_id ?? 0, 'appointment_revision' => $this->case->fresh()->appointment?->revision ?? 0, 'case_status' => 'closed', 'resolution_summary' => 'The referral has now been resolved.'])->assertRedirect();
         $this->assertSame('closed', $this->case->fresh()->case_status);
     }
 
@@ -246,24 +246,24 @@ class LifecycleTest extends TestCase
     {
         $appointment = $this->appointment('confirmed', true);
         $this->actingAs($this->faculty)->postJson(route('workflow.appointments.attendance', $appointment), ['appointment_revision' => $appointment->fresh()->revision, 'outcome' => 'completed', 'reason' => 'Consultation attendance recorded.'])->assertRedirect();
-        $this->patchJson(route('workflow.cases.update', $this->case), ['appointment_revision' => $this->case->fresh()->appointment?->revision ?? 0, 'case_status' => 'closed', 'resolution_summary' => 'The earlier concern was resolved.'])->assertRedirect();
+        $this->patchJson(route('workflow.cases.update', $this->case), ['current_appointment_id' => $this->case->fresh()->current_appointment_id ?? 0, 'appointment_revision' => $this->case->fresh()->appointment?->revision ?? 0, 'case_status' => 'closed', 'resolution_summary' => 'The earlier concern was resolved.'])->assertRedirect();
         $oldCompletion = $appointment->fresh()->completed_at->toDateTimeString();
         $eventsBefore = DB::table('case_events')->where('consultation_case_id', $this->case->id)->pluck('id')->all();
-        $this->postJson(route('workflow.cases.reopen', $this->case), ['reason' => ''])->assertRedirect()->assertSessionHasErrors('reason');
-        $this->postJson(route('workflow.cases.reopen', $this->case), ['reason' => 'A follow-up on the original concern.'])->assertRedirect();
+        $this->postJson(route('workflow.cases.reopen', $this->case), ['current_appointment_id' => $appointment->id, 'appointment_revision' => $appointment->fresh()->revision, 'reason' => ''])->assertRedirect()->assertSessionHasErrors('reason');
+        $this->postJson(route('workflow.cases.reopen', $this->case), ['current_appointment_id' => $appointment->id, 'appointment_revision' => $appointment->fresh()->revision, 'reason' => 'A follow-up on the original concern.'])->assertRedirect();
         $this->assertStates($appointment, 'completed', 'follow_up', 'in_progress');
         $this->assertNull($this->case->fresh()->closed_at);
         $this->assertSame($oldCompletion, $appointment->fresh()->completed_at->toDateTimeString());
         foreach ($eventsBefore as $id) {
             $this->assertDatabaseHas('case_events', ['id' => $id]);
         }
-        $this->postJson(route('workflow.cases.reopen', $this->case), ['reason' => 'The case is already open.'])->assertUnprocessable();
+        $this->postJson(route('workflow.cases.reopen', $this->case), ['current_appointment_id' => $appointment->id, 'appointment_revision' => $appointment->fresh()->revision, 'reason' => 'The case is already open.'])->assertUnprocessable();
         $this->actingAs($this->student)->postJson(route('student.appointments.reschedule', $appointment), ['appointment_revision' => $appointment->fresh()->revision] + $this->reschedulePayload())->assertUnprocessable();
         // Also defend against old requests whose status was repaired independently.
         $this->consultation->update(['request_status' => 'faculty_review']);
         $candidate = app(SmartSchedulingService::class)->recommendSlots($this->consultation->fresh(), 250)->first();
         $this->assertNotNull($candidate);
-        $this->actingAs($this->faculty)->postJson(route('faculty.requests.propose', $this->consultation), ['appointment_revision' => $this->consultation->fresh()->appointmentSchedule?->revision ?? 0, 'candidate_key' => $candidate->key])->assertUnprocessable();
+        $this->actingAs($this->faculty)->postJson(route('faculty.requests.propose', $this->consultation), ['current_appointment_id' => $this->consultation->fresh()->consultationCase?->current_appointment_id ?? 0, 'appointment_revision' => $this->consultation->fresh()->appointmentSchedule?->revision ?? 0, 'candidate_key' => $candidate->key])->assertUnprocessable();
         $this->assertSame('completed', $appointment->fresh()->status);
     }
 
@@ -272,17 +272,17 @@ class LifecycleTest extends TestCase
         $this->referral();
         $otherFaculty = User::where('email', 'faculty2@consulta.ai')->firstOrFail();
         foreach ([$this->student, $this->admin, $otherFaculty, $this->guidance] as $user) {
-            $this->actingAs($user)->patchJson(route('workflow.cases.update', $this->case), ['appointment_revision' => $this->case->fresh()->appointment?->revision ?? 0, 'case_status' => 'closed', 'resolution_summary' => 'An unauthorized case closure.'])->assertForbidden();
-            $this->postJson(route('workflow.cases.reopen', $this->case), ['reason' => 'An unauthorized case reopening.'])->assertForbidden();
+            $this->actingAs($user)->patchJson(route('workflow.cases.update', $this->case), ['current_appointment_id' => $this->case->fresh()->current_appointment_id ?? 0, 'appointment_revision' => $this->case->fresh()->appointment?->revision ?? 0, 'case_status' => 'closed', 'resolution_summary' => 'An unauthorized case closure.'])->assertForbidden();
+            $this->postJson(route('workflow.cases.reopen', $this->case), ['current_appointment_id' => 0, 'appointment_revision' => 0, 'reason' => 'An unauthorized case reopening.'])->assertForbidden();
         }
         $this->assertSame('open', $this->case->fresh()->case_status);
     }
 
     public function test_terminal_case_cannot_be_revived_by_creating_a_referral_or_generic_status_update(): void
     {
-        $this->actingAs($this->faculty)->patchJson(route('workflow.cases.update', $this->case), ['appointment_revision' => $this->case->fresh()->appointment?->revision ?? 0, 'case_status' => 'closed', 'resolution_summary' => 'The consultation has been closed.'])->assertRedirect();
+        $this->actingAs($this->faculty)->patchJson(route('workflow.cases.update', $this->case), ['current_appointment_id' => $this->case->fresh()->current_appointment_id ?? 0, 'appointment_revision' => $this->case->fresh()->appointment?->revision ?? 0, 'case_status' => 'closed', 'resolution_summary' => 'The consultation has been closed.'])->assertRedirect();
         $this->postJson(route('workflow.cases.referrals.store', $this->case), ['target_role' => User::ROLE_GUIDANCE_SAO, 'target_user_id' => $this->guidance->id, 'reason' => 'A stale referral form submission.', 'minimum_necessary_summary' => 'Only a minimum necessary summary.'])->assertUnprocessable();
-        $this->patchJson(route('workflow.cases.update', $this->case), ['appointment_revision' => $this->case->fresh()->appointment?->revision ?? 0, 'case_status' => 'open', 'resolution_summary' => 'Trying to avoid explicit reopening.'])->assertUnprocessable();
+        $this->patchJson(route('workflow.cases.update', $this->case), ['current_appointment_id' => $this->case->fresh()->current_appointment_id ?? 0, 'appointment_revision' => $this->case->fresh()->appointment?->revision ?? 0, 'case_status' => 'open', 'resolution_summary' => 'Trying to avoid explicit reopening.'])->assertUnprocessable();
         $this->assertSame('closed', $this->case->fresh()->case_status);
         $this->assertSame(0, Referral::where('consultation_case_id', $this->case->id)->count());
     }
@@ -310,8 +310,8 @@ class LifecycleTest extends TestCase
         $this->consultation->update(['request_status' => $requestStatus, 'reviewed_at' => now(), 'reviewed_by' => $this->faculty->id]);
         $this->case->update(['case_status' => $caseStatus, 'closed_at' => null]);
 
-        return AppointmentSchedule::create([
-            'consultation_case_id' => $this->case->id, 'student_id' => $this->student->id,
+        $appointment = AppointmentSchedule::create([
+            'consultation_case_id' => $this->case->id, 'meeting_number' => 1, 'student_id' => $this->student->id,
             'provider_user_id' => $this->faculty->id, 'proposed_by' => $this->faculty->id,
             'scheduled_start' => $start, 'scheduled_end' => $start->copy()->addMinutes(30),
             'mode' => 'Face-to-face', 'location_or_link' => 'Sample consultation room', 'status' => $status,
@@ -319,6 +319,8 @@ class LifecycleTest extends TestCase
             'requested_date' => $status === 'reschedule_requested' ? today()->addDays(7) : null,
             'reschedule_reason' => $status === 'reschedule_requested' ? 'An academic activity conflicts with the date.' : null,
         ]);
+        $this->case->update(['current_appointment_id' => $appointment->id]);
+        return $appointment;
     }
 
     public function test_cancellation_preserves_active_referral_work_and_does_not_hide_the_recipient_case(): void

@@ -9,17 +9,19 @@
     @forelse($appointments as $appointment)
         @php
             $caseOpen = !in_array($appointment->consultationCase->case_status, ['resolved', 'closed', 'rejected', 'cancelled'], true);
-            $canRecordAttendance = $caseOpen && $appointment->status === 'confirmed' && $appointment->scheduled_end->lte(now())
+            $isCurrent = (int) $appointment->consultationCase->current_appointment_id === (int) $appointment->id;
+            $canRecordAttendance = $isCurrent && $caseOpen && $appointment->status === 'confirmed' && $appointment->scheduled_end->lte(now())
                 && (int) $appointment->provider_user_id === (int) auth()->id()
                 && \App\Support\CaseAccess::canManage($appointment->consultationCase, auth()->user());
         @endphp
-        <tr>
+        <tr data-appointment-id="{{ $appointment->id }}">
             <td><strong>{{ $appointment->student->name }}</strong><br><small>{{ $appointment->consultationCase->request->request_number }} · {{ $appointment->consultationCase->request->concern_title }}</small></td>
             <td>{{ $appointment->local_scheduled_start->format('M d, Y') }}<br><small>{{ $appointment->local_scheduled_start->format('g:i A') }}-{{ $appointment->local_scheduled_end->format('g:i A') }}</small></td>
             <td>{{ $appointment->mode }}<br><small>{{ $appointment->location_or_link }}</small></td>
             <td>{{ $appointment->status==='reschedule_requested' ? 'Requested another schedule' : ($appointment->student_confirmed_at ? 'Confirmed' : 'Pending') }}</td>
-            <td><span class="status-badge status-{{ $appointment->status }}">{{ str($appointment->status)->replace('_',' ')->title() }}</span></td>
-            <td class="appointment-actions"><a class="btn btn-sm btn-outline-charcoal" href="{{ route('faculty.requests.show',$appointment->consultationCase->request) }}">{{ $caseOpen && $appointment->status==='reschedule_requested' && $appointment->scheduled_start->isFuture() ? 'Review reschedule' : 'View request' }}</a>
+            <td><strong>Meeting {{ $appointment->meeting_number }}</strong><br><span class="status-badge status-{{ $appointment->status }}">{{ str($appointment->status)->replace('_',' ')->title() }}</span>@unless($isCurrent)<br><small>Previous meeting</small>@endunless</td>
+            <td class="appointment-actions"><a class="btn btn-sm btn-outline-charcoal" href="{{ route('faculty.requests.show',$appointment->consultationCase->request) }}">{{ $isCurrent && $caseOpen && $appointment->status==='reschedule_requested' && $appointment->scheduled_start->isFuture() ? 'Review reschedule' : 'View request' }}</a>
+                <a class="btn btn-sm btn-outline-charcoal mt-2" href="{{ route('faculty.cases.show', $appointment->consultationCase) }}#meeting-history">View case</a>
                 @if($canRecordAttendance)
                     <details class="mt-2"><summary class="small"><strong>Record attendance</strong></summary>
                         <form method="POST" action="{{ route('workflow.appointments.attendance', $appointment) }}" class="form-section mt-2">@csrf<input type="hidden" name="appointment_revision" value="{{ $appointment->revision }}">
@@ -36,14 +38,18 @@
     @else
     <div class="table-responsive"><table class="table"><thead><tr><th>Request</th><th>Assigned staff</th><th>Schedule</th><th>Mode / Location</th><th>Status</th><th>Actions</th></tr></thead><tbody>
     @forelse($appointments as $appointment)
-        @php($canRespond = $appointment->scheduled_start->isFuture() && !in_array($appointment->consultationCase->case_status, ['resolved', 'closed', 'rejected', 'cancelled'], true))
-        <tr>
+        @php
+            $isCurrent = (int) $appointment->consultationCase->current_appointment_id === (int) $appointment->id;
+            $canRespond = $isCurrent && $appointment->scheduled_start->isFuture() && !in_array($appointment->consultationCase->case_status, ['resolved', 'closed', 'rejected', 'cancelled'], true);
+        @endphp
+        <tr data-appointment-id="{{ $appointment->id }}">
             <td><strong>{{ $appointment->consultationCase->request->request_number }}</strong><br><small class="text-muted">{{ $appointment->consultationCase->request->concern_title }}</small></td>
             <td>{{ $appointment->faculty->name }}</td>
             <td>{{ $appointment->local_scheduled_start->format('M d, Y') }}<br><small>{{ $appointment->local_scheduled_start->format('g:i A') }}-{{ $appointment->local_scheduled_end->format('g:i A') }}</small></td>
             <td>{{ $appointment->mode }}<br><small class="text-muted">{{ $appointment->location_or_link ?: 'To be confirmed' }}</small></td>
-            <td><span class="status-badge status-{{ $appointment->status }}">{{ str($appointment->status)->replace('_',' ')->title() }}</span></td>
+            <td><strong>Meeting {{ $appointment->meeting_number }}</strong><br><span class="status-badge status-{{ $appointment->status }}">{{ str($appointment->status)->replace('_',' ')->title() }}</span>@unless($isCurrent)<br><small>Previous meeting</small>@endunless</td>
             <td style="min-width:250px">
+                <a class="btn btn-sm btn-outline-charcoal mb-2" href="{{ route('student.cases.show', $appointment->consultationCase) }}#meeting-history">View case</a>
                 @if($canRespond && $appointment->status==='pending_student_confirmation')
                     <form method="POST" action="{{ route('student.appointments.confirm',$appointment) }}" class="d-inline" onsubmit="return confirm('Confirm this appointment schedule?')">@csrf<input type="hidden" name="appointment_revision" value="{{ $appointment->revision }}"><button class="btn btn-sm btn-charcoal">Confirm</button></form>
                 @endif

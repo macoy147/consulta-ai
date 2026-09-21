@@ -15,7 +15,7 @@ Version 3.0 includes student and faculty document OCR, local concern-analysis pr
 | Academic records and routing | Connects verified enrollment, academic terms, class offerings and instructor assignments to route subject concerns to the responsible faculty member. |
 | Intake assignments | Lets administrators designate the faculty adviser, Dean and Guidance/SAO recipients for new non-subject requests. |
 | Consultation requests | Organizes concerns by category and priority, with faculty review and reasoned assessment overrides. |
-| Appointment scheduling | Supports faculty proposals, student confirmation, rescheduling and cancellation while checking availability and schedule conflicts. |
+| Appointment scheduling | Supports faculty proposals, student confirmation, rescheduling and numbered follow-up meetings while retaining previous schedules and attendance. Availability and schedule conflicts are checked for each proposal. |
 | Case documentation | Keeps consultation notes, attendance, case status and activity history within the authorized case workspace. |
 | Referrals | Shares the necessary case context with the designated Dean or Guidance/SAO recipient and tracks acceptance, progress and resolution. |
 | Action plans | Lets authorized staff publish dated tasks, obtain student acknowledgment and record completion or cancellation outcomes. |
@@ -26,7 +26,7 @@ Version 3.0 includes student and faculty document OCR, local concern-analysis pr
 | Reports | Provides Philippine-date filters, activity charts and aggregate Excel downloads for authorized staff and administrators. |
 | Audit logs | Records the actor, time and action for supported account, academic and consultation operations, with administrator filtering. |
 
-Appointment dates and times are displayed in Philippine time. Revision checks prevent outdated appointment, action-plan and office-record responses from overwriting newer changes. Case closure requires a reason, no active referrals and no unfinished plans or office work. Pending office records must be finished before their linked referral can be resolved or declined.
+Appointment dates and times are displayed in Philippine time. Meeting identity and revision checks prevent an older appointment form from changing a newer meeting. Action-plan and office-record revisions also reject outdated responses. Case closure requires a reason, no active referrals and no unfinished plans or office work. Pending office records must be finished before their linked referral can be resolved or declined.
 
 The landing page presents the system overview and visual walkthrough. Working pages focus on forms, records, actions and status messages.
 
@@ -51,7 +51,7 @@ Non-subject intake can use a designated active recipient or the sole eligible ac
 3. **Faculty review:** the assigned faculty member reviews the suggested category and priority, accepts the assessment or records an override.
 4. **Appointment agreement:** faculty propose an available time. The student confirms, requests a different schedule or cancels.
 5. **Consultation documentation:** the provider records attendance after the meeting and maintains permitted case notes.
-6. **Referral and follow-up:** staff refer the case when another office is needed or publish an action plan for student acknowledgment and subsequent task updates.
+6. **Referral and follow-up:** staff refer the case when another office is needed or publish an action plan for student acknowledgment and subsequent task updates. Assigned faculty can propose another meeting in the same open case after the previous meeting finishes; each meeting requires its own student confirmation.
 7. **Case resolution:** authorized staff record a closure reason after outstanding work is addressed. Reopening retains the earlier case history.
 
 This sequence describes the academic consultation path. Office-routed concerns follow the receiving office's case and referral permissions.
@@ -82,7 +82,7 @@ Assigned faculty can run **AI concern review** on a pending academic request. Lo
 
 ## Screenshots
 
-The following screens use fictional demonstration records. The landing page includes a 55-screen walkthrough.
+The following screens use fictional demonstration records. The landing page includes a 56-screen walkthrough.
 
 ### Intake assignments and account administration
 
@@ -132,9 +132,21 @@ Maintain the academic records used to match students with the appropriate subjec
 
 ### Appointments
 
-Review appointment details and respond to a proposed schedule.
+Review each meeting’s schedule and status, respond to the current proposal and retain previous attendance.
 
-![Student appointment confirmation and rescheduling controls](public/images/page-tour/student-appointments.jpg)
+![Student appointments with completed and current meetings](public/images/page-tour/student-appointments.png)
+
+![Faculty appointment schedule with numbered meeting history](public/images/page-tour/faculty-appointments.png)
+
+### Follow-up meetings and case history
+
+Propose another consultation after the previous meeting finishes. Each follow-up requires student confirmation and preserves earlier attendance, notes and tasks in the same case.
+
+![Faculty follow-up scheduling after a completed consultation](public/images/page-tour/faculty-follow-up.png)
+
+![Faculty case workspace with current and completed meetings](public/images/page-tour/faculty-case-show.png)
+
+![Student case history with shared notes and numbered meetings](public/images/page-tour/student-case-show.png)
 
 ### Action plans
 
@@ -194,6 +206,6 @@ Demonstration documents follow the [fictional sample policy](docs/SAMPLE_DOCUMEN
 
 ## Roadmap
 
-Further development covers repeated appointments, broader academic import and the planned AI pipelines. Real email delivery and deployment validation for account recovery remain open. MySQL validation for record guards, external consultation notifications, official-form evaluation and deployment testing are also pending.
+Further development covers broader academic import and the planned AI pipelines. Real email delivery and deployment validation for account recovery remain open. Record guards have isolated MariaDB 10.4.32 evidence; MySQL 8, external consultation notifications, official-form evaluation and production deployment remain pending.
 
 Implementation details: [readiness checklist](docs/READINESS_PLAN.md), [OCR testing](docs/OCR_TEST_CHECKLIST.md), [action plans](docs/ACTION_PLAN_HANDOFF.md), [reports](docs/REPORTS_HANDOFF.md), [notifications](docs/NOTIFICATION_HANDOFF.md), [audit](docs/AUDIT_HANDOFF.md), and [case access](docs/CASE_ACCESS_HANDOFF.md).

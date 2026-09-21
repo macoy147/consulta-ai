@@ -71,14 +71,23 @@ An automated database-only snapshot/restore check passed on September 20 in sepa
 ## Claims and known limits
 
 - Standard **Tesseract.js** reads student/faculty images and selected PDF pages. Optional local **TrOCR** has measured errors, including unresolved faculty sample quality. Two supplied student images matched8fields/35cells each with Standard. Broader institutional accuracy remains unverified.
-- Local **mDeBERTa/XLM-RoBERTa** runs a transient faculty concern preview; initial routing remains rule-based. Staff review is mandatory and multilingual errors are documented. Transcription, semantic retrieval and approved generated recommendations remain unfinished. The local note organizer is undergoing separate evaluation; do not call its earlier failed summary candidates ready.
+- Local **mDeBERTa/XLM-RoBERTa** runs a transient faculty concern preview; initial routing remains rule-based. Staff review is mandatory and multilingual errors are documented. Transcription, semantic retrieval and approved generated recommendations remain unfinished. The local note organizer failed semantic evaluation and remains disabled.
 - Official institutional forms and representative authorized evaluation sets remain pending. Use labeled fictional materials for public screenshots and demos; follow SAMPLE_DOCUMENT_POLICY.md.
 - Appointment, published task and office follow-up reminders operate in-app with current-access and deduplication checks. External consultation email/SMS/push and production scheduling remain unverified.
-- Each case currently has one appointment. Follow-up dates and reopening do not create a repeated meeting series. Concurrent-load evidence remains separate from sequential or outdated-tab checks.
+- Cases retain multiple numbered appointments and an explicit current meeting. Faculty propose follow-ups after a terminal meeting; students confirm each separately. Six controlled MariaDB process races passed; production load capacity remains unverified.
 - Recovery and signed verification workflows are implemented with fake-delivery tests; real mail and numeric-code/activation reconciliation remain open. Four-role account administration and global intake assignments are implemented. Per-student adviser assignments, faculty-originated intake and an approved urgency protocol remain gaps. A Dean's Clarification requested decision is not a complete clarification exchange.
 - Manuscript model claims, teaching-load ingestion and the appointment-selection workflow still require reconciliation with the implementation. No adviser acceptance is implied by this checklist.
 
+## Repeated-meeting rehearsal
+
+- [ ] After recording attendance for the fictional first meeting, open its case and Schedule follow-up. Select a valid slot and enter the reason.
+- [ ] Confirm the second meeting as Student, request rescheduling, then replace the slot as Faculty and reconfirm as Student. The first meeting must remain unchanged.
+- [ ] Submit a case form opened before the follow-up. It must fail even if the two meetings share a revision number.
+- [ ] Check student/faculty history, unrelated-faculty denial and limited referral privacy. Finish outstanding tasks before closing; only the future current meeting is cancelled.
+
 ## Rehearsal evidence
+
+Latest repeated-appointment regression passed **524 tests / 4,477 assertions**, nine actual browser checks and six controlled MariaDB process races. All56fictional walkthrough images passed. The working upgrade preserved all prior record values,10triggers and UTC instants after verified backup before-migration-20260921-111824-241b34.sqlite. Five-role navigation and sample OCR passed without case/draft saves. See REPEATED_APPOINTMENTS_HANDOFF.md for scope, original race failure and retest evidence. Earlier milestone evidence follows.
 
 September21 combined isolated suite passed **485 tests / 4,200 assertions**. Independent browser checks passed for concern preview/manual save, task/aftercare reminders, recovery/verification, intake assignments and account administration. All54walkthrough images and navigation/mobile/no-script behavior passed. Working8002passedfive-role navigation and actual fictional sample OCR without case/draft saves. Evidence: workspace-root `.tmp/concern-ai-20260921/results/`, `.tmp/intake-20260921/results/` and `.tmp/auth-20260921/results/`. The guarded working migration preserved18corecounts/appointmentinstants with backup `before-migration-20260921-101951-6ae162.sqlite`. These automated results do not tick the human/adviser acceptance boxes.
 

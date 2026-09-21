@@ -1,6 +1,6 @@
 # Repeated consultation appointments — proposed design
 
-September 21, 2026. Read-only design review of active version3.0. **Not implemented or approved for a working migration.** No application code, database or environment was changed for this review.
+September 21, 2026. Historical design review. **Implemented status and final verification now live in [REPEATED_APPOINTMENTS_HANDOFF.md](REPEATED_APPOINTMENTS_HANDOFF.md).** The proposal below records the original analysis; the handoff governs current behavior.
 
 ## Objective and source
 

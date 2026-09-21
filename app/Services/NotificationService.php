@@ -130,12 +130,13 @@ class NotificationService
         $delivered = 0;
         $hours = max(1, min(168, (int) config('notifications.appointment_reminder_hours', 24)));
         AppointmentSchedule::where('status', 'confirmed')->where('scheduled_start', '>', now())
+            ->whereHas('consultationCase', fn ($case) => $case->whereColumn('consultation_cases.current_appointment_id', 'appointments.id'))
             ->where('scheduled_start', '<=', now()->addHours($hours))->orderBy('id')->chunkById(100, function ($appointments) use (&$delivered, $hours) {
                 foreach ($appointments as $appointment) {
                     $case = $appointment->consultationCase;
                     if (! $case) continue;
-                    $delivered += app(CaseLifecycleService::class)->withLockedCase($case, function ($request, $case, $current) use ($hours) {
-                        if (! $current || $current->status !== 'confirmed' || ! $current->scheduled_start->isFuture()
+                    $delivered += app(CaseLifecycleService::class)->withLockedCase($case, function ($request, $case, $current) use ($hours, $appointment) {
+                        if (! $current || $current->id !== $appointment->id || $current->status !== 'confirmed' || ! $current->scheduled_start->isFuture()
                             || $current->scheduled_start->gt(now()->addHours($hours))
                             || in_array($case->case_status, CaseLifecycleService::TERMINAL_CASES, true)
                             || $current->student_id !== $case->student_id || $current->provider_user_id !== $case->assigned_user_id) return 0;

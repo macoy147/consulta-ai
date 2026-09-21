@@ -470,7 +470,7 @@ class ActionPlanTest extends TestCase
     {
         $this->case->referrals()->update(['status'=>'resolved','resolved_at'=>now()]);
         $plan=$this->draft();
-        $data=['case_status'=>'closed','resolution_summary'=>'Case work is finished.','appointment_revision'=>0];
+        $data=['case_status'=>'closed','resolution_summary'=>'Case work is finished.','appointment_revision'=>0,'current_appointment_id'=>0];
         $this->actingAs($this->faculty)->patch(route('workflow.cases.update',$this->case),$data)
             ->assertSessionHasErrors(['case_status'=>'Complete or cancel outstanding action plans before closing this case.']);
         $this->plans->publish($plan,$this->faculty,1);
@@ -489,9 +489,10 @@ class ActionPlanTest extends TestCase
         $plan=$status==='published' ? $this->published() : $this->draft();
         $this->case->update(['case_status'=>'appointment_confirmed']);
         $this->case->request->update(['request_status'=>'appointment_confirmed']);
-        $appointment=AppointmentSchedule::create(['consultation_case_id'=>$this->case->id,'student_id'=>$this->student->id,
+        $appointment=AppointmentSchedule::create(['consultation_case_id'=>$this->case->id,'meeting_number'=>1,'student_id'=>$this->student->id,
             'provider_user_id'=>$this->faculty->id,'proposed_by'=>$this->faculty->id,'scheduled_start'=>now()->addHours(2),
             'scheduled_end'=>now()->addHours(3),'mode'=>'Online','status'=>'confirmed','student_confirmed_at'=>now()]);
+        $this->case->update(['current_appointment_id'=>$appointment->id]);
         $this->actingAs($this->student)->post(route('student.appointments.cancel',$appointment),['appointment_revision'=>1,'reason'=>'The meeting is no longer needed.'])->assertSessionHasNoErrors();
         $this->assertSame('cancelled',$appointment->fresh()->status);
         $this->assertSame('in_progress',$this->case->fresh()->case_status);

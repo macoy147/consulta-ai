@@ -48,8 +48,8 @@ class SchoolTimeTest extends TestCase
         $candidate = app(SmartSchedulingService::class)->recommendSlots($this->requestRecord->fresh())->first();
         $this->assertSame('2026-09-17 00:30', $candidate->start->format('Y-m-d H:i'));
         $this->assertSame('Asia/Manila', $candidate->start->timezoneName);
-        $this->actingAs($this->faculty)->post(route('faculty.requests.propose', $this->requestRecord), ['appointment_revision' => $this->requestRecord->fresh()->appointmentSchedule?->revision ?? 0, 'candidate_key'=>substr($candidate->key, 4)])->assertUnprocessable();
-        $this->post(route('faculty.requests.propose', $this->requestRecord), ['appointment_revision' => $this->requestRecord->fresh()->appointmentSchedule?->revision ?? 0, 'candidate_key'=>$candidate->key])->assertRedirect();
+        $this->actingAs($this->faculty)->post(route('faculty.requests.propose', $this->requestRecord), ['current_appointment_id' => $this->requestRecord->fresh()->consultationCase?->current_appointment_id ?? 0, 'appointment_revision' => $this->requestRecord->fresh()->appointmentSchedule?->revision ?? 0, 'candidate_key'=>substr($candidate->key, 4)])->assertUnprocessable();
+        $this->post(route('faculty.requests.propose', $this->requestRecord), ['current_appointment_id' => $this->requestRecord->fresh()->consultationCase?->current_appointment_id ?? 0, 'appointment_revision' => $this->requestRecord->fresh()->appointmentSchedule?->revision ?? 0, 'candidate_key'=>$candidate->key])->assertRedirect();
         $appointment = $this->requestRecord->fresh()->appointmentSchedule;
         $this->assertSame('2026-09-16 16:30:00', $appointment->getRawOriginal('scheduled_start'));
         $this->assertSame('2026-09-16 17:00:00', $appointment->getRawOriginal('scheduled_end'));
@@ -69,7 +69,7 @@ class SchoolTimeTest extends TestCase
         $candidate = app(SmartSchedulingService::class)->recommendSlots($this->requestRecord->fresh())->first();
         $this->assertSame('2026-09-17 01:00', $candidate->start->format('Y-m-d H:i'));
         $this->actingAs($this->faculty)->post(route('faculty.requests.propose', $this->requestRecord), [
-            'appointment_revision' => $this->requestRecord->fresh()->appointmentSchedule?->revision ?? 0,
+            'current_appointment_id' => $this->requestRecord->fresh()->consultationCase?->current_appointment_id ?? 0, 'appointment_revision' => $this->requestRecord->fresh()->appointmentSchedule?->revision ?? 0,
             'candidate_key'=>$candidate->key, 'faculty_note'=>'The later time is available.',
         ])->assertRedirect();
         $history = \App\Models\CaseEvent::where('event_type', 'appointment_replaced')->sole()->metadata;
@@ -169,8 +169,10 @@ class SchoolTimeTest extends TestCase
         $case ??= $this->requestRecord->consultationCase;
         $case->update(['case_status'=>'appointment_confirmed']);
         $case->request->update(['request_status'=>'appointment_confirmed']);
-        return AppointmentSchedule::create(['consultation_case_id'=>$case->id,'student_id'=>$this->student->id,
+        $appointment = AppointmentSchedule::create(['consultation_case_id'=>$case->id,'meeting_number'=>1,'student_id'=>$this->student->id,
             'provider_user_id'=>$this->faculty->id,'proposed_by'=>$this->faculty->id,
             'scheduled_start'=>$start,'scheduled_end'=>$end,'mode'=>'Online','status'=>'confirmed','student_confirmed_at'=>now()]);
+        $case->update(['current_appointment_id'=>$appointment->id]);
+        return $appointment;
     }
 }

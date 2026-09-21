@@ -40,11 +40,13 @@ class SystemNotification extends Model
             $valid->where('notification_type', '!=', 'appointment_reminder')
                 ->orWhere(fn (Builder $reminder) => $reminder
                     ->whereHas('appointment', fn (Builder $appointment) => $appointment->where('status', 'confirmed')
+                        ->whereColumn('appointments.consultation_case_id', 'system_notifications.consultation_case_id')
                         ->where('scheduled_start', '>', now())
                         ->where($user->isStudent() ? 'student_id' : 'provider_user_id', $user->id)
                         ->whereHas('faculty', fn (Builder $provider) => $provider->where('account_status', 'active'))
                         ->whereHas('student', fn (Builder $student) => $student->where('account_status', 'active'))
                         ->whereHas('consultationCase', fn (Builder $case) => $case
+                            ->whereColumn('consultation_cases.current_appointment_id', 'appointments.id')
                             ->whereColumn('consultation_cases.assigned_user_id', 'appointments.provider_user_id')
                             ->whereColumn('consultation_cases.student_id', 'appointments.student_id')))
                     ->whereHas('consultationCase', fn (Builder $case) => $case->whereNotIn('case_status', CaseLifecycleService::TERMINAL_CASES)));

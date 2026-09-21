@@ -54,7 +54,7 @@ class ExpandedWorkflowTest extends TestCase
         $this->assertDatabaseHas('case_notes', ['consultation_case_id' => $case->id, 'note_type' => 'consultation']);
 
         $this->actingAs($faculty)->patch(route('workflow.cases.update', $case), [
-            'appointment_revision' => $case->fresh()->appointment?->revision ?? 0,
+            'current_appointment_id' => $case->fresh()->current_appointment_id ?? 0, 'appointment_revision' => $case->fresh()->appointment?->revision ?? 0,
             'case_status' => 'in_progress',
             'resolution_summary' => 'Follow-up is required after the consultation.',
         ])->assertSessionHasNoErrors();

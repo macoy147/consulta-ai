@@ -7,8 +7,9 @@
     $subject = $item->studyLoadItem?->classOffering?->subject;
     $case = $item->consultationCase;
     $caseOpen = $case && !in_array($case->case_status, ['resolved', 'closed', 'rejected', 'cancelled'], true);
-    $canReview = $facultyView && $caseOpen && in_array($item->request_status, ['submitted', 'faculty_review'], true);
-    $canPropose = $facultyView && $caseOpen && $item->reviewed_at && $item->request_status === 'faculty_review' && !$appointment;
+    $hasMeetings = $case && $case->appointments()->exists();
+    $canReview = $facultyView && $caseOpen && !$hasMeetings && in_array($item->request_status, ['submitted', 'faculty_review'], true);
+    $canPropose = $facultyView && $caseOpen && !$hasMeetings && $item->reviewed_at && $item->request_status === 'faculty_review' && !$appointment;
     $canReschedule = $facultyView && $caseOpen && $item->request_status === 'reschedule_requested'
         && $appointment?->status === 'reschedule_requested';
 @endphp
@@ -110,7 +111,7 @@
         <section class="app-card">
             <div class="section-title"><div><h2>{{ $appointment ? 'Appointment' : 'Schedule appointment' }}</h2></div></div>
             @if($canPropose)
-                <form method="POST" action="{{ route('faculty.requests.propose',$item) }}">@csrf<input type="hidden" name="appointment_revision" value="{{ $appointment?->revision ?? 0 }}">
+                <form method="POST" action="{{ route('faculty.requests.propose',$item) }}">@csrf<input type="hidden" name="appointment_revision" value="{{ $appointment?->revision ?? 0 }}"><input type="hidden" name="current_appointment_id" value="{{ $appointment?->id ?? 0 }}">
                     <label class="form-label">Recommended conflict-free slot</label>
                     <div class="d-grid gap-2 mb-3">
                         @forelse($candidates as $slot)
@@ -121,6 +122,7 @@
                     <button class="btn btn-charcoal w-100" @disabled($candidates->isEmpty())>Accept request & propose selected schedule</button>
                 </form>
             @elseif($appointment)
+                <div class="mb-3"><strong>Meeting {{ $appointment->meeting_number }}</strong></div>
                 <div class="detail-grid">
                     <div class="detail-item"><span>Date</span><strong>{{ $appointment->local_scheduled_start->format('M d, Y') }}</strong></div>
                     <div class="detail-item"><span>Time</span><strong>{{ $appointment->local_scheduled_start->format('g:i A') }}-{{ $appointment->local_scheduled_end->format('g:i A') }}</strong></div>
@@ -130,7 +132,7 @@
                 @if($canReschedule)
                     <hr><h3>Student rescheduling request</h3>
                     <div class="system-note mb-3"><strong>Preferred date:</strong> {{ $appointment->requested_date?->format('M d, Y') }} · {{ $appointment->requested_time ? \Carbon\Carbon::parse($appointment->requested_time)->format('g:i A') : 'Any time' }}<br><strong>Reason:</strong> {{ $appointment->reschedule_reason }}</div>
-                    <form method="POST" action="{{ route('faculty.requests.propose',$item) }}">@csrf<input type="hidden" name="appointment_revision" value="{{ $appointment?->revision ?? 0 }}">
+                    <form method="POST" action="{{ route('faculty.requests.propose',$item) }}">@csrf<input type="hidden" name="appointment_revision" value="{{ $appointment?->revision ?? 0 }}"><input type="hidden" name="current_appointment_id" value="{{ $appointment?->id ?? 0 }}">
                         <select name="candidate_key" class="form-select mb-2" required><option value="">Choose a replacement slot</option>@foreach($candidates as $slot)<option value="{{ $slot->key }}">{{ $slot->start->format('M d · g:i A') }} · {{ $slot->mode }}</option>@endforeach</select>
                         <textarea name="faculty_note" class="form-control mb-2" required>Reschedule request accepted; a new conflict-free slot is proposed.</textarea>
                         <button class="btn btn-charcoal w-100" @disabled($candidates->isEmpty())>Accept reschedule & propose replacement</button>
@@ -140,6 +142,9 @@
                         <label for="reschedule-decline-reason" class="form-label">Reason for declining</label><div class="input-group"><input id="reschedule-decline-reason" name="reason" class="form-control" minlength="5" maxlength="2000" required><button class="btn btn-outline-danger">Decline reschedule</button></div>
                     </form>
                     @endif
+                @endif
+                @if($caseOpen && in_array($appointment->status, ['completed', 'no_show', 'cancelled'], true))
+                    <a class="btn btn-outline-charcoal mt-3" href="{{ route('faculty.cases.show', $case) }}#follow-up">Schedule follow-up</a>
                 @endif
             @elseif($canReview && !$item->reviewed_at)
                 <div class="system-note">Review required before scheduling.</div>

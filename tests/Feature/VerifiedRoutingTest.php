@@ -162,7 +162,7 @@ class VerifiedRoutingTest extends TestCase
         }
         $this->get(route('faculty.requests.show', $request))->assertForbidden();
         $this->post(route('faculty.requests.accept', $request))->assertForbidden();
-        $this->post(route('faculty.requests.propose', $request), ['appointment_revision' => $request->fresh()->appointmentSchedule?->revision ?? 0, 'candidate_key' => '1|202609171300'])->assertForbidden();
+        $this->post(route('faculty.requests.propose', $request), ['current_appointment_id' => $request->fresh()->consultationCase?->current_appointment_id ?? 0, 'appointment_revision' => $request->fresh()->appointmentSchedule?->revision ?? 0, 'candidate_key' => '1|202609171300'])->assertForbidden();
     }
 
     public function test_archived_class_meetings_do_not_block_current_slots(): void
@@ -188,7 +188,7 @@ class VerifiedRoutingTest extends TestCase
         $original = $slots->first();
         $desired = $slots->first(fn ($slot) => $slot->start->toDateString() !== $original->start->toDateString());
         $this->assertNotNull($desired);
-        $appointment = $scheduler->propose($request->fresh(), $original->key, $request->faculty, null, $request->fresh()->appointmentSchedule?->revision ?? 0);
+        $appointment = $scheduler->propose($request->fresh(), $original->key, $request->faculty, null, $request->fresh()->appointmentSchedule?->revision ?? 0, $request->fresh()->consultationCase?->current_appointment_id ?? 0);
         $scheduler->requestReschedule($appointment, $this->student(), ['requested_date' => $desired->start->toDateString(), 'requested_time' => $desired->start->format('H:i'), 'reason' => 'A required activity overlaps the original time.'], $appointment->fresh()->revision);
         $next = $scheduler->recommendSlots($request->fresh(), 100)->first();
         $this->assertSame($desired->start->toDateTimeString(), $next->start->toDateTimeString());
@@ -204,12 +204,12 @@ class VerifiedRoutingTest extends TestCase
         $scheduler = app(SmartSchedulingService::class);
         $slot = $scheduler->recommendSlots($first, 100)->first();
         $this->assertNotNull($scheduler->recommendSlots($second, 100)->firstWhere('key', $slot->key));
-        $scheduler->propose($first->fresh(), $slot->key, $first->faculty, null, $first->fresh()->appointmentSchedule?->revision ?? 0);
-        $this->actingAs($second->faculty)->post(route('faculty.requests.propose', $second), ['appointment_revision' => $second->fresh()->appointmentSchedule?->revision ?? 0, 'candidate_key' => $slot->key])->assertUnprocessable();
+        $scheduler->propose($first->fresh(), $slot->key, $first->faculty, null, $first->fresh()->appointmentSchedule?->revision ?? 0, $first->fresh()->consultationCase?->current_appointment_id ?? 0);
+        $this->actingAs($second->faculty)->post(route('faculty.requests.propose', $second), ['current_appointment_id' => $second->fresh()->consultationCase?->current_appointment_id ?? 0, 'appointment_revision' => $second->fresh()->appointmentSchedule?->revision ?? 0, 'candidate_key' => $slot->key])->assertUnprocessable();
         $this->assertSame(1, AppointmentSchedule::count());
         $second->update(['request_status' => 'completed']);
         $remaining = $scheduler->recommendSlots($second->fresh(), 100)->first();
-        $this->post(route('faculty.requests.propose', $second), ['appointment_revision' => $second->fresh()->appointmentSchedule?->revision ?? 0, 'candidate_key' => $remaining->key])->assertUnprocessable();
+        $this->post(route('faculty.requests.propose', $second), ['current_appointment_id' => $second->fresh()->consultationCase?->current_appointment_id ?? 0, 'appointment_revision' => $second->fresh()->appointmentSchedule?->revision ?? 0, 'candidate_key' => $remaining->key])->assertUnprocessable();
         $this->assertSame(1, AppointmentSchedule::count());
     }
 }

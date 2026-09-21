@@ -1,7 +1,7 @@
 <?php
 
 // Public walkthrough: captions describe the current pages, with fictional screenshots only.
-// Image filenames follow {role}-{page key}.jpg. Keep this inventory in sync with GET routes.
+// Images default to {role}-{page key}.jpg; individual pages may specify a PNG capture.
 return [
     'student' => [
         'label' => 'Student',
@@ -13,9 +13,9 @@ return [
             'requests' => ['title' => 'My requests', 'description' => 'Find your consultation requests and their current status. Open a request to review its faculty assignment and scheduling decisions.'],
             'request-create' => ['title' => 'New consultation request', 'description' => 'Describe your concern, optionally select a current verified subject, and choose a meeting preference. Academic requests use the exact instructor assignment; policy and welfare concerns go to the designated office for review.'],
             'request-show' => ['title' => 'Request details', 'description' => 'Review your concern, meeting preferences, routing result, suggested assessment, and request status. Open Appointments to confirm a proposed time or request rescheduling.'],
-            'appointments' => ['title' => 'My appointments', 'description' => 'Review proposed and confirmed meetings. Confirm an offered time, ask to reschedule, or cancel when the appointment status allows it.'],
+            'appointments' => ['title' => 'My appointments', 'description' => 'Review numbered meetings and their status. Confirm the current proposal, request another schedule or cancel when allowed. Previous meetings retain their schedules and attendance.', 'image' => 'student-appointments.png', 'height' => 1100],
             'cases' => ['title' => 'Case history', 'description' => 'Search your consultation cases and filter them by status. Each case connects the original request with its follow-up record.'],
-            'case-show' => ['title' => 'Case details', 'description' => 'Review case status, appointments, shared notes, and published action plans with task deadlines. Read messages explicitly shared by the Dean or Guidance / SAO and track follow-up status. Office drafts, private reasons/results, and staff messages remain restricted.'],
+            'case-show' => ['title' => 'Case details', 'description' => 'Follow the current appointment alongside earlier meetings, shared consultation notes and published tasks. Review case activity and messages explicitly shared with you; private staff and office records remain restricted.', 'image' => 'student-case-show.png', 'height' => 1100],
             'notifications' => ['title' => 'Notifications', 'description' => 'Review your request, appointment, and case updates in one inbox. Filter unread items, open an available record, and see when each notice was delivered and read.'],
             'profile' => ['title' => 'My profile', 'description' => 'Update your account details or change your password. Your institutional identity and academic records remain separate from an OCR draft.'],
         ],
@@ -28,9 +28,10 @@ return [
             'teaching-load-ocr' => ['title' => 'Teaching-load OCR', 'description' => 'Read a teaching-load image or selected PDF page and review faculty details, class sections, days, times and rooms. Correct and save or download a private, unverified draft. Verified teaching assignments, schedules and consultation availability remain separate.'],
             'queue' => ['title' => 'Consultation queue', 'description' => 'Review requests assigned to you, with student, subject, priority, and status information together. Open a record to assess the concern.'],
             'request-show' => ['title' => 'Review a request', 'description' => 'Review the original concern, optionally run local category and sentiment analysis, and check uncertain results. Accept the intake assessment or record a correction before proposing a schedule. AI previews require a separate reviewed save and do not change routing.'],
-            'appointments' => ['title' => 'Appointments', 'description' => 'Track meetings and student confirmations. After a confirmed meeting ends, its assigned provider records completion or a no-show. Attendance preserves the case for follow-up.'],
+            'appointments' => ['title' => 'Appointments', 'description' => 'Track each numbered meeting, its schedule and student response. Completed meetings retain their attendance while the current meeting proceeds through confirmation, rescheduling or cancellation.', 'image' => 'faculty-appointments.png', 'height' => 1100],
             'cases' => ['title' => 'My cases', 'description' => 'Search and filter the cases assigned to you. Open a case to document the consultation or continue follow-up.'],
-            'case-show' => ['title' => 'Case workspace', 'description' => 'Document consultations and prepare a private action-plan draft with task deadlines. Publish it for student acknowledgment, then record task outcomes. Closing requires a reason, resolved referrals, and finished or cancelled plans; future appointments are cancelled. Reopening retains earlier history.'],
+            'case-show' => ['title' => 'Case workspace', 'description' => 'Review meeting history, document consultations and manage published tasks. Case closure requires a reason, resolved referrals and finished or cancelled plans; it cancels the remaining future meeting while preserving earlier records.', 'image' => 'faculty-case-show.png', 'height' => 1100],
+            'follow-up' => ['title' => 'Schedule a follow-up', 'description' => 'After the previous meeting finishes, choose an available time and record why another consultation is needed. A new numbered meeting awaits student confirmation; earlier attendance, notes and tasks remain in the same case.', 'image' => 'faculty-follow-up.png', 'height' => 1100],
             'referrals' => ['title' => 'My referrals', 'description' => 'Follow the referrals you have sent, including the target office and current response. Open the related case when further context is needed.'],
             'reports' => ['title' => 'Faculty reports', 'description' => 'Choose Philippine calendar dates to review your own case openings, current status, priority, and referral activity. Download the aggregate totals and daily activity as an Excel workbook; exported sheets contain no student names or case narratives.'],
             'notifications' => ['title' => 'Notifications', 'description' => 'Review incoming requests, appointment changes, and referral updates. Filter unread notices and open an authorized record; delivery and read times remain visible.'],

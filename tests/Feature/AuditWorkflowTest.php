@@ -65,10 +65,11 @@ class AuditWorkflowTest extends TestCase
         $request->update(['request_status'=>'schedule_proposed']);
         $case = $request->consultationCase;
         $case->update(['case_status'=>'scheduled']);
-        $appointment = AppointmentSchedule::create(['consultation_case_id'=>$case->id,'student_id'=>$request->student_id,
+        $appointment = AppointmentSchedule::create(['consultation_case_id'=>$case->id,'meeting_number'=>1,'student_id'=>$request->student_id,
             'provider_user_id'=>$request->assigned_faculty_id,'proposed_by'=>$request->assigned_faculty_id,
             'scheduled_start'=>now()->addHours(2),'scheduled_end'=>now()->addHours(3),
             'mode'=>'Online','status'=>'pending_student_confirmation']);
+        $case->update(['current_appointment_id'=>$appointment->id]);
         return [$appointment,$request->student];
     }
 }

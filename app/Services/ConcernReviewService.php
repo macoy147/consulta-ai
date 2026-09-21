@@ -26,7 +26,8 @@ class ConcernReviewService
             ->where('student_id', $request->student_id)->where('consultation_request_id', '!=', $request->id)
             ->where('opened_at', '>=', now()->subDays(90));
         $open = (clone $history)->whereNotIn('case_status', CaseLifecycleService::TERMINAL_CASES)->exists();
-        $missed = (clone $history)->whereHas('appointment', fn ($query) => $query->where('status', 'no_show'))->exists();
+        // Advancing a case's current meeting must not hide an earlier missed meeting.
+        $missed = (clone $history)->whereHas('appointments', fn ($query) => $query->where('status', 'no_show'))->exists();
         $repeated = (clone $history)->count() >= 2;
 
         $weights = ['Low' => 0, 'Normal' => 20, 'High' => 60, 'Urgent' => 100];

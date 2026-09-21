@@ -339,8 +339,8 @@ class ProposalDemoController extends Controller
     public function propose(Request $request, ConsultationRequest $consultationRequest)
     {
         $this->authorizeFacultyRequest($consultationRequest);
-        $data=$request->validate(['candidate_key'=>['required','string'],'faculty_note'=>['nullable','string','max:500']]);
-        $this->scheduling->propose($consultationRequest,$data['candidate_key'],Auth::user(),$data['faculty_note']??null,$this->appointmentRevision($request, true));
+        $data=$request->validate(['candidate_key'=>['required','string'],'faculty_note'=>['nullable','string','max:500'], 'current_appointment_id'=>['required','integer','min:0']]);
+        $this->scheduling->propose($consultationRequest,$data['candidate_key'],Auth::user(),$data['faculty_note']??null,$this->appointmentRevision($request, true),(int)$data['current_appointment_id']);
         return redirect()->route('faculty.appointments.index')->with('success','Request accepted and a conflict-free appointment was proposed.');
     }
 
@@ -352,7 +352,7 @@ class ProposalDemoController extends Controller
             $this->authorizeFacultyRequest($locked);
             $this->assertAwaitingReview($locked);
             // Review rejection applies only before any appointment exists.
-            $this->lifecycle->updateCase($case, Auth::user(), 'rejected', $data['reason'], 0);
+            $this->lifecycle->updateCase($case, Auth::user(), 'rejected', $data['reason'], 0, 0);
             $locked->update(['reviewed_at' => now(), 'reviewed_by' => Auth::id()]);
         });
         return redirect()->route('faculty.queue.index')->with('success','Consultation request rejected with a recorded reason.');
@@ -361,7 +361,7 @@ class ProposalDemoController extends Controller
     public function facultyAppointments()
     {
         $appointments=$this->facultyAppointmentQuery()->with(['student','consultationCase.request'])->orderBy('scheduled_start')->get();
-        $candidateMap=$appointments->filter(fn($a)=>$a->status==='reschedule_requested')->mapWithKeys(fn($a)=>[$a->id=>$this->scheduling->recommendSlots($a->consultationCase->request,8)]);
+        $candidateMap=$appointments->filter(fn($a)=>$a->status==='reschedule_requested' && (int)$a->consultationCase->current_appointment_id===(int)$a->id)->mapWithKeys(fn($a)=>[$a->id=>$this->scheduling->recommendSlots($a->consultationCase->request,8)]);
         return view('proposal.appointments',compact('appointments','candidateMap')+['facultyView'=>true]);
     }
 
@@ -422,7 +422,8 @@ class ProposalDemoController extends Controller
     private function assertAwaitingReview(ConsultationRequest $request): void
     {
         abort_unless(in_array($request->request_status, ['submitted', 'faculty_review'], true)
-            && ! in_array($request->consultationCase?->case_status, ['closed', 'resolved', 'rejected'], true),
+            && $request->consultationCase && !$request->consultationCase->appointments()->exists()
+            && ! in_array($request->consultationCase->case_status, CaseLifecycleService::TERMINAL_CASES, true),
             422, 'This request is no longer awaiting assessment review.');
     }
 

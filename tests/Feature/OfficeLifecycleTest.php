@@ -45,7 +45,7 @@ class OfficeLifecycleTest extends TestCase
         $noticesBefore = SystemNotification::count();
 
         $this->actingAs($this->guidance)->patch(route('workflow.cases.update', $this->case), [
-            'case_status' => $caseStatus, 'resolution_summary' => 'All case work has been completed.', 'appointment_revision' => 0,
+            'case_status' => $caseStatus, 'resolution_summary' => 'All case work has been completed.', 'appointment_revision' => 0, 'current_appointment_id' => 0,
         ])->assertSessionHasErrors(['case_status' => 'Complete or cancel outstanding office records before closing this case.']);
 
         $this->assertSame($caseBefore, $this->case->fresh()->getAttributes());
@@ -84,7 +84,7 @@ class OfficeLifecycleTest extends TestCase
         $this->assertSame('open', $this->case->fresh()->case_status);
         $this->assertNull($this->case->fresh()->closed_at);
         $this->patch(route('workflow.cases.update', $this->case), [
-            'case_status' => 'closed', 'resolution_summary' => 'Case closure was reviewed separately.', 'appointment_revision' => 0,
+            'case_status' => 'closed', 'resolution_summary' => 'Case closure was reviewed separately.', 'appointment_revision' => 0, 'current_appointment_id' => 0,
         ])->assertSessionHasNoErrors();
         $this->assertSame('closed', $this->case->fresh()->case_status);
         $this->assertNotNull($this->case->fresh()->closed_at);
@@ -104,13 +104,13 @@ class OfficeLifecycleTest extends TestCase
     {
         $record = $this->office->createDraft($this->case, $this->dean, $this->deanPayload());
         $this->actingAs($this->faculty)->patch(route('workflow.cases.update', $this->case), [
-            'case_status' => 'closed', 'resolution_summary' => 'Academic review is complete.', 'appointment_revision' => 0,
+            'case_status' => 'closed', 'resolution_summary' => 'Academic review is complete.', 'appointment_revision' => 0, 'current_appointment_id' => 0,
         ])->assertSessionHasErrors('case_status');
         $this->office->publish($record, $this->dean, $record->revision);
         $this->assertSame('completed', $record->fresh()->status);
         $this->assertSame('open', $this->case->fresh()->case_status);
         $this->patch(route('workflow.cases.update', $this->case), [
-            'case_status' => 'closed', 'resolution_summary' => 'Academic review is complete.', 'appointment_revision' => 0,
+            'case_status' => 'closed', 'resolution_summary' => 'Academic review is complete.', 'appointment_revision' => 0, 'current_appointment_id' => 0,
         ])->assertSessionHasNoErrors();
         $this->assertSame('closed', $this->case->fresh()->case_status);
     }
@@ -201,7 +201,7 @@ class OfficeLifecycleTest extends TestCase
         $this->assertNotNull($referral->fresh()->resolved_at);
         $this->assertNull($this->case->fresh()->closed_at);
         $this->actingAs($this->faculty)->patch(route('workflow.cases.update', $this->case), [
-            'case_status' => 'closed', 'resolution_summary' => 'Referred work is complete.', 'appointment_revision' => 0,
+            'case_status' => 'closed', 'resolution_summary' => 'Referred work is complete.', 'appointment_revision' => 0, 'current_appointment_id' => 0,
         ])->assertSessionHasNoErrors();
         $this->assertSame('closed', $this->case->fresh()->case_status);
     }
@@ -321,8 +321,10 @@ class OfficeLifecycleTest extends TestCase
     {
         $this->case->update(['case_status' => 'appointment_confirmed']);
         $this->case->request->update(['request_status' => 'appointment_confirmed']);
-        return AppointmentSchedule::create(['consultation_case_id' => $this->case->id, 'student_id' => $this->student->id,
+        $appointment = AppointmentSchedule::create(['consultation_case_id' => $this->case->id, 'meeting_number' => 1, 'student_id' => $this->student->id,
             'provider_user_id' => $provider->id, 'proposed_by' => $provider->id, 'scheduled_start' => now()->addHours(2),
             'scheduled_end' => now()->addHours(3), 'mode' => 'Online', 'status' => 'confirmed', 'student_confirmed_at' => now()]);
+        $this->case->update(['current_appointment_id' => $appointment->id]);
+        return $appointment;
     }
 }

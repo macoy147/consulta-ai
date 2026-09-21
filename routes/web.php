@@ -87,6 +87,7 @@ Route::middleware(['auth', 'active', 'auth.session', \App\Http\Middleware\Ensure
         Route::get('/cases', [WorkflowExtensionController::class, 'cases'])->name('cases.index');
         Route::get('/cases/{consultationCase}', [WorkflowExtensionController::class, 'showCase'])->name('cases.show');
         Route::get('/referrals', [WorkflowExtensionController::class, 'referrals'])->name('referrals.index');
+        Route::post('/cases/{consultationCase}/appointments', [WorkflowExtensionController::class, 'proposeFollowUp'])->name('cases.appointments.store');
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
         Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');

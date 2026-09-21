@@ -211,13 +211,13 @@ final class RecordGuardsTest extends TestCase
             'slot_duration_minutes'=>30,'mode'=>'Online','location_or_link'=>'Fictional room','is_active'=>true]);
         $scheduling=app(SmartSchedulingService::class); $lifecycle=app(CaseLifecycleService::class);
         $candidate=$scheduling->recommendSlots($request->fresh())->first(); $this->assertNotNull($candidate);
-        $appointment=$scheduling->propose($request->fresh(),$candidate->key,$faculty,null,0);
+        $appointment=$scheduling->propose($request->fresh(),$candidate->key,$faculty,null,0,0);
         $this->failsAtomically('audit',fn()=>$lifecycle->confirm($appointment,$student,1));
         $this->failsAtomically('event',fn()=>$lifecycle->cancel($appointment->fresh(),$student,'Fictional cancellation',1));
         $lifecycle->requestReschedule($appointment->fresh(),$student,['requested_date'=>SchoolTime::today()->addDay()->toDateString(),
             'requested_time'=>'15:00','reason'=>'Fictional schedule change'],1);
         $candidate=$scheduling->recommendSlots($request->fresh())->first(); $this->assertNotNull($candidate);
-        $this->failsAtomically('audit',fn()=>$scheduling->propose($request->fresh(),$candidate->key,$faculty,null,2));
+        $this->failsAtomically('audit',fn()=>$scheduling->propose($request->fresh(),$candidate->key,$faculty,null,2,$appointment->id));
         $this->assertSame('reschedule_requested',$appointment->fresh()->status);
         $this->assertSame(2,$appointment->fresh()->revision);
     }

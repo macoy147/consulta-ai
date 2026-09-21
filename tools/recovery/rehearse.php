@@ -93,10 +93,12 @@ try {
             'recorded_on' => $today, 'follow_up_on' => $today, 'private_details' => 'Recovery guidance private marker']);
         $followUp = app(OfficeRecordService::class)->publish($followUp, $guidance, $followUp->revision);
         $appointment = AppointmentSchedule::create(['consultation_case_id' => $case->id, 'student_id' => $student->id,
+            'meeting_number' => 1,
             'provider_user_id' => $faculty->id, 'scheduled_start' => now('UTC')->addHours(2)->startOfMinute(),
             'scheduled_end' => now('UTC')->addHours(2)->startOfMinute()->addMinutes(30), 'mode' => 'Face-to-face',
             'location_or_link' => 'Fictional recovery room', 'status' => 'pending_student_confirmation', 'proposed_by' => $faculty->id]);
         $case->request->update(['request_status' => 'schedule_proposed']);
+        $case->update(['current_appointment_id' => $appointment->id]);
         app(CaseLifecycleService::class)->confirm($appointment, $student, $appointment->revision);
         draft($student, false);
         draft($faculty, true);

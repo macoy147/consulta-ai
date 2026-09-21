@@ -40,7 +40,7 @@ class ConcernAnalysisController extends Controller
                 ->whereHas('consultationCase', fn ($query) => CaseAccess::scopeFullCases($query, $actor))->exists(), 403, 'This request is unavailable.');
         abort_unless(! $request->reviewed_at && in_array($request->request_status, ['submitted', 'faculty_review'], true)
             && ! in_array($request->consultationCase?->case_status, CaseLifecycleService::TERMINAL_CASES, true)
-            && ! $request->appointmentSchedule()->exists(), 409, 'The request changed. Refresh the page before reviewing.');
+            && ! $request->appointments()->exists(), 409, 'The request changed. Refresh the page before reviewing.');
     }
 
     private function fingerprint(ConsultationRequest $request): string

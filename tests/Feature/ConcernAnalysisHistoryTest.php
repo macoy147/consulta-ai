@@ -223,14 +223,15 @@ class ConcernAnalysisHistoryTest extends TestCase
         ]);
         $case->save();
         if ($appointmentStatus !== null) {
-            AppointmentSchedule::create([
-                'consultation_case_id' => $case->id, 'student_id' => $request->student_id,
+            $appointment = AppointmentSchedule::create([
+                'consultation_case_id' => $case->id, 'meeting_number' => 1, 'student_id' => $request->student_id,
                 'provider_user_id' => $owner->id, 'proposed_by' => $owner->id,
                 'scheduled_start' => now()->subDays($daysAgo)->addMinutes(15),
                 'scheduled_end' => now()->subDays($daysAgo)->addMinutes(45),
                 'mode' => 'Face-to-face', 'location_or_link' => 'Fictional consultation room',
                 'status' => $appointmentStatus,
             ]);
+            $case->update(['current_appointment_id' => $appointment->id]);
         }
 
         return $case;

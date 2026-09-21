@@ -48,13 +48,25 @@ class SmartSchedulingService
 
     public function recommendSlots(ConsultationRequest $request, int $limit = 8): Collection
     {
+        return $this->candidates($request, $limit, false);
+    }
+
+    public function recommendFollowUpSlots(ConsultationRequest $request, int $limit = 8): Collection
+    {
+        return $this->candidates($request, $limit, true);
+    }
+
+    private function candidates(ConsultationRequest $request, int $limit, bool $followUp, bool $forWrite = false): Collection
+    {
         if (! $request->assigned_faculty_id) return collect();
 
         $candidates = collect();
-        $reschedule = $request->appointmentSchedule;
-        $preferredDate = $reschedule?->status === 'reschedule_requested' ? $reschedule->requested_date : $request->preferred_date;
-        $preferredTime = $reschedule?->status === 'reschedule_requested' ? $reschedule->requested_time : $request->preferred_time;
-        $windows = FacultyAvailability::where('staff_user_id', $request->assigned_faculty_id)->where('is_active', true)->get();
+        $head = $request->appointmentSchedule;
+        $reschedule = !$followUp && $head?->status === 'reschedule_requested' ? $head : null;
+        $preferredDate = $followUp ? null : ($reschedule ? $reschedule->requested_date : $request->preferred_date);
+        $preferredTime = $followUp ? null : ($reschedule ? $reschedule->requested_time : $request->preferred_time);
+        $windows = FacultyAvailability::where('staff_user_id', $request->assigned_faculty_id)->where('is_active', true)
+            ->when($forWrite, fn ($query) => $query->sharedLock())->get();
 
         foreach ($windows as $window) {
             for ($offset = 0; $offset <= 28; $offset++) {
@@ -68,7 +80,7 @@ class SmartSchedulingService
                 $windowEnd = SchoolTime::at($date->toDateString(), $window->end_time);
                 while ($cursor->copy()->addMinutes($window->slot_duration_minutes)->lte($windowEnd)) {
                     $end = $cursor->copy()->addMinutes($window->slot_duration_minutes);
-                    if ($cursor->isFuture() && ! $this->hasConflict($request, $cursor, $end)) {
+                    if ($cursor->isFuture() && ! $this->hasConflict($request, $cursor, $end, $reschedule, $forWrite)) {
                         $score = 100;
                         $reasons = ['No class or appointment conflict'];
                         if ($preferredDate) {
@@ -77,7 +89,7 @@ class SmartSchedulingService
                             if ($difference === 0) { $score += 20; $reasons[] = 'preferred date'; }
                         }
                         if ($preferredTime && substr((string) $preferredTime, 0, 5) === $cursor->format('H:i')) { $score += 12; $reasons[] = 'preferred time'; }
-                        if ($request->preferred_mode === 'Either' || strcasecmp($request->preferred_mode, $window->mode) === 0) { $score += 8; $reasons[] = 'preferred mode'; }
+                        if (!$followUp && ($request->preferred_mode === 'Either' || strcasecmp($request->preferred_mode, $window->mode) === 0)) { $score += 8; $reasons[] = 'preferred mode'; }
                         $candidates->push((object) [
                             'key' => 'ph1|'.$window->id.'|'.$cursor->format('YmdHi'), 'availability_id' => $window->id,
                             'start' => $cursor->copy(), 'end' => $end, 'mode' => $window->mode,
@@ -93,22 +105,23 @@ class SmartSchedulingService
         return $candidates->sortByDesc('score')->take($limit)->values();
     }
 
-    public function propose(ConsultationRequest $request, string $candidateKey, User $faculty, ?string $note, int $expectedRevision): AppointmentSchedule
+    public function propose(ConsultationRequest $request, string $candidateKey, User $faculty, ?string $note, int $expectedRevision, int $expectedHeadId): AppointmentSchedule
     {
         $case = $request->consultationCase;
         abort_unless($case, 422, 'This request needs a case record before scheduling.');
-        return $this->lifecycle->withLockedCase($case, function ($locked, $case, $appointment) use ($candidateKey, $faculty, $note, $expectedRevision) {
+        return $this->lifecycle->withLockedCase($case, function ($locked, $case, $appointment) use ($candidateKey, $faculty, $note, $expectedRevision, $expectedHeadId) {
+            $faculty = User::whereKey($faculty->id)->where('account_status', 'active')->lockForUpdate()->firstOrFail();
             abort_unless($faculty->isFaculty() && $locked->assigned_faculty_id === $faculty->id && CaseAccess::canManage($case, $faculty), 403);
-            $this->lifecycle->assertAppointmentRevision($appointment, $expectedRevision);
+            $this->lifecycle->assertAppointmentHead($appointment, $expectedHeadId, $expectedRevision);
             $this->lifecycle->assertOpen($case);
             abort_unless($locked->reviewed_at, 422, 'Review the automated suggestion before proposing a schedule.');
             abort_unless(in_array($locked->request_status, ['faculty_review', 'reschedule_requested'], true), 422, 'This request is not awaiting a schedule proposal.');
             abort_if($appointment && $appointment->status !== 'reschedule_requested', 422, 'The existing appointment cannot be replaced.');
-            $candidate = $this->recommendSlots($locked, 250)->firstWhere('key', $candidateKey);
+            $candidate = $this->candidates($locked, 250, false, true)->firstWhere('key', $candidateKey);
             abort_unless($candidate, 422, 'That schedule is no longer available. Choose another recommendation.');
             $before = $this->lifecycle->snapshot($locked, $case, $appointment);
             $previousSchedule = $appointment ? $appointment->local_scheduled_start->format('Y-m-d H:i').'–'.$appointment->local_scheduled_end->format('H:i') : null;
-            $appointment = AppointmentSchedule::updateOrCreate(['consultation_case_id' => $case->id], [
+            $values = [
                 'revision' => ($appointment?->revision ?? 0) + 1,
                 'availability_slot_id' => $candidate->availability_id,
                 'student_id' => $locked->student_id, 'provider_user_id' => $faculty->id,
@@ -118,13 +131,56 @@ class SmartSchedulingService
                 'faculty_note' => $note, 'reschedule_decision_note' => $previousSchedule ? $note : null,
                 'student_confirmed_at' => null, 'requested_date' => null, 'requested_time' => null,
                 'reschedule_reason' => null, 'cancelled_at' => null, 'cancellation_reason' => null, 'completed_at' => null,
-            ]);
-            $locked->update(['request_status' => 'schedule_proposed', 'faculty_note' => $note]);
-            $case->update(['case_status' => 'scheduled']);
+            ];
+            if ($appointment) {
+                $appointment->fill($values)->save();
+            } else {
+                $appointment = AppointmentSchedule::create($values + ['consultation_case_id' => $case->id, 'meeting_number' => 1]);
+            }
+            $requestChanges = ['request_status' => 'schedule_proposed'];
+            if ($appointment->meeting_number === 1) $requestChanges['faculty_note'] = $note;
+            $locked->update($requestChanges);
+            $case->update(['case_status' => 'scheduled', 'current_appointment_id' => $appointment->id]);
             $this->lifecycle->record($locked, $case, $appointment, $faculty,
                 $previousSchedule ? 'appointment_replaced' : 'appointment_proposed',
                 $previousSchedule ? 'Appointment schedule replaced' : 'Appointment proposed', $before, $note, 'student_visible',
                 ['schedule_timezone' => SchoolTime::ZONE, 'previous_schedule' => $previousSchedule, 'new_schedule' => $candidate->start->format('Y-m-d H:i').'–'.$candidate->end->format('H:i')]);
+            return $appointment;
+        });
+    }
+
+    public function proposeFollowUp(ConsultationCase $case, string $candidateKey, User $faculty, string $reason, int $expectedRevision, int $expectedHeadId): AppointmentSchedule
+    {
+        $reason = trim($reason);
+        \Illuminate\Support\Facades\Validator::make(['follow_up_reason' => $reason], [
+            'follow_up_reason' => ['required', 'string', 'min:5', 'max:2000'],
+        ])->validate();
+        return $this->lifecycle->withLockedCase($case, function ($request, $case, $head) use ($candidateKey, $faculty, $reason, $expectedRevision, $expectedHeadId) {
+            $faculty = User::whereKey($faculty->id)->where('account_status', 'active')->lockForUpdate()->firstOrFail();
+            abort_unless($faculty->isFaculty() && $case->assigned_role === User::ROLE_FACULTY
+                && $case->assigned_user_id === $faculty->id && $request->assigned_faculty_id === $faculty->id
+                && CaseAccess::canManage($case, $faculty), 403);
+            $this->lifecycle->assertAppointmentHead($head, $expectedHeadId, $expectedRevision);
+            $this->lifecycle->assertOpen($case);
+            abort_unless($request->reviewed_at && $head && in_array($head->status, ['completed', 'no_show', 'cancelled'], true)
+                && $head->provider_user_id === $faculty->id, 422, 'Finish the current meeting before proposing a follow-up.');
+            abort_if($case->appointments->contains(fn ($meeting) => in_array($meeting->status, self::ACTIVE, true)), 422,
+                'Finish the active meeting before proposing a follow-up.');
+            $candidate = $this->candidates($request, 250, true, true)->firstWhere('key', $candidateKey);
+            abort_unless($candidate, 422, 'That schedule is no longer available. Choose another recommendation.');
+            $before = $this->lifecycle->snapshot($request, $case, $head);
+            $appointment = AppointmentSchedule::create([
+                'consultation_case_id' => $case->id, 'meeting_number' => $case->appointments->max('meeting_number') + 1, 'revision' => 1,
+                'availability_slot_id' => $candidate->availability_id, 'student_id' => $case->student_id, 'provider_user_id' => $faculty->id,
+                'scheduled_start' => SchoolTime::utc($candidate->start), 'scheduled_end' => SchoolTime::utc($candidate->end),
+                'mode' => $candidate->mode, 'location_or_link' => $candidate->location_or_link,
+                'status' => 'pending_student_confirmation', 'proposed_by' => $faculty->id, 'faculty_note' => $reason,
+            ]);
+            $request->update(['request_status' => 'schedule_proposed']);
+            $case->update(['case_status' => 'scheduled', 'current_appointment_id' => $appointment->id]);
+            $this->lifecycle->record($request, $case, $appointment, $faculty, 'appointment_proposed', 'Follow-up appointment proposed',
+                $before, $reason, 'student_visible', ['meeting_number' => $appointment->meeting_number, 'previous_appointment_id' => $head->id,
+                    'schedule_timezone' => SchoolTime::ZONE, 'new_schedule' => $candidate->start->format('Y-m-d H:i').'–'.$candidate->end->format('H:i')]);
             return $appointment;
         });
     }
@@ -144,30 +200,37 @@ class SmartSchedulingService
         $this->lifecycle->rejectReschedule($appointment, $faculty, $reason, $expectedRevision);
     }
 
-    private function hasConflict(ConsultationRequest $request, Carbon $start, Carbon $end): bool
+    private function hasConflict(ConsultationRequest $request, Carbon $start, Carbon $end, ?AppointmentSchedule $currentAppointment = null, bool $forWrite = false): bool
     {
-        $currentAppointment = $request->consultationCase?->appointment;
         if ($currentAppointment && $currentAppointment->status === 'reschedule_requested' && $currentAppointment->scheduled_start->equalTo($start)) return true;
         $appointmentConflict = AppointmentSchedule::whereIn('status', self::ACTIVE)
             ->where(fn ($q) => $q->where('student_id', $request->student_id)->orWhere('provider_user_id', $request->assigned_faculty_id))
             ->where('scheduled_start', '<', SchoolTime::utc($end))->where('scheduled_end', '>', SchoolTime::utc($start))
-            ->when($currentAppointment, fn ($q, $appointment) => $q->where('id', '!=', $appointment->id))->exists();
+            ->when($currentAppointment, fn ($q, $appointment) => $q->where('id', '!=', $appointment->id))
+            // Current reads are essential after a participant-lock wait under MySQL REPEATABLE READ.
+            ->when($forWrite, fn ($query) => $query->sharedLock())->exists();
         if ($appointmentConflict) return true;
 
         $studentOfferingIds = StudyLoadItem::where('enrollment_status', 'enrolled')->whereHas('studyLoad', fn ($q) => $q
             ->where('student_user_id', $request->student_id)->where('enrollment_status', 'officially_enrolled')->whereNotNull('verified_at')
-            ->whereHas('term', fn ($term) => $term->where('is_active', true)->whereDate('start_date', '<=', $start->toDateString())->whereDate('end_date', '>=', $start->toDateString())))
+            ->when($forWrite, fn ($query) => $query->sharedLock())
+            ->whereHas('term', fn ($term) => $term->where('is_active', true)->whereDate('start_date', '<=', $start->toDateString())
+                ->whereDate('end_date', '>=', $start->toDateString())->when($forWrite, fn ($query) => $query->sharedLock())))
+            ->when($forWrite, fn ($query) => $query->sharedLock())
             ->pluck('class_offering_id');
-        if ($this->classConflict($studentOfferingIds, $start, $end)) return true;
-        $facultyOfferingIds = FacultyAssignment::where('faculty_user_id', $request->assigned_faculty_id)->where('is_active', true)->pluck('class_offering_id');
-        return $this->classConflict($facultyOfferingIds, $start, $end);
+        if ($this->classConflict($studentOfferingIds, $start, $end, $forWrite)) return true;
+        $facultyOfferingIds = FacultyAssignment::where('faculty_user_id', $request->assigned_faculty_id)->where('is_active', true)
+            ->when($forWrite, fn ($query) => $query->sharedLock())->pluck('class_offering_id');
+        return $this->classConflict($facultyOfferingIds, $start, $end, $forWrite);
     }
 
-    private function classConflict($offeringIds, Carbon $start, Carbon $end): bool
+    private function classConflict($offeringIds, Carbon $start, Carbon $end, bool $forWrite = false): bool
     {
         return ClassOffering::whereIn('id', $offeringIds)->where('status', 'active')
-            ->whereHas('term', fn ($term) => $term->where('is_active', true)->whereDate('start_date', '<=', $start->toDateString())->whereDate('end_date', '>=', $start->toDateString()))
+            ->whereHas('term', fn ($term) => $term->where('is_active', true)->whereDate('start_date', '<=', $start->toDateString())
+                ->whereDate('end_date', '>=', $start->toDateString())->when($forWrite, fn ($query) => $query->sharedLock()))
             ->where('day_of_week', $start->format('l'))
-            ->where('start_time', '<', $end->format('H:i:s'))->where('end_time', '>', $start->format('H:i:s'))->exists();
+            ->where('start_time', '<', $end->format('H:i:s'))->where('end_time', '>', $start->format('H:i:s'))
+            ->when($forWrite, fn ($query) => $query->sharedLock())->exists();
     }
 }

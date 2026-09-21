@@ -384,13 +384,15 @@ class NotificationTest extends TestCase
     {
         $this->case->update(['case_status' => 'appointment_confirmed', 'closed_at' => null]);
         $this->case->request->update(['request_status' => 'appointment_confirmed', 'reviewed_at' => now(), 'reviewed_by' => $this->faculty->id]);
-        return AppointmentSchedule::create([
-            'consultation_case_id' => $this->case->id, 'student_id' => $this->student->id,
+        $appointment = AppointmentSchedule::create([
+            'consultation_case_id' => $this->case->id, 'meeting_number' => 1, 'student_id' => $this->student->id,
             'provider_user_id' => $this->faculty->id, 'proposed_by' => $this->faculty->id,
             'scheduled_start' => now()->addMinutes($minutesAhead), 'scheduled_end' => now()->addMinutes($minutesAhead + 30),
             'mode' => 'Face-to-face', 'location_or_link' => 'PrivateMeetingLocationFixture', 'status' => $status,
             'student_confirmed_at' => $status === 'confirmed' ? now()->subHour() : null,
         ]);
+        $this->case->update(['current_appointment_id' => $appointment->id]);
+        return $appointment;
     }
 
     private function event(string $type, User $actor, array $metadata = []): CaseEvent

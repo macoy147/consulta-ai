@@ -32,6 +32,9 @@
             </div>
             @if($canViewFull)<div class="form-section mt-3"><div class="form-section-title">Concern</div><p class="mb-0">{{ $case->request?->concern_description }}</p></div>@endif
         </section>
+        @if($canViewFull && $case->appointments->isNotEmpty())
+            @include('proposal.partials.appointment-history')
+        @endif
         <section class="app-card">
             <div class="section-title"><h2>Consultation documentation</h2></div>
             @forelse($case->notes as $note)
@@ -88,6 +91,26 @@
     </div>
     <div class="col-xl-5">
         @if($canWrite)
+            @if($canProposeFollowUp ?? false)
+                <section class="app-card" id="follow-up">
+                    <div class="section-title"><h2>Schedule follow-up</h2></div>
+                    <form method="POST" action="{{ route('faculty.cases.appointments.store', $case) }}">
+                        @csrf
+                        <input type="hidden" name="form_context" value="follow-up-appointment">
+                        <input type="hidden" name="current_appointment_id" value="{{ $appointment->id }}">
+                        <input type="hidden" name="appointment_revision" value="{{ $appointment->revision }}">
+                        <label for="follow-up-slot" class="form-label">Available time</label>
+                        <select id="follow-up-slot" name="candidate_key" class="form-select mb-3" required>
+                            <option value="">Select a time</option>
+                            @foreach($followUpCandidates as $slot)<option value="{{ $slot->key }}">{{ $slot->start->format('D, M d · g:i A') }}–{{ $slot->end->format('g:i A') }} · {{ $slot->mode }}</option>@endforeach
+                        </select>
+                        @if($followUpCandidates->isEmpty())<p class="text-muted">No conflict-free times available.</p>@endif
+                        <label for="follow-up-reason" class="form-label">Reason for follow-up</label>
+                        <textarea id="follow-up-reason" name="reason" class="form-control" rows="3" minlength="5" maxlength="500" required>{{ old('form_context') === 'follow-up-appointment' && is_string(old('reason')) ? old('reason') : '' }}</textarea>
+                        <button class="btn btn-charcoal mt-3" @disabled($followUpCandidates->isEmpty())>Propose follow-up</button>
+                    </form>
+                </section>
+            @endif
             @if($canRecordAttendance)
                 <section class="app-card">
                     <div class="section-title"><h2>Record attendance</h2></div>
@@ -103,12 +126,13 @@
                 @if($terminalCase)
                     @if($case->resolution_summary)<p>{{ $case->resolution_summary }}</p>@endif
                     <form method="POST" action="{{ route('workflow.cases.reopen', $case) }}">@csrf
+                        <input type="hidden" name="current_appointment_id" value="{{ $appointment?->id ?? 0 }}"><input type="hidden" name="appointment_revision" value="{{ $appointment?->revision ?? 0 }}">
                         <label for="reopen-reason" class="form-label">Reason for reopening</label><textarea id="reopen-reason" name="reason" class="form-control" rows="3" minlength="5" maxlength="2000" required></textarea>
                         <button class="btn btn-outline-charcoal mt-3">Reopen case</button>
                     </form>
                 @else
                 <form method="POST" action="{{ route('workflow.cases.update',$case) }}">
-                    @csrf<input type="hidden" name="appointment_revision" value="{{ $appointment?->revision ?? 0 }}"> @method('PATCH')
+                    @csrf<input type="hidden" name="appointment_revision" value="{{ $appointment?->revision ?? 0 }}"><input type="hidden" name="current_appointment_id" value="{{ $appointment?->id ?? 0 }}"> @method('PATCH')
                     <label for="case-status" class="form-label">Change status</label><select id="case-status" name="case_status" class="form-select mb-3" required onchange="document.getElementById('case-resolution').required = ['resolved', 'closed', 'rejected'].includes(this.value)"><option value="" @selected(!in_array($case->case_status, $editableStatuses, true))>Select status</option>@foreach($editableStatuses as $status)<option value="{{ $status }}" @selected($case->case_status === $status)>{{ str($status)->replace('_',' ')->title() }}</option>@endforeach</select>
                     <label for="case-resolution" class="form-label">Resolution / status note</label><textarea id="case-resolution" name="resolution_summary" class="form-control" rows="4" minlength="5" maxlength="5000">{{ $case->resolution_summary }}</textarea>
                     <button class="btn btn-charcoal mt-3">Update case</button>
