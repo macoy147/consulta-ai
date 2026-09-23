@@ -79,6 +79,7 @@ Route::middleware(['auth', 'active', 'auth.session', \App\Http\Middleware\Ensure
         Route::post('/teaching-load/ocr/draft', [TeachingLoadOcrController::class, 'saveDraft'])->middleware('throttle:20,1')->name('teaching-load.ocr.draft');
         Route::get('/dashboard', [ProposalDemoController::class, 'dashboard'])->name('dashboard');
         Route::get('/queue', [ProposalDemoController::class, 'facultyQueue'])->name('queue.index');
+        require __DIR__.'/faculty-intake.php';
         Route::get('/requests/{consultationRequest}', [ProposalDemoController::class, 'facultyShow'])->name('requests.show');
         Route::post('/requests/{consultationRequest}/clarifications', [ClarificationController::class, 'ask'])->middleware('throttle:20,1')->name('requests.clarifications.ask');
         Route::post('/requests/{consultationRequest}/clarifications/{clarification}/cancel', [ClarificationController::class, 'cancel'])->middleware('throttle:20,1')->name('requests.clarifications.cancel');

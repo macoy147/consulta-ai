@@ -1,6 +1,6 @@
 # Application data model
 
-The schema through migration000080 contains **28 application tables**, plus `password_reset_tokens` for account recovery and `migrations` for framework bookkeeping: **30 tables**, excluding internal database tables. The original 18 application tables remain. Additions represent independently maintained records, history, recipient configuration or multiple class meetings. Migration000080 adds four nullable verification fields to existing instructor assignments, without a new table or inferred historical verification. Local deployment status is recorded in [TEACHING_LOAD_IMPORT_HANDOFF.md](TEACHING_LOAD_IMPORT_HANDOFF.md).
+The schema through migration000090 contains **28 application tables**, plus `password_reset_tokens` for account recovery and `migrations` for framework bookkeeping: **30 tables**, excluding internal database tables. The original 18 application tables remain. Additions represent independently maintained records, history, recipient configuration or multiple class meetings. Migration000080 adds four nullable verification fields to existing instructor assignments, without a new table or inferred historical verification. Migration000090 adds two immutable request-origin fields, also without a new table. The working runtime includes000090 with verified preservation. Deployment and verification status are recorded in [TEACHING_LOAD_IMPORT_HANDOFF.md](TEACHING_LOAD_IMPORT_HANDOFF.md) and [FACULTY_INTAKE_HANDOFF.md](FACULTY_INTAKE_HANDOFF.md).
 
 The [relationship diagrams](SCHEMA_RELATIONSHIPS.md) map the implemented foreign keys, uniqueness rules and history boundaries.
 
@@ -25,7 +25,7 @@ The [relationship diagrams](SCHEMA_RELATIONSHIPS.md) map the implemented foreign
 | Table | Purpose |
 | --- | --- |
 | `concern_categories` | Supported concern categories and routing classifications. |
-| `consultation_requests` | Submitted concerns, selected academic context and review state. |
+| `consultation_requests` | Submitted concerns, selected academic context, review state and recorded Student/Faculty author; older origins remain unrecorded. |
 | `consultation_cases` | Case ownership, priority, lifecycle, resolution and the current appointment pointer. |
 | `routing_decisions` | Recorded routing decisions and reasons. |
 | `ai_assessments` | Initial assessment and review-related data used by the intake workflow. |
@@ -52,6 +52,8 @@ The [relationship diagrams](SCHEMA_RELATIONSHIPS.md) map the implemented foreign
 The student-adviser relationship requires its own term-scoped record. Class instructor assignments describe who teaches an offering; enrollment describes which classes a student takes. Neither represents a general adviser for a student who may not yet have verified enrollment. A separate unique student/term pair preserves previous terms and explicit fallback choices without changing class ownership.
 
 Clarification rounds belong to a request through a restrictive foreign key. Questions, responses and cancellation reasons are encrypted; only the actual student and assigned Faculty participants can read them. A separate row per question preserves multiple exchanges without rewriting the original concern or overloading case notes with a second workflow. Terminal rounds cannot be edited, deleted or replaced, and an unanswered round prevents competing review and scheduling actions.
+
+Request authorship belongs to the existing request. Nullable origin and author fields preserve old null/null records without guessing who wrote them. New submissions retain their actual author, invalid or changing provenance is rejected, and the restrictive author reference protects history from physical account deletion. This adds fields rather than a separate request-origin table.
 
 ## Infrastructure and file storage
 

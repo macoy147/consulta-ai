@@ -2,7 +2,7 @@
 
 ## Current status — September24,2026
 
-Implemented, verified and deployed in the local working app against clarification source `7935d62ccdbfe8378157e7db33d35375fbc8341b`. Source publication verification is pending. The overall readiness goal remains incomplete. Faculty OCR drafts stay owner-private and unverified; the separate Admin import performs explicit institutional review.
+Implemented, verified and deployed in the local working app against clarification source `7935d62ccdbfe8378157e7db33d35375fbc8341b`. Published and verified on origin/version-3.0 at `72fb30863e2a9e7e0f9523be5027524c1e385b99`; frozen2.0 references remain unchanged. The overall readiness goal remains incomplete. Faculty OCR drafts stay owner-private and unverified; the separate Admin import performs explicit institutional review.
 
 ## Workflow and authority
 

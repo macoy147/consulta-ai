@@ -19,7 +19,7 @@ class NotificationService
             $user = User::find($id);
             if ($user && CaseAccess::canViewFull($case, $user)) {
                 $this->deliver($user, 'request:'.$case->id, 'request',
-                    $user->isStudent() ? 'Request submitted' : 'New consultation request',
+                    $user->isStudent() ? ($case->request?->initiation_source === 'faculty' ? 'Consultation initiated' : 'Request submitted') : 'New consultation request',
                     'Open the request to view its current status.', $case);
             }
         }

@@ -32,7 +32,7 @@
             const messages = [];
             if (edited() && !applied) messages.push('Your unsaved review is unchanged. Apply any further changes manually below.');
             if (suggestion.category.uncertain || !suggestion.usable_category) messages.push('Category needs manual review.');
-            if (suggestion.sentiment.uncertain) messages.push('Sentiment needs manual review.');
+            if (suggestion.sentiment?.uncertain) messages.push('Sentiment needs manual review.');
             if (suggestion.truncated) messages.push('Only part of this concern was analyzed. Review the full concern.');
             warning.textContent = messages.join(' ');
             warning.hidden = messages.length === 0;
@@ -60,12 +60,14 @@
     }
 
     function validate(data) {
+        const sourceValid = data?.input_source === undefined || ['student', 'faculty', 'unrecorded'].includes(data.input_source);
+        const sentimentValid = data?.input_source === 'faculty' ? data.sentiment === null
+            : data?.sentiment && validScore(data.sentiment.score) && typeof data.sentiment.label === 'string'
+                && (data.sentiment.uncertain === undefined || typeof data.sentiment.uncertain === 'boolean');
         if (!data || data.review_required !== true || typeof data.usable_category !== 'boolean'
-            || typeof data.truncated !== 'boolean' || !data.category || !data.sentiment || !data.priority
+            || typeof data.truncated !== 'boolean' || !data.category || !sourceValid || !sentimentValid || !data.priority
             || typeof data.category.name !== 'string' || typeof data.category.uncertain !== 'boolean'
-            || !validScore(data.category.score) || !validScore(data.sentiment.score)
-            || typeof data.sentiment.label !== 'string'
-            || (data.sentiment.uncertain !== undefined && typeof data.sentiment.uncertain !== 'boolean')
+            || !validScore(data.category.score)
             || !['Low', 'Normal', 'High', 'Urgent'].includes(data.priority.label)
             || typeof data.priority.score !== 'number' || !Number.isFinite(data.priority.score)
             || data.priority.score < 0 || data.priority.score > 100
@@ -82,8 +84,12 @@
         suggestion = data;
         find('category').textContent = data.category.uncertain ? 'Uncertain' : data.category.name;
         find('category-score').textContent = `Model score: ${(data.category.score * 100).toFixed(1)}%`;
-        find('sentiment').textContent = data.sentiment.uncertain ? 'Uncertain' : data.sentiment.label;
-        find('sentiment-score').textContent = `Model score: ${(data.sentiment.score * 100).toFixed(1)}%`;
+        const facultyInput = data.input_source === 'faculty';
+        find('source').hidden = !facultyInput;
+        find('source').textContent = facultyInput ? 'Faculty-authored concern' : '';
+        find('sentiment-field').hidden = facultyInput;
+        find('sentiment').textContent = data.sentiment ? (data.sentiment.uncertain ? 'Uncertain' : data.sentiment.label) : '';
+        find('sentiment-score').textContent = data.sentiment ? `Model score: ${(data.sentiment.score * 100).toFixed(1)}%` : '';
         find('priority').textContent = data.priority.label;
         find('priority-score').textContent = `Rule score: ${data.priority.score}`;
         const factors = find('factors');

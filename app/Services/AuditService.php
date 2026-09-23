@@ -62,8 +62,9 @@ class AuditService
             elseif ($key==='is_active' && is_bool($value)) $safe[$key]=$value;
             elseif ($key==='intake_mode' && in_array($value,['single_eligible','assigned','disabled'],true)) $safe[$key]=$value;
             elseif ($key==='adviser_mode' && in_array($value,['assigned','global_default'],true)) $safe[$key]=$value;
+            elseif ($key==='initiation_source' && in_array($value,['student','faculty'],true)) $safe[$key]=$value;
             elseif ($key==='source_kind' && in_array($value,['authorized_manual_entry','ocr_review'],true)) $safe[$key]=$value;
-            elseif (in_array($key,['clarification_id','academic_term_id','faculty_user_id','student_user_id','assigned_user_id','case_event_id','item_count','dropped_count','case_count','referral_count','office_record_id','record_revision'],true)
+            elseif (in_array($key,['initiated_by','clarification_id','academic_term_id','faculty_user_id','student_user_id','assigned_user_id','case_event_id','item_count','dropped_count','case_count','referral_count','office_record_id','record_revision'],true)
                 && (is_int($value) || is_string($value)) && filter_var($value,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]])!==false) $safe[$key]=(int)$value;
             elseif (in_array($key,['from','to'],true) && is_string($value) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D',$value,$date)
                 && checkdate((int)$date[2],(int)$date[3],(int)$date[1])) $safe[$key]=$value;

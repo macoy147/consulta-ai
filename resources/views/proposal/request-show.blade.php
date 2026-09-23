@@ -31,14 +31,17 @@
 <div class="row g-4">
     <div class="col-xl-7">
         <section class="app-card">
-            <div class="section-title"><div><h2>Student concern</h2></div></div>
+            <div class="section-title"><div><h2>{{ $item->initiation_source === 'faculty' ? 'Faculty concern' : ($item->initiation_source === 'student' ? 'Student concern' : 'Concern') }}</h2></div></div>
             <div class="detail-grid mb-3">
                 <div class="detail-item"><span>Student</span><strong>{{ $item->student?->name ?? auth()->user()->name }}</strong></div>
                 <div class="detail-item"><span>Institutional ID</span><strong>{{ $item->student?->institutional_id ?? auth()->user()->institutional_id }}</strong></div>
+                <div class="detail-item"><span>Origin</span><strong>{{ $item->initiationLabel() }}</strong>@if($item->initiated_by)<small class="d-block">{{ $item->initiatedBy?->name ?? 'Unavailable account' }}</small>@endif</div>
                 <div class="detail-item"><span>Request type</span><strong>{{ str($item->request_type)->replace('_',' ')->title() }}</strong></div>
                 <div class="detail-item"><span>Verified subject / EDP</span><strong>{{ $subject ? $subject->subject_code.' - '.$subject->subject_title : 'Not subject-specific' }}{{ $item->studyLoadItem?->classOffering?->edp_code ? ' / '.$item->studyLoadItem->classOffering->edp_code : '' }}</strong></div>
+                @if($item->initiation_source !== 'faculty')
                 <div class="detail-item"><span>Preferred schedule</span><strong>{{ $item->preferred_date?->format('M d, Y') ?? 'Flexible' }} · {{ $item->preferred_time ? \Carbon\Carbon::parse($item->preferred_time)->format('g:i A') : 'Any time' }}</strong></div>
                 <div class="detail-item"><span>Preferred mode</span><strong>{{ $item->preferred_mode }}</strong></div>
+                @endif
             </div>
             <div class="form-section"><div class="form-section-title">{{ $item->concern_title }}</div><p class="mb-0">{{ $item->concern_description }}</p></div>
             @if($item->routingDecisions->first())<div class="system-note mt-3"><strong>Routing basis:</strong> {{ $item->routingDecisions->first()->routing_reason }}</div>@endif
@@ -56,9 +59,10 @@
             </div>
             <p id="concern-ai-status" class="small mt-3 mb-0" role="status" aria-live="polite" aria-atomic="true"></p>
             <div id="concern-ai-result" class="mt-3" hidden>
+                <p id="concern-ai-source" class="small text-muted" hidden></p>
                 <div class="detail-grid">
                     <div class="detail-item"><span>Suggested category</span><strong id="concern-ai-category" class="d-block"></strong><small id="concern-ai-category-score" class="d-block mt-1 text-muted"></small></div>
-                    <div class="detail-item"><span>Sentiment</span><strong id="concern-ai-sentiment" class="d-block"></strong><small id="concern-ai-sentiment-score" class="d-block mt-1 text-muted"></small></div>
+                    <div class="detail-item" id="concern-ai-sentiment-field"><span>Sentiment</span><strong id="concern-ai-sentiment" class="d-block"></strong><small id="concern-ai-sentiment-score" class="d-block mt-1 text-muted"></small></div>
                     <div class="detail-item"><span>Review priority</span><strong id="concern-ai-priority" class="d-block"></strong><small id="concern-ai-priority-score" class="d-block mt-1 text-muted"></small></div>
                 </div>
                 <ul id="concern-ai-factors" class="small mt-3"></ul>

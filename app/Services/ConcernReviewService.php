@@ -14,6 +14,7 @@ class ConcernReviewService
 
     public function analyze(ConsultationRequest $request, User $reviewer): array
     {
+        $facultyOrigin = $request->initiation_source === 'faculty';
         $result = $this->reader->analyze($request->concern_title, $request->concern_description);
         $classification = $result['classification'];
         $scores = array_values($classification['scores']);
@@ -34,7 +35,7 @@ class ConcernReviewService
         $baseline = $weights[$request->priority] ?? 20;
         $score = $baseline;
         $factors = ['Current priority: '.$request->priority.' ('.$baseline.' points).'];
-        if (! $result['truncated'] && $result['sentiment']['label'] === 'negative' && $result['sentiment']['score'] >= 0.70) {
+        if (! $facultyOrigin && ! $result['truncated'] && $result['sentiment']['label'] === 'negative' && $result['sentiment']['score'] >= 0.70) {
             $score += 15;
             $factors[] = 'Negative sentiment signal (+15).';
         }
@@ -49,7 +50,8 @@ class ConcernReviewService
             'category' => ['id' => $category?->id, 'code' => $classification['category_code'],
                 'name' => $category?->category_name ?? 'Unavailable category', 'score' => $classification['score'],
                 'uncertain' => $uncertain || ! $category],
-            'sentiment' => ['label' => $result['sentiment']['label'], 'score' => $result['sentiment']['score'],
+            'input_source' => $request->initiation_source ?? 'unrecorded',
+            'sentiment' => $facultyOrigin ? null : ['label' => $result['sentiment']['label'], 'score' => $result['sentiment']['score'],
                 'uncertain' => $result['truncated'] || $result['sentiment']['score'] < 0.60],
             'priority' => ['label' => $priority, 'score' => $score, 'factors' => $factors],
             'review_required' => true, 'models' => $result['models'], 'truncated' => $result['truncated'],

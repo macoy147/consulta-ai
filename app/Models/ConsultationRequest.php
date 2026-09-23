@@ -4,7 +4,9 @@ use Illuminate\Database\Eloquent\Model;
 class ConsultationRequest extends Model
 {
     protected $guarded = [];
-    protected function casts(): array { return ['preferred_date'=>'date','submitted_at'=>'datetime','reviewed_at'=>'datetime']; }
+    protected function casts(): array { return ['preferred_date'=>'date','submitted_at'=>'datetime','reviewed_at'=>'datetime','initiated_by'=>'integer']; }
+    public function initiatedBy() { return $this->belongsTo(User::class, 'initiated_by')->withTrashed(); }
+    public function initiationLabel(): string { return match ($this->initiation_source) { 'student'=>'Submitted by Student', 'faculty'=>'Initiated by Faculty', default=>'Origin not recorded' }; }
     public function student() { return $this->belongsTo(User::class, 'student_id'); }
     public function faculty() { return $this->belongsTo(User::class, 'assigned_faculty_id'); }
     public function reviewer() { return $this->belongsTo(User::class, 'reviewed_by'); }

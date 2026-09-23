@@ -1,5 +1,13 @@
 # Manuscript scope baseline
 
+## September 24 implementation alignment
+
+The source comparison below remains dated evidence. Subsequent development added separately reviewed Student enrollment and Faculty teaching-assignment imports; extraction alone still grants no authority. Both imports have actual Standard image/PDF, exact matching, transaction and working-preservation evidence. Faculty TrOCR quality remains under improvement. Actual MySQL8.0.46 compatibility is now documented separately; working3.0 remains isolatedSQLite.
+
+P2 p18051/p18088 describe initiation by either Student or Faculty and retained origin, while p18066/p19620 support category suggestions from either author. P2 p787/p3934 describe sentiment over Student-submitted concerns. The integrated Faculty-intake implementation therefore records the actual author, uses current class or explicit adviser authority, requires Student-visible wording, and suppresses sentiment for Faculty-authored text. Its exact permissions and acknowledgment are implementation choices, not institutional approval. Working acceptance remains tracked in [FACULTY_INTAKE_HANDOFF.md](FACULTY_INTAKE_HANDOFF.md).
+
+These updates change application behavior and documentation, not the supplied manuscript. Live multi-participant transcription, reliable generated summaries, representative model evaluation and human acceptance remain unresolved. Historical implementation-status passages below must not be read as the current feature inventory.
+
 ## Latest AI scope comparison September 21 2026
 
 The latest supplied source is **partial 2**. It adds detailed model recommendations and review workflows while retaining the earlier architecture and functional requirements. The newer recommendations inform implementation planning; they do not demonstrate adviser approval, implemented models, validated accuracy or a resolved replacement of every earlier engine requirement. [AI_MODEL_ROADMAP.md](AI_MODEL_ROADMAP.md) translates the comparison into implementation and evaluation tasks.

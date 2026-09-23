@@ -1,7 +1,7 @@
 @extends('layouts.dashboard')
 @section('title','Consultation queue - CONSULTA.AI')
 @section('content')
-<div class="page-heading"><div><h1>Consultation queue</h1></div></div>
+<div class="page-heading"><div><h1>Consultation queue</h1></div><a class="btn btn-charcoal" href="{{ route('faculty.requests.create') }}">Initiate consultation</a></div>
 <div class="app-card">
 <form method="GET" class="row g-2 mb-3"><div class="col-lg-5"><input name="search" value="{{ request('search') }}" class="form-control" placeholder="Reference, concern, or student"></div><div class="col-lg-2"><select name="priority" class="form-select"><option value="">All priorities</option>@foreach(['Urgent','High','Normal','Low'] as $priority)<option @selected(request('priority')===$priority)>{{ $priority }}</option>@endforeach</select></div><div class="col-lg-3"><select name="status" class="form-select"><option value="">All statuses</option>@foreach(['submitted','faculty_review','schedule_proposed','reschedule_requested','appointment_confirmed','completed','no_show','cancelled','follow_up','rejected'] as $status)<option value="{{ $status }}" @selected(request('status')===$status)>{{ str($status)->replace('_',' ')->title() }}</option>@endforeach</select></div><div class="col-lg-2 d-grid"><button class="btn btn-outline-charcoal">Apply</button></div></form>
 <div class="table-responsive"><table class="table"><thead><tr><th>Reference</th><th>Student</th><th>Concern</th><th>Study-load context</th><th>Automated suggestion</th><th>Priority</th><th>Status</th><th></th></tr></thead><tbody>

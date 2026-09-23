@@ -1,5 +1,15 @@
 # Version 3.0 system readiness plan
 
+## September 24 Faculty-initiation checkpoint
+
+Faculty can initiate a consultation for an eligible current class student or explicitly assigned advisee, with actual author tracking and Student-visible concern text. Requests retain human review, private clarification and Student appointment confirmation. Faculty-authored AI previews omit sentiment and its priority factor.
+
+Final full isolated regression: **940 tests / 7,118 assertions**; focused38/231. Actual MySQL8 focused38/228 preceded the final explanation-only correction; separate populated SQLite/MySQL probes preserve30 original tables and13/11 guards, and eight native races plus real audit-failure rollback pass. Eleven actual browser groups, including real local model inference and the corrected source explanation, passed. All64 fictional landing images pass navigation/mobile/keyboard/no-script checks.
+
+Working000090 followed verified backup `before-migration-20260923-224232-6ee254.sqlite`, preserving29 prior non-migration tables/all original values,18corecounts, UTC instants,13 prior guards and the private OCR inventory. Old origins remain null/null; two new guards are verified. No new table. Health is200; five-role23-page navigation plus two request details and actual sample OCR pass without academic/case/draft/adviser/clarification saves. Publication verification is pending. See [FACULTY_INTAKE_HANDOFF.md](FACULTY_INTAKE_HANDOFF.md).
+
+Whole-system90% readiness remains unverified. Functional scheduling settings000100, Faculty-only TrOCR preprocessing and transcription are separate private work. Reliable summaries, retrieval, representative institutional evaluation, deployment and human acceptance remain open. Earlier checkpoints are historical.
+
 ## September 24 verified teaching-assignment checkpoint
 
 Admin teaching-load import is implemented, verified and deployed locally. Final full isolated regression: **902 tests / 6,887 assertions**. Actual MySQL8.0.46 passed146 focused tests/1,087 assertions, with its single DDL skip replaced by a populated preservation probe; nine real races and a native audit-failure rollback passed. SQLite/MySQL probes preserved30 original tables and13/11 guards. Eleven browser groups produced13 fictional captures. Standard read5/5 fields and32/32 cells from the PNG; selected PDF page2 read4/5 and32/32, requiring one explicit Faculty-ID correction. This is bounded evidence, not general perfect recognition.
@@ -83,7 +93,7 @@ User rule: descriptions and system overviews belong only on the landing page. Ot
 | ID | Requirement to demonstrate and test | Status |
 | --- | --- | --- |
 | R01 | Five-role sign-in, inactive-account denial, own profile/password | Passed new-copy automated checks |
-| R02 | Professional task pages, landing guide, responsive controls | Passed:62fictional walkthrough screens, concise account/intake/clarification controls, mobile, keyboard and no-script landing checks |
+| R02 | Professional task pages, landing guide, responsive controls | Passed:64fictional walkthrough screens, concise account/intake/clarification controls, mobile, keyboard and no-script landing checks |
 | R03 | Students cannot read staff-only notes; unrelated offices cannot open cases; Admin cannot decide cases | Passed scoped list/detail/report/write checks |
 | R04 | Exact referral recipient, minimum-necessary context, valid acceptance/decline flow | Passed recipient/visibility/transitions and manual office handoff: accepted/in-progress recipients can record intervention work, unfinished work blocks terminal referral actions, and resolved/declined recipients retain permitted history without writes; institutional workflow acceptance pending |
 | R05 | Requests use current verified enrollment and exact active term/EDP/instructor | Passed invalid/historical/dropped/ambiguous mapping checks |
@@ -102,10 +112,10 @@ User rule: descriptions and system overviews belong only on the landing page. Ot
 | R18 | Action plans, student acknowledgment, due dates and follow-up | Passed manual drafts/edit/publication, acknowledgment, deadlines, staff outcomes/history, lifecycle/privacy/revision/audit and automatic task reminders; repeat-meeting integration passed; generated recommendations pending |
 | R19 | Dean decisions with reason; Guidance interventions/aftercare | Passed private draft/publication/sharing, reasons/results/history, exact-referral access, lifecycle/privacy/revision checks and automatic office follow-up reminders; repeat-meeting integration passed; official forms and generated assistance pending |
 | R20 | Login protection/recovery and authorized staff account administration | Reset/verification expiry, single use, session rejection, signed links and unavailable-mail policy passed with fake delivery and actual browser forms. Admin creates/edits Student, Faculty, Dean and Guidance accounts with immutable access scopes and guarded deletion. Real mail delivery and manuscript numeric-code/activation reconciliation remain pending |
-| R21 | Clarification, faculty-initiated intake, reopening/recurrence where required | Reasoned reopening and repeated appointments passed. Clarification backend/HTTP/native/browser checks and guarded working deployment passed; Faculty intake remains a private subsequent draft. |
+| R21 | Clarification, faculty-initiated intake, reopening/recurrence where required | Reasoned reopening and repeated appointments passed. Clarification backend/HTTP/native/browser checks and guarded working deployment passed; Faculty intake is verified:38 focused tests/231 assertions, full940/7118, active MySQL preservation/races and actual browser checks pass. Working000090 preservation,23-page five-role navigation plus two request details and sample OCR passed. |
 | R22 | AI requirements match manuscript; actual model execution and human review | Standard/PDF OCR, optional student TrOCR and local mDeBERTa/XLM-RoBERTa preview have actual evidence and measured limitations. Student verified import is tested. Faculty reviewed import is tested; Faculty TrOCR quality, reliable summary generation, transcription and semantic retrieval remain unfinished; failed local summary candidates remain disabled |
 | R23 | Complete five-role demonstration, restart/backup checks and user acceptance | Automated five-role flow, working navigation/OCR, complete fictional database/private-file/key restore, missing-file/key failure controls, retained sessions after restart and reminder deduplication passed. Human/adviser acceptance, offsite custody, deployment supervision and MySQL recovery remain pending; see RECOVERY_REHEARSAL_HANDOFF.md |
-| R24 | Manuscript, diagrams, schema and feature claims match implementation | Current table inventory and implementation relationship diagrams documented through000080 in DATA_MODEL.md and SCHEMA_RELATIONSHIPS.md. Manuscript revisions, conflicting model recommendations and institutional acceptance remain pending. |
+| R24 | Manuscript, diagrams, schema and feature claims match implementation | Current table inventory and implementation relationship diagrams documented through active000090 in DATA_MODEL.md and SCHEMA_RELATIONSHIPS.md; working000090 upgrade preserves existing records. Manuscript revisions, conflicting model recommendations and institutional acceptance remain pending. |
 
 ## Work order
 

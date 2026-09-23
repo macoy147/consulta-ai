@@ -43,6 +43,7 @@ $hadEnrollmentRevision = Schema::hasColumn('study_loads', 'enrollment_revision')
 $hadStudentAdvisers = Schema::hasTable('student_adviser_assignments');
 $hadClarifications = Schema::hasTable('request_clarifications');
 $hadFacultyVerification = Schema::hasColumn('faculty_assignments', 'verified_at');
+$hadConsultationOrigin = Schema::hasColumn('consultation_requests', 'initiation_source');
 
 $tables = ['users','subjects','academic_terms','study_loads','staff_profiles','student_profiles',
     'class_offerings','faculty_assignments','concern_categories','study_load_items','consultation_requests',
@@ -135,6 +136,15 @@ if (Schema::hasColumn('faculty_assignments', 'verified_at') && !$hadFacultyVerif
         }
     }
 }
+if (Schema::hasColumn('consultation_requests', 'initiation_source') && !$hadConsultationOrigin) {
+    $guardNames = ['consultation_origin_valid_insert', 'consultation_origin_immutable_update'];
+    if (!Schema::hasColumn('consultation_requests', 'initiated_by')
+        || DB::table('consultation_requests')->whereNotNull('initiation_source')->orWhereNotNull('initiated_by')->exists()
+        || array_diff($guardNames, array_keys($triggers()))) {
+        fwrite(STDERR, "Consultation authors were inferred or their guards are missing. Review the retained backup.\n");
+        exit(1);
+    }
+}
 if ($pdo->query('PRAGMA integrity_check')->fetchColumn() !== 'ok' || $pdo->query('PRAGMA foreign_key_check')->fetchAll()) {
     fwrite(STDERR, "Post-migration database integrity failed. Review the retained backup.\n");
     exit(1);
@@ -148,6 +158,7 @@ file_put_contents($backup.'.verification.json', json_encode([
     'empty_adviser_roster_verified'=>Schema::hasTable('student_adviser_assignments') && !$hadStudentAdvisers,
     'empty_clarification_history_and_guards_verified'=>Schema::hasTable('request_clarifications') && !$hadClarifications,
     'nullable_faculty_verification_verified'=>Schema::hasColumn('faculty_assignments', 'verified_at') && !$hadFacultyVerification,
+    'unrecorded_consultation_origins_and_guards_verified'=>Schema::hasColumn('consultation_requests', 'initiation_source') && !$hadConsultationOrigin,
     'integrity'=>'ok', 'foreign_key_errors'=>0,
 ], JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR));
 echo "Development upgrade complete. Existing core record counts unchanged.\n";

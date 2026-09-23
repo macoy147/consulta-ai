@@ -1,6 +1,6 @@
 # Schema relationships
 
-These diagrams describe the implemented foreign-key relationships through migration000080. The schema contains28application tables and two infrastructure tables. Each arrow points from a record to its referenced parent; arrows do not imply record access or permission to delete. The [table inventory](DATA_MODEL.md) describes each table's purpose.
+These diagrams describe the implemented foreign-key relationships through migration000090. The schema contains28application tables and two infrastructure tables. Each arrow points from a record to its referenced parent; arrows do not imply record access or permission to delete. The [table inventory](DATA_MODEL.md) describes each table's purpose.
 
 ## Academic records and routing
 
@@ -35,6 +35,7 @@ Reviewed teaching imports retain a source reference, actual verifier, UTC time a
 ```mermaid
 flowchart LR
     consultation_requests -->|student_id and assigned_faculty_id| users
+    consultation_requests -->|initiated_by, nullable| users
     consultation_requests -->|academic_term_id| academic_terms
     consultation_requests -->|study_load_item_id| study_load_items
     consultation_requests -->|concern_category_id| concern_categories
@@ -54,6 +55,8 @@ flowchart LR
     case_events -->|consultation_case_id| consultation_cases
     case_events -->|appointment_id| appointments
 ```
+
+New requests retain immutable Student or Faculty authorship. Older null/null origins remain unrecorded; the author foreign key restricts physical deletion, while soft deletion retains history. Origin does not alter case permissions or replace Student confirmation. Working000090 deployment is tracked in [FACULTY_INTAKE_HANDOFF.md](FACULTY_INTAKE_HANDOFF.md).
 
 The database allows at most one case and one initial assessment per request; submission creates them together. A case can have multiple numbered meetings, with a unique case/meeting-number pair. Its nullable current-appointment pointer is unique and must reference a meeting belonging to that case; lifecycle services verify this ownership before acting.
 

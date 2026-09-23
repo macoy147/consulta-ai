@@ -1,5 +1,15 @@
 # Version 2.0 milestone and 3.0 development
 
+## September 24 Faculty-initiation checkpoint
+
+Faculty can initiate a consultation for an eligible current class student or explicitly assigned advisee, with actual author tracking and Student-visible concern text. Requests retain human review, private clarification and Student appointment confirmation. Faculty-authored AI previews omit sentiment and its priority factor.
+
+Final full isolated regression: **940 tests / 7,118 assertions**; focused38/231. Actual MySQL8 focused38/228 preceded the final explanation-only correction; separate populated SQLite/MySQL probes preserve30 original tables and13/11 guards, and eight native races plus real audit-failure rollback pass. Eleven actual browser groups, including real local model inference and the corrected source explanation, passed. All64 fictional landing images pass navigation/mobile/keyboard/no-script checks.
+
+Working000090 followed verified backup `before-migration-20260923-224232-6ee254.sqlite`, preserving29 prior non-migration tables/all original values,18corecounts, UTC instants,13 prior guards and the private OCR inventory. Old origins remain null/null; two new guards are verified. No new table. Health is200; five-role23-page navigation plus two request details and actual sample OCR pass without academic/case/draft/adviser/clarification saves. Publication verification is pending. See [FACULTY_INTAKE_HANDOFF.md](FACULTY_INTAKE_HANDOFF.md).
+
+Whole-system90% readiness remains unverified. Functional scheduling settings000100, Faculty-only TrOCR preprocessing and transcription are separate private work. Reliable summaries, retrieval, representative institutional evaluation, deployment and human acceptance remain open. Earlier checkpoints are historical.
+
 ## September 24 verified teaching-assignment checkpoint
 
 Admin teaching-load import is implemented, verified and deployed locally. Final full isolated regression: **902 tests / 6,887 assertions**. Actual MySQL8.0.46 passed146 focused tests/1,087 assertions, with its single DDL skip replaced by a populated preservation probe; nine real races and a native audit-failure rollback passed. SQLite/MySQL probes preserved30 original tables and13/11 guards. Eleven browser groups produced13 fictional captures. Standard read5/5 fields and32/32 cells from the PNG; selected PDF page2 read4/5 and32/32, requiring one explicit Faculty-ID correction. This is bounded evidence, not general perfect recognition.

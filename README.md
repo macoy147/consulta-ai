@@ -17,7 +17,7 @@ Version 3.0 includes student and faculty document OCR, local concern-analysis pr
 | Academic records and routing | Connects verified enrollment, academic terms, EDP offerings and instructor assignments. Each class supports multiple meeting days and times, and subject concerns route to the responsible faculty member. |
 | Intake assignments | Lets administrators designate the faculty adviser, Dean and Guidance/SAO recipients for new non-subject requests. |
 | Student advisers | Assigns a Faculty adviser to an individual student for the current academic term. General advising requests use the designated adviser while subject concerns retain their verified instructor. |
-| Consultation requests | Organizes concerns by category and priority, with faculty review and reasoned assessment overrides. |
+| Consultation requests | Organizes Student submissions and Faculty-initiated academic consultations by category and priority. Requests retain their recorded author and require faculty review, with reasoned assessment overrides. |
 | Request clarification | Lets the assigned faculty member ask the student a question before review. Answers and reasoned cancellations retain their history, and unanswered questions pause review and scheduling. |
 | Appointment scheduling | Supports faculty proposals, student confirmation, rescheduling and numbered follow-up meetings while retaining previous schedules and attendance. Availability and schedule conflicts are checked for each proposal. |
 | Case documentation | Keeps consultation notes, attendance, case status and activity history within the authorized case workspace. |
@@ -39,7 +39,7 @@ The landing page presents the system overview and visual walkthrough. Working pa
 | Role | Responsibilities |
 | --- | --- |
 | Student | Submit concerns, respond to appointments, review personal case history, manage OCR drafts and acknowledge published action plans. |
-| Faculty | Review assigned academic requests and teaching-load OCR drafts, propose schedules, record attendance and consultation notes, manage referrals and maintain action plans. |
+| Faculty | Initiate academic consultations for eligible current class students or explicitly assigned advisees, review assigned requests and teaching-load OCR drafts, propose schedules, record attendance and consultation notes, manage referrals and maintain action plans. |
 | Dean | Review authorized academic cases, record decisions, coordinate referrals and monitor department activity. |
 | Guidance / SAO | Manage assigned support cases and incoming referrals, document interventions, complete follow-up and review permitted reports. |
 | Administrator | Manage Student, Faculty, Dean and Guidance/SAO accounts, intake recipients, academic routing data and verified enrollment; review audit logs and aggregate reports. |
@@ -51,12 +51,14 @@ Non-subject intake can use a designated active recipient or the sole eligible ac
 ## Consultation workflow
 
 1. **Academic verification:** the administrator maintains the current term and class offerings, verifies instructor assignments manually or through a reviewed teaching load, then verifies student enrollment through manual entry or a reviewed study-load import.
-2. **Request submission:** the student submits a concern and selects a verified subject when relevant. The system identifies the responsible instructor or office.
+2. **Consultation initiation:** a student submits a concern and selects a verified subject when relevant; the system identifies the responsible instructor or office. Faculty can initiate an academic consultation for a student in their current verified class or explicit adviser roster. The student can read the Faculty-authored concern and see who initiated it.
 3. **Faculty review:** the assigned faculty member can request clarification from the student, then review the suggested category and priority, accept the assessment or record an override. Each question must be answered or cancelled before review continues.
 4. **Appointment agreement:** faculty propose an available time. The student confirms, requests a different schedule or cancels.
 5. **Consultation documentation:** the provider records attendance after the meeting and maintains permitted case notes.
 6. **Referral and follow-up:** staff refer the case when another office is needed or publish an action plan for student acknowledgment and subsequent task updates. Assigned faculty can propose another meeting in the same open case after the previous meeting finishes; each meeting requires its own student confirmation.
 7. **Case resolution:** authorized staff record a closure reason after outstanding work is addressed. Reopening retains the earlier case history.
+
+Faculty initiation requires an explicit acknowledgment that its concern may be shared with the student. Current academic authority limits the selection list; historical case access or a Faculty title does not create a student directory. Sentiment is omitted from AI previews of Faculty-authored concerns, and Student confirmation remains required for an appointment. Older requests without recorded author metadata are labeled accordingly.
 
 This sequence describes the academic consultation path. Office-routed concerns follow the receiving office's case and referral permissions.
 
@@ -90,7 +92,7 @@ Assigned faculty can run **AI concern review** on a pending academic request. Lo
 
 ## Screenshots
 
-The following screens use fictional demonstration records. The landing page includes a 62-screen walkthrough.
+The following screens use fictional demonstration records. The landing page includes a 64-screen walkthrough.
 
 ### Intake assignments and account administration
 
@@ -135,6 +137,16 @@ Select a PDF page, compare its preview with the recognized details, and review t
 Optional TrOCR returns editable fields from a local printed-text model. The original reading remains available while the student checks and corrects the draft.
 
 ![Local TrOCR reader with fictional, unverified results](public/images/page-tour/student-study-load-trocr.png)
+
+### Faculty-initiated consultations
+
+Choose an eligible current class student or explicitly assigned advisee and record an academic concern for Student visibility.
+
+![Faculty initiating a consultation for a fictional enrolled student](public/images/page-tour/faculty-initiate-consultation.png)
+
+The student sees the Faculty author and concern. Faculty review and Student appointment confirmation remain separate steps.
+
+![Student viewing a fictional Faculty-initiated consultation](public/images/page-tour/student-faculty-origin-request.png)
 
 ### Teaching-load OCR
 

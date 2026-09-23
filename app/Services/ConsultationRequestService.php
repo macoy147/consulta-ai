@@ -14,6 +14,7 @@ class ConsultationRequestService
 
     public function submit(User $student, array $input): ConsultationRequest
     {
+        if (array_intersect(array_keys($input), ['initiation_source', 'initiated_by'])) throw ValidationException::withMessages(['initiation_source' => 'The consultation author is recorded by the system.']);
         $data = Validator::make($input, [
             'study_load_item_id' => ['nullable', 'integer', 'exists:study_load_items,id'],
             'concern_title' => ['required', 'string', 'min:5', 'max:180'],
@@ -78,7 +79,7 @@ class ConsultationRequestService
             $category = ConcernCategory::where('category_code', $assessment['category_code'])->sharedLock()->firstOrFail();
             // Use the database-assigned ID, not max(id)+1. The temporary reference never leaves this transaction.
             $consultation = ConsultationRequest::create([
-                'request_number' => 'PENDING-'.Str::ulid(), 'student_id' => $student->id, 'academic_term_id' => $term->id,
+                'request_number' => 'PENDING-'.Str::ulid(), 'initiation_source' => 'student', 'initiated_by' => $student->id, 'student_id' => $student->id, 'academic_term_id' => $term->id,
                 'study_load_item_id' => $item?->id, 'concern_category_id' => $category->id, 'assigned_faculty_id' => $faculty->id,
                 'request_type' => $assessment['request_type'], 'concern_title' => $data['concern_title'],
                 'concern_description' => $data['concern_description'], 'priority' => $assessment['priority'],
@@ -103,7 +104,7 @@ class ConsultationRequestService
                 'case_status' => 'open', 'priority' => $assessment['priority'], 'opened_at' => now()]);
             app(NotificationService::class)->requestSubmitted($case);
             app(AuditService::class)->log('request.created', $student, $consultation,
-                ['assigned_user_id' => $faculty->id, 'assigned_role' => $faculty->role, 'academic_term_id' => $term->id]);
+                ['assigned_user_id' => $faculty->id, 'assigned_role' => $faculty->role, 'academic_term_id' => $term->id, 'initiation_source' => 'student', 'initiated_by' => $student->id]);
             return $consultation;
         }, 3);
     }
