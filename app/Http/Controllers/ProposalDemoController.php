@@ -15,6 +15,7 @@ use App\Models\RoutingDecision;
 use App\Models\StudyLoad;
 use App\Models\StudyLoadItem;
 use App\Models\User;
+use App\Services\ClarificationService;
 use App\Services\SmartSchedulingService;
 use App\Services\CaseLifecycleService;
 use App\Services\AutomatedTriageService;
@@ -163,7 +164,8 @@ class ProposalDemoController extends Controller
 
     public function requests()
     {
-        return view('proposal.requests', ['requests' => ConsultationRequest::where('student_id', Auth::id())->with(['faculty','studyLoadItem.classOffering.subject','appointmentSchedule'])->latest()->get()]);
+        return view('proposal.requests', ['requests' => ConsultationRequest::where('student_id', Auth::id())->with(['faculty','studyLoadItem.classOffering.subject','appointmentSchedule'])
+            ->withExists(['clarificationRounds as clarification_pending' => fn ($rounds) => $rounds->where('status', 'awaiting_response')])->latest()->get()]);
     }
 
     public function createRequest()
@@ -180,7 +182,7 @@ class ProposalDemoController extends Controller
     public function studentShow(ConsultationRequest $consultationRequest)
     {
         abort_unless($consultationRequest->student_id === Auth::id(), 403);
-        return view('proposal.request-show', ['item'=>$consultationRequest->load(['faculty','studyLoadItem.classOffering.subject','routingDecisions.target','triageLog.suggestedCategory','appointmentSchedule']), 'facultyView'=>false, 'candidates'=>collect()]);
+        return view('proposal.request-show', ['item'=>$consultationRequest->load(['faculty','studyLoadItem.classOffering.subject','routingDecisions.target','triageLog.suggestedCategory','appointmentSchedule']), 'facultyView'=>false, 'candidates'=>collect()] + $this->clarificationView($consultationRequest));
     }
 
     public function studentAppointments()
@@ -228,7 +230,8 @@ class ProposalDemoController extends Controller
 
     public function facultyQueue(Request $request)
     {
-        $query=$this->facultyRequestQuery()->with(['student','studyLoadItem.classOffering.subject','triageLog.suggestedCategory','appointmentSchedule']);
+        $query=$this->facultyRequestQuery()->with(['student','studyLoadItem.classOffering.subject','triageLog.suggestedCategory','appointmentSchedule'])
+            ->withExists(['clarificationRounds as clarification_pending' => fn ($rounds) => $rounds->where('status', 'awaiting_response')]);
         if($request->filled('search')){$search=$request->string('search');$query->where(fn($q)=>$q->where('request_number','like',"%{$search}%")->orWhere('concern_title','like',"%{$search}%")->orWhereHas('student',fn($s)=>$s->where('name','like',"%{$search}%")));}
         if($request->filled('priority'))$query->where('priority',$request->string('priority'));
         if($request->filled('status'))$query->where('request_status',$request->string('status'));
@@ -238,15 +241,17 @@ class ProposalDemoController extends Controller
     public function facultyShow(ConsultationRequest $consultationRequest)
     {
         $this->authorizeFacultyRequest($consultationRequest);
-        return view('proposal.request-show',['item'=>$consultationRequest->load(['student','studyLoadItem.classOffering.subject','routingDecisions.target','triageLog.suggestedCategory','appointmentSchedule']),'facultyView'=>true,'candidates'=>$this->scheduling->recommendSlots($consultationRequest,10)]);
+        return view('proposal.request-show',['item'=>$consultationRequest->load(['student','studyLoadItem.classOffering.subject','routingDecisions.target','triageLog.suggestedCategory','appointmentSchedule']),'facultyView'=>true,'candidates'=>$this->scheduling->recommendSlots($consultationRequest,10)] + $this->clarificationView($consultationRequest));
     }
 
-    public function acceptSuggestion(ConsultationRequest $consultationRequest)
+    public function acceptSuggestion(Request $http, ConsultationRequest $consultationRequest)
     {
         $this->authorizeFacultyRequest($consultationRequest);
-        $this->lifecycle->withLockedCase($consultationRequest->consultationCase, function($locked, $case, $appointment){
-            $this->authorizeFacultyRequest($locked);
+        $clarificationHead = $this->clarificationHead($http);
+        $this->lifecycle->withLockedCase($consultationRequest->consultationCase, function($locked, $case, $appointment, $participants) use ($clarificationHead) {
+            $this->authorizeLockedFacultyReview($locked, $participants);
             $this->assertAwaitingReview($locked);
+            app(ClarificationService::class)->assertHead($locked, ...$clarificationHead);
             abort_if($locked->reviewed_at, 409, 'This assessment was already reviewed. Refresh the page.');
             $before = $this->lifecycle->snapshot($locked, $case, $appointment);
             $assessment=$locked->triageLog;
@@ -264,9 +269,11 @@ class ProposalDemoController extends Controller
     {
         $this->authorizeFacultyRequest($consultationRequest);
         $data=$request->validate(['concern_category_id'=>['required',Rule::exists('concern_categories','id')->where('is_active',true)->whereNot('category_code','student_welfare')],'priority'=>['required',Rule::in(['Low','Normal','High','Urgent'])],'review_notes'=>['required','string','min:5','max:500']]);
-        $this->lifecycle->withLockedCase($consultationRequest->consultationCase, function ($locked, $case, $appointment) use ($data) {
-            $this->authorizeFacultyRequest($locked);
+        $clarificationHead = $this->clarificationHead($request);
+        $this->lifecycle->withLockedCase($consultationRequest->consultationCase, function ($locked, $case, $appointment, $participants) use ($data, $clarificationHead) {
+            $this->authorizeLockedFacultyReview($locked, $participants);
             $this->assertAwaitingReview($locked);
+            app(ClarificationService::class)->assertHead($locked, ...$clarificationHead);
             abort_if($locked->reviewed_at, 409, 'This assessment was already reviewed. Refresh the page.');
             $before = $this->lifecycle->snapshot($locked, $case, $appointment);
             abort_unless($locked->triageLog, 422, 'The automated assessment is missing.');
@@ -290,9 +297,11 @@ class ProposalDemoController extends Controller
     {
         $this->authorizeFacultyRequest($consultationRequest);
         $data=$request->validate(['reason'=>['required','string','min:5','max:500']]);
-        $this->lifecycle->withLockedCase($consultationRequest->consultationCase, function ($locked, $case) use ($data) {
-            $this->authorizeFacultyRequest($locked);
+        $clarificationHead = $this->clarificationHead($request);
+        $this->lifecycle->withLockedCase($consultationRequest->consultationCase, function ($locked, $case, $appointment, $participants) use ($data, $clarificationHead) {
+            $this->authorizeLockedFacultyReview($locked, $participants);
             $this->assertAwaitingReview($locked);
+            app(ClarificationService::class)->assertHead($locked, ...$clarificationHead);
             // Review rejection applies only before any appointment exists.
             $this->lifecycle->updateCase($case, Auth::user(), 'rejected', $data['reason'], 0, 0);
             $locked->update(['reviewed_at' => now(), 'reviewed_by' => Auth::id()]);
@@ -413,6 +422,30 @@ class ProposalDemoController extends Controller
             ->whereHas('classOffering', fn ($offering) => $offering->where('academic_term_id', $load->academic_term_id)
                 ->where('status', 'active')->whereHas('subject', fn ($subject) => $subject->where('is_active', true))),
             'items.classOffering.subject', 'items.classOffering.meetings', 'items.classOffering.activeFacultyAssignment.faculty']);
+    }
+
+    private function clarificationView(ConsultationRequest $request): array
+    {
+        $service = app(ClarificationService::class);
+        $state = $service->presentation($request, Auth::user());
+        return ['clarificationState' => $state,
+            'clarifications' => $state['can_read'] ? $service->forRequest($request, Auth::user()) : collect()];
+    }
+
+    private function authorizeLockedFacultyReview(ConsultationRequest $request, \Illuminate\Support\Collection $participants): void
+    {
+        $actor = $participants->get(Auth::id());
+        abort_unless($actor && $actor->isFaculty() && $actor->account_status === 'active' && !$actor->trashed()
+            && $request->assigned_faculty_id === $actor->id && CaseAccess::canManage($request->consultationCase, $actor), 403);
+    }
+
+    private function clarificationHead(Request $http): array
+    {
+        $input = $http->validate([
+            'clarification_id' => ['sometimes', 'required', 'integer', 'min:0', 'max:4294967294'],
+            'clarification_revision' => ['sometimes', 'required', 'integer', 'min:0', 'max:4294967294'],
+        ]);
+        return [(int) ($input['clarification_id'] ?? 0), (int) ($input['clarification_revision'] ?? 0)];
     }
 
     private function assertAwaitingReview(ConsultationRequest $request): void

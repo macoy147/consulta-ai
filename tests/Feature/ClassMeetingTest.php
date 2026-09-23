@@ -211,7 +211,11 @@ class ClassMeetingTest extends TestCase
         $this->assertSame('13:15:27', $offering->start_time);
         $this->assertSame('14:30:41', $offering->end_time);
         $log = AuditLog::where('action','academic.offering_created')->sole();
-        $this->assertSame(['status'=>'active','academic_term_id'=>$this->term->id,'item_count'=>2,'record_revision'=>1], $log->facts);
+        $expectedFacts = ['status'=>'active','academic_term_id'=>$this->term->id,'item_count'=>2,'record_revision'=>1];
+        $actualFacts = $log->facts;
+        ksort($expectedFacts);
+        ksort($actualFacts);
+        $this->assertSame($expectedFacts, $actualFacts);
         $this->assertSame($this->admin->id, $log->actor_user_id);
         $this->assertStringNotContainsString('Private room', $log->toJson());
     }

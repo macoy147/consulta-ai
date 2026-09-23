@@ -204,8 +204,12 @@ class ReportTest extends TestCase
             foreach(['Private','CASE-REPORT','CR-REPORT','RF-REPORT','student@consulta.ai','faculty@consulta.ai'] as $secret) $this->assertStringNotContainsString($secret,$xml);
             $this->assertStringContainsString('2026-09-18',$xml);
             $log=AuditLog::where('action','report.exported')->where('actor_user_id',$this->{$role}->id)->sole();
-            $this->assertSame(['role'=>$this->{$role}->role,'from'=>'2026-09-18','to'=>'2026-09-18',
-                'case_count'=>$this->report($this->{$role})['counts']['requests'],'referral_count'=>$this->report($this->{$role})['counts']['referrals']],$log->facts);
+            $expectedFacts=['role'=>$this->{$role}->role,'from'=>'2026-09-18','to'=>'2026-09-18',
+                'case_count'=>$this->report($this->{$role})['counts']['requests'],'referral_count'=>$this->report($this->{$role})['counts']['referrals']];
+            $actualFacts=$log->facts;
+            // Object-key order is not stable across native JSON database implementations.
+            ksort($expectedFacts);ksort($actualFacts);
+            $this->assertSame($expectedFacts,$actualFacts);
             $this->assertNull($log->subject_id);
         }
     }

@@ -49,8 +49,12 @@ class StudentAdviserAssignmentTest extends TestCase
         $this->assertSame($this->term->id,$assignment->academic_term_id);$this->assertSame(1,$assignment->revision);
         $this->assertSame('assigned',$assignment->mode);$this->assertNull($this->faculty->position_title);
         $audit=AuditLog::where('action','academic.adviser_updated')->sole();
-        $this->assertSame(['student_user_id'=>$this->student->id,'academic_term_id'=>$this->term->id,'faculty_user_id'=>$this->faculty->id,
-            'adviser_mode'=>'assigned','record_revision'=>1],$audit->facts);
+        $expectedFacts=['student_user_id'=>$this->student->id,'academic_term_id'=>$this->term->id,'faculty_user_id'=>$this->faculty->id,
+            'adviser_mode'=>'assigned','record_revision'=>1];
+        $actualFacts=$audit->facts;
+        // Native JSON columns may reorder object keys; values and types must remain exact.
+        ksort($expectedFacts);ksort($actualFacts);
+        $this->assertSame($expectedFacts,$actualFacts);
         $this->assertSame($before,IntakeRoute::all()->map->getAttributes()->all());
     }
     public function test_two_students_can_have_distinct_advisers(): void

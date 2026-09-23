@@ -21,9 +21,9 @@ class CaseLifecycleService
     {
         return DB::transaction(function () use ($case, $action) {
             $snapshot = ConsultationCase::with(['request', 'appointment'])->findOrFail($case->id);
-            User::whereIn('id', array_filter([$snapshot->student_id, $snapshot->assigned_user_id,
+            $participants = User::withTrashed()->whereIn('id', array_filter([$snapshot->student_id, $snapshot->assigned_user_id,
                 $snapshot->request?->assigned_faculty_id, $snapshot->appointment?->provider_user_id]))
-                ->orderBy('id')->lockForUpdate()->get();
+                ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             $request = ConsultationRequest::whereKey($snapshot->consultation_request_id)->lockForUpdate()->firstOrFail();
             $locked = ConsultationCase::whereKey($case->id)->lockForUpdate()->firstOrFail();
             $meetings = AppointmentSchedule::where('consultation_case_id', $locked->id)->orderBy('id')->lockForUpdate()->get();
@@ -38,7 +38,7 @@ class CaseLifecycleService
             $locked->setRelation('appointments', $meetings);
             $request->setRelation('consultationCase', $locked);
             $request->setRelation('appointmentSchedule', $appointment);
-            return $action($request, $locked, $appointment);
+            return $action($request, $locked, $appointment, $participants);
         }, 5);
     }
 
@@ -187,6 +187,7 @@ class CaseLifecycleService
             abort_unless(CaseAccess::canManage($locked, $actor), 403);
             $this->assertAppointmentHead($appointment, $expectedHeadId, $expectedRevision);
             $this->assertOpen($locked);
+            app(ClarificationService::class)->assertNoPending($request);
             $closing = in_array($status, ['resolved', 'closed', 'rejected'], true);
             if ($closing && mb_strlen(trim($reason ?? '')) < 5) {
                 throw ValidationException::withMessages(['resolution_summary' => 'Enter a reason with at least 5 characters.']);

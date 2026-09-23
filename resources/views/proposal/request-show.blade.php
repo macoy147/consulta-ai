@@ -8,8 +8,8 @@
     $case = $item->consultationCase;
     $caseOpen = $case && !in_array($case->case_status, ['resolved', 'closed', 'rejected', 'cancelled'], true);
     $hasMeetings = $case && $case->appointments()->exists();
-    $canReview = $facultyView && $caseOpen && !$hasMeetings && in_array($item->request_status, ['submitted', 'faculty_review'], true);
-    $canPropose = $facultyView && $caseOpen && !$hasMeetings && $item->reviewed_at && $item->request_status === 'faculty_review' && !$appointment;
+    $canReview = !$clarificationState['pending_id'] && $facultyView && $caseOpen && !$hasMeetings && in_array($item->request_status, ['submitted', 'faculty_review'], true);
+    $canPropose = !$clarificationState['pending_id'] && $facultyView && $caseOpen && !$hasMeetings && $item->reviewed_at && $item->request_status === 'faculty_review' && !$appointment;
     $canReschedule = $facultyView && $caseOpen && $item->request_status === 'reschedule_requested'
         && $appointment?->status === 'reschedule_requested';
 @endphp
@@ -44,6 +44,8 @@
             @if($item->routingDecisions->first())<div class="system-note mt-3"><strong>Routing basis:</strong> {{ $item->routingDecisions->first()->routing_reason }}</div>@endif
         </section>
 
+        @include('proposal.partials.request-clarifications')
+
         @if($facultyView)
         @if(!$item->reviewed_at && $canReview)
         <section id="concern-ai-review" class="app-card" data-analyze-url="{{ route('faculty.requests.analyze', $item) }}">
@@ -77,11 +79,13 @@
             @if(!$item->reviewed_at && $canReview)
                 <div class="action-row">
                     <form method="POST" action="{{ route('faculty.requests.accept',$item) }}" onsubmit="return confirm('Accept the automatically generated category and priority?')">@csrf
+                        <input type="hidden" name="clarification_id" value="{{ $clarificationState['latest_id'] }}"><input type="hidden" name="clarification_revision" value="{{ $clarificationState['revision'] }}">
                         <button class="btn btn-charcoal">Accept automated suggestion</button>
                     </form>
                     <details id="concern-review-details" class="flex-grow-1">
                         <summary class="btn btn-outline-charcoal">Modify suggestion</summary>
                         <form id="concern-review-form" method="POST" action="{{ route('faculty.requests.review',$item) }}" class="form-section mt-3">@csrf
+                        <input type="hidden" name="clarification_id" value="{{ $clarificationState['latest_id'] }}"><input type="hidden" name="clarification_revision" value="{{ $clarificationState['revision'] }}">
                             <div class="row g-3">
                                 <div class="col-md-6"><label for="concern-review-category" class="form-label">Correct category</label><select id="concern-review-category" name="concern_category_id" class="form-select" required>@foreach(\App\Models\ConcernCategory::where('is_active',true)->where('category_code','!=','student_welfare')->get() as $category)<option value="{{ $category->id }}" @selected($category->id===$item->concern_category_id)>{{ $category->category_name }}</option>@endforeach</select></div>
                                 <div class="col-md-6"><label for="concern-review-priority" class="form-label">Correct priority</label><select id="concern-review-priority" name="priority" class="form-select" required>@foreach(['Low','Normal','High','Urgent'] as $priority)<option @selected($priority===$item->priority)>{{ $priority }}</option>@endforeach</select></div>
@@ -99,6 +103,7 @@
         <section class="app-card border-danger">
             <div class="section-title"><div><h2>Reject consultation request</h2></div></div>
             <form method="POST" action="{{ route('faculty.requests.reject',$item) }}" onsubmit="return confirm('Reject this consultation request?')">@csrf
+                        <input type="hidden" name="clarification_id" value="{{ $clarificationState['latest_id'] }}"><input type="hidden" name="clarification_revision" value="{{ $clarificationState['revision'] }}">
                 <label for="rejection-reason" class="form-label">Rejection reason</label><div class="input-group"><input id="rejection-reason" name="reason" class="form-control" minlength="5" maxlength="2000" required><button class="btn btn-outline-danger">Reject request</button></div>
             </form>
         </section>

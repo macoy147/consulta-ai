@@ -16,4 +16,5 @@ class ConsultationRequest extends Model
     public function appointments() { return $this->hasManyThrough(AppointmentSchedule::class, ConsultationCase::class, 'consultation_request_id', 'consultation_case_id')->orderBy('meeting_number')->orderBy('appointments.id'); }
     public function routingDecisions() { return $this->hasMany(RoutingDecision::class); }
     public function consultationCase() { return $this->hasOne(ConsultationCase::class, 'consultation_request_id'); }
+    public function clarificationRounds() { return $this->hasMany(RequestClarification::class, 'consultation_request_id'); }
 }

@@ -1,5 +1,11 @@
 # Version 3.0 system readiness plan
 
+## September24 verified clarification checkpoint
+
+Request clarification is implemented, verified and deployed locally. Final full regression: **819tests/6,224assertions**. Both MariaDB10.4.32 and actual MySQL8.0.46 pass47focused tests/402assertions,11native guard tests/128assertions, eight real races and populated migration preservation. Seven browser groups/six fictional captures and all60landing images passed. Working000070 followed verified backup `before-migration-20260923-214743-5b4578.sqlite`, preserving every original value in28prior non-migration tables,18core counts, UTC instants,10prior guards and privateOCRinventory. The new history is empty; integrity/FK checks passed. Five-role21-page navigation plus two request details and actual Student/Admin OCR passed with zero record saves. [CLARIFICATION_HANDOFF.md](CLARIFICATION_HANDOFF.md) records scope, evidence and helper corrections.
+
+Actual MySQL8 validation of the adviser baseline is also complete within its named scope, including strictSQL-mode preflights and25native races. This establishes neither working database conversion nor production/institutional acceptance. Working8002 remains isolatedSQLite. Faculty verified import000080 and Faculty-originated intake000090 remain subsequent private work. Overall90% readiness is not yet verified. Earlier milestone paragraphs are historical.
+
 ## September 24 student adviser checkpoint
 
 Current-term student advisers and atomic current-authority request routing are implemented and verified. Admin navigation: Academic routing data → Student advisers. Individual assignments affect new general/advising requests only; exact subject and office routing, historical ownership and permissions remain intact. Faculty designation is Admin-managed. Account eligibility changes invalidate stale routing through atomic generation updates.
@@ -69,7 +75,7 @@ User rule: descriptions and system overviews belong only on the landing page. Ot
 | ID | Requirement to demonstrate and test | Status |
 | --- | --- | --- |
 | R01 | Five-role sign-in, inactive-account denial, own profile/password | Passed new-copy automated checks |
-| R02 | Professional task pages, landing guide, responsive controls | Passed: 55 fictional walkthrough screens, new concise account/intake controls, mobile and no-script landing checks |
+| R02 | Professional task pages, landing guide, responsive controls | Passed:60fictional walkthrough screens, concise account/intake/clarification controls, mobile, keyboard and no-script landing checks |
 | R03 | Students cannot read staff-only notes; unrelated offices cannot open cases; Admin cannot decide cases | Passed scoped list/detail/report/write checks |
 | R04 | Exact referral recipient, minimum-necessary context, valid acceptance/decline flow | Passed recipient/visibility/transitions and manual office handoff: accepted/in-progress recipients can record intervention work, unfinished work blocks terminal referral actions, and resolved/declined recipients retain permitted history without writes; institutional workflow acceptance pending |
 | R05 | Requests use current verified enrollment and exact active term/EDP/instructor | Passed invalid/historical/dropped/ambiguous mapping checks |
@@ -88,10 +94,10 @@ User rule: descriptions and system overviews belong only on the landing page. Ot
 | R18 | Action plans, student acknowledgment, due dates and follow-up | Passed manual drafts/edit/publication, acknowledgment, deadlines, staff outcomes/history, lifecycle/privacy/revision/audit and automatic task reminders; repeat-meeting integration passed; generated recommendations pending |
 | R19 | Dean decisions with reason; Guidance interventions/aftercare | Passed private draft/publication/sharing, reasons/results/history, exact-referral access, lifecycle/privacy/revision checks and automatic office follow-up reminders; repeat-meeting integration passed; official forms and generated assistance pending |
 | R20 | Login protection/recovery and authorized staff account administration | Reset/verification expiry, single use, session rejection, signed links and unavailable-mail policy passed with fake delivery and actual browser forms. Admin creates/edits Student, Faculty, Dean and Guidance accounts with immutable access scopes and guarded deletion. Real mail delivery and manuscript numeric-code/activation reconciliation remain pending |
-| R21 | Clarification, faculty-initiated intake, reopening/recurrence where required | Reasoned reopening and repeated appointments passed; clarification and faculty intake pending |
-| R22 | AI requirements match manuscript; actual model execution and human review | Standard/PDF OCR, optional student TrOCR and local mDeBERTa/XLM-RoBERTa preview have actual evidence and measured limitations. Faculty TrOCR quality, verified import, summary generation, transcription and semantic retrieval remain unfinished; local summary candidate evaluation is in progress |
+| R21 | Clarification, faculty-initiated intake, reopening/recurrence where required | Reasoned reopening and repeated appointments passed. Clarification backend/HTTP/native/browser checks and guarded working deployment passed; Faculty intake remains a private subsequent draft. |
+| R22 | AI requirements match manuscript; actual model execution and human review | Standard/PDF OCR, optional student TrOCR and local mDeBERTa/XLM-RoBERTa preview have actual evidence and measured limitations. Student verified import is tested. Faculty TrOCR quality and verified import, reliable summary generation, transcription and semantic retrieval remain unfinished; failed local summary candidates remain disabled |
 | R23 | Complete five-role demonstration, restart/backup checks and user acceptance | Automated five-role flow, working navigation/OCR, complete fictional database/private-file/key restore, missing-file/key failure controls, retained sessions after restart and reminder deduplication passed. Human/adviser acceptance, offsite custody, deployment supervision and MySQL recovery remain pending; see RECOVERY_REHEARSAL_HANDOFF.md |
-| R24 | Manuscript, diagrams, schema and feature claims match implementation | Pending reconciliation |
+| R24 | Manuscript, diagrams, schema and feature claims match implementation | Current table inventory and implementation relationship diagrams documented through000070 in DATA_MODEL.md and SCHEMA_RELATIONSHIPS.md. Manuscript revisions, conflicting model recommendations and institutional acceptance remain pending. |
 
 ## Work order
 

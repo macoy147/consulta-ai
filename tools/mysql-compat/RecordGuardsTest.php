@@ -18,7 +18,7 @@ final class RecordGuardsTest extends TestCase
     {
         if (!getenv('MYSQL_COMPAT_FIXTURE_MANIFEST') || DB::getDriverName() !== 'mysql'
             || !preg_match('/^consulta_test_20260921_[a-f0-9]{12}$/D', DB::connection()->getDatabaseName())) {
-            throw new RuntimeException('Run only through the guarded MariaDB fixture runner.');
+            throw new RuntimeException('Run only through the guarded native database fixture runner.');
         }
     }
 
@@ -66,14 +66,16 @@ final class RecordGuardsTest extends TestCase
             'created_by'=>User::where('role','faculty')->value('id'),'title'=>'Fictional plan','status'=>'draft'],$changes);
     }
 
-    public function test_fresh_schema_retains_core_tables_foreign_keys_and_eight_history_guards(): void
+    public function test_fresh_schema_retains_core_tables_foreign_keys_and_eleven_history_guards(): void
     {
         foreach (['users','student_profiles','staff_profiles','subjects','academic_terms','concern_categories','faculty_assignments',
             'class_offerings','study_loads','study_load_items','consultation_requests','availability_slots','consultation_cases',
             'routing_decisions','ai_assessments','appointments','referrals','case_notes'] as $table) $this->assertTrue(Schema::hasTable($table));
-        $this->assertCount(28,Schema::getTableListing());
+        $this->assertCount(30,Schema::getTableListing());
         $this->assertTrue(Schema::hasTable('class_offering_meetings'));
-        $this->assertSame(8,DB::table('information_schema.TRIGGERS')->whereRaw('TRIGGER_SCHEMA=DATABASE()')->where('TRIGGER_NAME','not like','compatibility_%')->count());
+        $this->assertTrue(Schema::hasTable('student_adviser_assignments'));
+        $this->assertTrue(Schema::hasTable('request_clarifications'));
+        $this->assertSame(11,DB::table('information_schema.TRIGGERS')->whereRaw('TRIGGER_SCHEMA=DATABASE()')->where('TRIGGER_NAME','not like','compatibility_%')->count());
         $this->assertGreaterThan(0,DB::table('information_schema.REFERENTIAL_CONSTRAINTS')->whereRaw('CONSTRAINT_SCHEMA=DATABASE()')
             ->where('TABLE_NAME','office_case_records')->where('DELETE_RULE','RESTRICT')->count());
     }
@@ -185,7 +187,7 @@ final class RecordGuardsTest extends TestCase
     {
         $rows=[];
         foreach (['appointments','consultation_requests','consultation_cases','case_events','system_notifications','audit_logs',
-            'case_action_plans','case_action_plan_items','office_case_records'] as $table) $rows[$table]=DB::table($table)->orderBy('id')->get()->all();
+            'case_action_plans','case_action_plan_items','office_case_records','request_clarifications'] as $table) $rows[$table]=DB::table($table)->orderBy('id')->get()->all();
         return hash('sha256',serialize($rows));
     }
 
@@ -196,6 +198,25 @@ final class RecordGuardsTest extends TestCase
         catch (QueryException $error) { $this->assertSame(1644,(int)($error->errorInfo[1] ?? 0)); }
         finally { DB::statement('SET @consulta_reject_'.$fault.' = 0'); }
         $this->assertSame($before,$this->snapshot());
+    }
+
+    public function test_clarification_transitions_roll_back_real_event_audit_and_notice_failures(): void
+    {
+        $request=ConsultationRequest::where('request_number','CR-DEMO-001')->firstOrFail();
+        $service=app(\App\Services\ClarificationService::class);
+        $ask=fn()=>$service->ask($request,$request->faculty,[
+            'text'=>'Which fictional requirement needs more explanation?','expected_clarification_id'=>0,'revision'=>0]);
+        foreach (['event','audit','notice'] as $fault) $this->failsAtomically($fault,$ask);
+        $round=$ask();
+        foreach (['event','audit','notice'] as $fault) {
+            $this->failsAtomically($fault,fn()=>$service->reply($request,$round,$request->student,[
+                'text'=>'I need help with the fictional diagram output.','revision'=>1]));
+            $this->failsAtomically($fault,fn()=>$service->cancel($request,$round,$request->faculty,[
+                'reason'=>'The fictional source already provides the details.','revision'=>1]));
+        }
+        $this->assertSame('awaiting_response',$round->fresh()->status);
+        $this->assertSame(1,$round->fresh()->revision);
+        $this->assertNull(DB::table('system_notifications')->where('notification_type','clarification')->sole()->invalidated_at);
     }
 
     public function test_schedule_confirmation_cancellation_and_replacement_are_atomic_on_real_insert_failures(): void

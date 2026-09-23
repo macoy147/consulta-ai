@@ -11,9 +11,9 @@ return new class extends Migration
         if (!in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) return;
 
         // MySQL DDL is not transactional. Reject conflicting existing data before adding guards.
-        $duplicatePlan = DB::table('case_action_plans')->whereIn('status', ['draft', 'published'])
+        $duplicatePlan = DB::table('case_action_plans')->selectRaw('1')->whereIn('status', ['draft', 'published'])
             ->groupBy('consultation_case_id')->havingRaw('COUNT(*) > 1')->exists();
-        $duplicateOffice = DB::table('office_case_records')->whereIn('status', ['draft', 'published'])
+        $duplicateOffice = DB::table('office_case_records')->selectRaw('1')->whereIn('status', ['draft', 'published'])
             ->groupBy('consultation_case_id', 'record_type')->groupByRaw('COALESCE(referral_id, 0)')
             ->havingRaw('COUNT(*) > 1')->exists();
         if ($duplicatePlan || $duplicateOffice) {

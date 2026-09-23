@@ -63,6 +63,11 @@ class SystemNotification extends Model
         $user = auth()->user();
         if (! $user || ! self::visibleTo($user)->whereKey($this->id)->exists()) return null;
         if ($this->consultation_case_id) {
+            if ($this->notification_type === 'clarification') {
+                $request = ConsultationRequest::whereHas('consultationCase', fn ($query) => $query->whereKey($this->consultation_case_id))->first();
+                if (! $request || ! app(\App\Services\ClarificationService::class)->canRead($request, $user)) return null;
+                return route(($user->isStudent() ? 'student' : 'faculty').'.requests.show', $request, false).'#request-clarifications';
+            }
             $prefix = $user->isGuidanceSao() ? 'guidance' : $user->role;
             return route($prefix.'.cases.show', $this->consultation_case_id, false);
         }

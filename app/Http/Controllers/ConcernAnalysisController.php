@@ -6,6 +6,7 @@ use App\Models\ConsultationRequest;
 use App\Models\User;
 use App\Services\CaseLifecycleService;
 use App\Services\ConcernReviewService;
+use App\Services\ClarificationService;
 use App\Support\CaseAccess;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -38,6 +39,7 @@ class ConcernAnalysisController extends Controller
         abort_unless($actor->isFaculty() && $actor->account_status === 'active' && ! $actor->trashed()
             && ConsultationRequest::whereKey($request->id)->where('assigned_faculty_id', $actor->id)
                 ->whereHas('consultationCase', fn ($query) => CaseAccess::scopeFullCases($query, $actor))->exists(), 403, 'This request is unavailable.');
+        abort_if(app(ClarificationService::class)->hasPending($request), 409, 'Wait for the student response or cancel the clarification before reviewing.');
         abort_unless(! $request->reviewed_at && in_array($request->request_status, ['submitted', 'faculty_review'], true)
             && ! in_array($request->consultationCase?->case_status, CaseLifecycleService::TERMINAL_CASES, true)
             && ! $request->appointments()->exists(), 409, 'The request changed. Refresh the page before reviewing.');
@@ -45,6 +47,6 @@ class ConcernAnalysisController extends Controller
 
     private function fingerprint(ConsultationRequest $request): string
     {
-        return hash('sha256', json_encode([$request->getAttributes(), $request->consultationCase?->getAttributes()], JSON_THROW_ON_ERROR));
+        return hash('sha256', json_encode([$request->getAttributes(), $request->consultationCase?->getAttributes(), app(ClarificationService::class)->headState($request)], JSON_THROW_ON_ERROR));
     }
 }

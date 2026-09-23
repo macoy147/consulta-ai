@@ -1,4 +1,27 @@
-# MySQL-compatible database validation — September 21, 2026
+# MySQL-compatible database validation
+
+## Actual MySQL 8 baseline — September 24, 2026
+
+Actual **MySQL Community Server 8.0.46** passed the selected baseline checks through migration 000060 in a wholly separate Windows instance on **127.0.0.1:3318**. The source was adviser commit `48e19472df03de7291100b61cef1e416c5696c37` plus the minimal compatibility correction and test portability changes. `ONLY_FULL_GROUP_BY`, strict date/value modes and `REPEATABLE-READ` remained enabled. The fixture used a random restricted schema/account, private storage and array mail. The existing MySQL80 service/data on 3306, historical baseline and working SQLite configuration were unchanged.
+
+Migration 000020's two grouped duplicate checks used `SELECT *` inside `EXISTS`, which failed with MySQL error 1055. They now select a constant while retaining identical grouping and refusal conditions. Four audit-fact assertions now canonicalize only associative JSON keys before strict value/type comparison; no ordered list or application validation was relaxed.
+
+| Check | Actual MySQL 8 result |
+| --- | --- |
+| Schema and native record guards | 29 tables, 8 history guards; 10 tests / 106 assertions passed |
+| Adviser, intake, account, HTTP and verified routing | 144 tests / 862 assertions passed; one DDL case replaced by a standalone probe |
+| Earlier workflow selection | 208 tests / 1,826 assertions passed |
+| Class blocks, enrollment, OCR import and repeated meetings | 193 tests / 1,134 assertions passed; one DDL case replaced by a standalone probe |
+| Populated migration preservation | Guard migration and four feature probes passed, including unsafe-rollback refusals and preservation of original values, encrypted records and history |
+| Independent native races | 25 passed: adviser 9, repeated meetings 7, class blocks 4, enrollment/OCR import 5 |
+
+Selections overlap and are not a count of unique tests. Full active SQLite regression after the four assertion corrections also passed: **817 tests / 6,196 assertions**, including the subsequent clarification integration. That later integration is outside this frozen MySQL baseline.
+
+Exact commands, private evidence locations, environment and limits are in [MYSQL8_RESULTS.md](../tools/mysql-compat/MYSQL8_RESULTS.md). The Windows native fixture had binary logging disabled and case-insensitive table names; production capacity, deployment-specific privileges/replication, live browser operation on MySQL, backup/restore, data transfer and institutional acceptance remain open. The fixture was empty at handoff and released for separate clarification checks, which retain their own evidence.
+
+## Historical MariaDB baseline — September 21, 2026
+
+The following sections retain the earlier MariaDB evidence and its then-current open items. Actual MySQL 8 and the later native races are covered by the newer baseline above.
 
 ## Scope and isolation
 

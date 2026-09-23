@@ -14,6 +14,7 @@ class AuditService
         'academic.term_created', 'academic.term_updated', 'academic.subject_created', 'academic.subject_updated',
         'academic.offering_created', 'academic.offering_updated', 'academic.instructor_assigned', 'academic.enrollment_verified',
         'availability.created', 'availability.deleted', 'request.created', 'note.created',
+        'request.clarification_requested', 'request.clarification_responded', 'request.clarification_cancelled',
         'case.appointment_proposed', 'case.appointment_replaced', 'case.appointment_confirmed', 'case.reschedule_requested',
         'case.reschedule_declined', 'case.appointment_cancelled', 'case.attendance_completed', 'case.attendance_no_show',
         'case.case_closed', 'case.case_status_updated', 'case.case_reopened', 'case.assessment_accepted',
@@ -36,7 +37,7 @@ class AuditService
     private const STATUSES = ['active','inactive','deleted','open','in_progress','awaiting_student','scheduled',
         'schedule_proposed','appointment_confirmed','pending_student_confirmation','confirmed','reschedule_requested',
         'rescheduled','completed','no_show','cancelled','referred','resolved','closed','rejected','follow_up',
-        'pending','accepted','declined','returned','faculty_review','submitted','enrolled','dropped','verified','upcoming','unverified','draft','published'];
+        'awaiting_response','answered','pending','accepted','declined','returned','faculty_review','submitted','enrolled','dropped','verified','upcoming','unverified','draft','published'];
     public function log(string $action, ?User $actor = null, ?Model $subject = null, array $facts = []): AuditLog
     {
         if (!in_array($action, self::ACTIONS, true)) throw new InvalidArgumentException('Unsupported audit action.');
@@ -62,7 +63,7 @@ class AuditService
             elseif ($key==='intake_mode' && in_array($value,['single_eligible','assigned','disabled'],true)) $safe[$key]=$value;
             elseif ($key==='adviser_mode' && in_array($value,['assigned','global_default'],true)) $safe[$key]=$value;
             elseif ($key==='source_kind' && in_array($value,['authorized_manual_entry','ocr_review'],true)) $safe[$key]=$value;
-            elseif (in_array($key,['academic_term_id','faculty_user_id','student_user_id','assigned_user_id','case_event_id','item_count','dropped_count','case_count','referral_count','office_record_id','record_revision'],true)
+            elseif (in_array($key,['clarification_id','academic_term_id','faculty_user_id','student_user_id','assigned_user_id','case_event_id','item_count','dropped_count','case_count','referral_count','office_record_id','record_revision'],true)
                 && (is_int($value) || is_string($value)) && filter_var($value,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]])!==false) $safe[$key]=(int)$value;
             elseif (in_array($key,['from','to'],true) && is_string($value) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D',$value,$date)
                 && checkdate((int)$date[2],(int)$date[3],(int)$date[1])) $safe[$key]=$value;

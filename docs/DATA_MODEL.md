@@ -1,6 +1,8 @@
 # Application data model
 
-The schema through migration000060 contains **27 application tables**, plus `password_reset_tokens` for account recovery and `migrations` for framework bookkeeping: **29 tables**, excluding internal database tables. The original 18 application tables remain. Additions represent independently maintained records, history, recipient configuration or multiple class meetings. Local deployment status is recorded in [STUDENT_ADVISERS_HANDOFF.md](STUDENT_ADVISERS_HANDOFF.md).
+The schema through migration000070 contains **28 application tables**, plus `password_reset_tokens` for account recovery and `migrations` for framework bookkeeping: **30 tables**, excluding internal database tables. The original 18 application tables remain. Additions represent independently maintained records, history, recipient configuration or multiple class meetings. Local deployment status is recorded in [CLARIFICATION_HANDOFF.md](CLARIFICATION_HANDOFF.md).
+
+The [relationship diagrams](SCHEMA_RELATIONSHIPS.md) map the implemented foreign keys, uniqueness rules and history boundaries.
 
 ## Accounts and academic records
 
@@ -43,10 +45,13 @@ The schema through migration000060 contains **27 application tables**, plus `pas
 | `office_case_records` | Separates private Dean/Guidance documentation, explicit audience messages, follow-up and publication history. |
 | `intake_routes` | Stores the selected recipient or routing mode for faculty-adviser, Dean and Guidance/SAO intake. |
 | `student_adviser_assignments` | Stores one explicit adviser or global-recipient choice per student and term, with revision and updater history. |
+| `request_clarifications` | Retains each Faculty question and its student response or reasoned cancellation, including actor, time and revision metadata. One question can await a response per request. |
 
 `intake_routes` has one slot per supported intake role, with `single_eligible`, `assigned` or `disabled` mode. `student_adviser_assignments` keeps the separate student/term relationship: assigning a particular adviser does not replace the global channel configuration. Existing subject requests continue to use verified academic-term/EDP/instructor relationships. Assignments do not transfer existing cases or grant access to unrelated records.
 
 The student-adviser relationship requires its own term-scoped record. Class instructor assignments describe who teaches an offering; enrollment describes which classes a student takes. Neither represents a general adviser for a student who may not yet have verified enrollment. A separate unique student/term pair preserves previous terms and explicit fallback choices without changing class ownership.
+
+Clarification rounds belong to a request through a restrictive foreign key. Questions, responses and cancellation reasons are encrypted; only the actual student and assigned Faculty participants can read them. A separate row per question preserves multiple exchanges without rewriting the original concern or overloading case notes with a second workflow. Terminal rounds cannot be edited, deleted or replaced, and an unanswered round prevents competing review and scheduling actions.
 
 ## Infrastructure and file storage
 
@@ -54,7 +59,7 @@ The student-adviser relationship requires its own term-scoped record. Class inst
 
 Student and faculty OCR review drafts are private account-owned files rather than additional relational tables. They do not create verified enrollment, instructor assignments or availability. The local concern-analysis preview is transient and requires a separate staff-reviewed decision before any official change.
 
-Office records and action-plan private fields use application encryption. Recovering them requires the corresponding application keys as well as the database; private OCR files require their own backup. Access restrictions still apply to every record and file.
+Office records, action-plan private fields and clarification bodies use application encryption. Recovering them requires the corresponding application keys as well as the database; private OCR files require their own backup. Access restrictions still apply to every record and file.
 
 ## Current boundaries
 
@@ -62,6 +67,6 @@ One class offering can have multiple meeting blocks. Offering/position and exact
 
 Each request has one case, and each case can contain multiple appointments. The pair of case ID and meeting number is unique. A nullable, unique current-appointment pointer identifies the meeting targeted by lifecycle actions; the appointment must belong to that same case. Terminal meetings remain as history when a follow-up is proposed. This changes two existing tables and adds no table. The additive migration maps each prior appointment to meeting1 while preserving its ID and previous fields. Verification and local deployment status are recorded in [REPEATED_APPOINTMENTS_HANDOFF.md](REPEATED_APPOINTMENTS_HANDOFF.md).
 
-MySQL is the intended project database. The supplied3.0 working profile currently uses an isolated SQLite database. SQLite and separately tested MariaDB10.4.32 history/audit guards have verification evidence. MariaDB checks do not establish MySQL8 support or a completed working-database conversion.
+MySQL is the intended project database. The supplied3.0 working profile currently uses an isolated SQLite database. Actual MySQL8.0.46 and MariaDB10.4.32 have separate workflow, migration and concurrency evidence; the exact tested source and limits are recorded in [MYSQL_COMPATIBILITY_HANDOFF.md](MYSQL_COMPATIBILITY_HANDOFF.md). No working-database conversion has been performed.
 
 Schema changes must also be reflected in the manuscript's table list and relationship diagrams. Historical handoffs describe their schema at the time of that milestone; this document describes the current table inventory.

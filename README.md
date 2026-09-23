@@ -17,6 +17,7 @@ Version 3.0 includes student and faculty document OCR, local concern-analysis pr
 | Intake assignments | Lets administrators designate the faculty adviser, Dean and Guidance/SAO recipients for new non-subject requests. |
 | Student advisers | Assigns a Faculty adviser to an individual student for the current academic term. General advising requests use the designated adviser while subject concerns retain their verified instructor. |
 | Consultation requests | Organizes concerns by category and priority, with faculty review and reasoned assessment overrides. |
+| Request clarification | Lets the assigned faculty member ask the student a question before review. Answers and reasoned cancellations retain their history, and unanswered questions pause review and scheduling. |
 | Appointment scheduling | Supports faculty proposals, student confirmation, rescheduling and numbered follow-up meetings while retaining previous schedules and attendance. Availability and schedule conflicts are checked for each proposal. |
 | Case documentation | Keeps consultation notes, attendance, case status and activity history within the authorized case workspace. |
 | Referrals | Shares the necessary case context with the designated Dean or Guidance/SAO recipient and tracks acceptance, progress and resolution. |
@@ -50,7 +51,7 @@ Non-subject intake can use a designated active recipient or the sole eligible ac
 
 1. **Academic verification:** the administrator maintains the current term, class offerings and instructor assignments, then verifies student enrollment through manual entry or a reviewed study-load import.
 2. **Request submission:** the student submits a concern and selects a verified subject when relevant. The system identifies the responsible instructor or office.
-3. **Faculty review:** the assigned faculty member reviews the suggested category and priority, accepts the assessment or records an override.
+3. **Faculty review:** the assigned faculty member can request clarification from the student, then review the suggested category and priority, accept the assessment or record an override. Each question must be answered or cancelled before review continues.
 4. **Appointment agreement:** faculty propose an available time. The student confirms, requests a different schedule or cancels.
 5. **Consultation documentation:** the provider records attendance after the meeting and maintains permitted case notes.
 6. **Referral and follow-up:** staff refer the case when another office is needed or publish an action plan for student acknowledgment and subsequent task updates. Assigned faculty can propose another meeting in the same open case after the previous meeting finishes; each meeting requires its own student confirmation.
@@ -86,7 +87,7 @@ Assigned faculty can run **AI concern review** on a pending academic request. Lo
 
 ## Screenshots
 
-The following screens use fictional demonstration records. The landing page includes a 58-screen walkthrough.
+The following screens use fictional demonstration records. The landing page includes a 60-screen walkthrough.
 
 ### Intake assignments and account administration
 
@@ -103,6 +104,14 @@ Designate the recipients for new non-subject concerns and maintain staff account
 Request a reset link when email delivery is configured. Signed verification links confirm the address of the authenticated account.
 
 ![Password recovery request](public/images/page-tour/guest-forgot-password.png)
+
+### Request clarification
+
+Ask for missing details before reviewing an academic concern. The student answers within the request, and completed exchanges remain available to its participants.
+
+![Student responding to a faculty clarification](public/images/page-tour/student-request-clarification.png)
+
+![Faculty reviewing a completed clarification](public/images/page-tour/faculty-request-clarification.png)
 
 ### AI concern review
 
@@ -220,6 +229,6 @@ Demonstration documents follow the [fictional sample policy](docs/SAMPLE_DOCUMEN
 
 ## Roadmap
 
-Further development covers broader academic import and the planned AI pipelines. Real email delivery and deployment validation for account recovery remain open. Record guards have isolated MariaDB 10.4.32 evidence; MySQL 8, external consultation notifications, official-form evaluation and production deployment remain pending.
+Further development covers broader academic import and the planned AI pipelines. Real email delivery and deployment validation for account recovery remain open. Selected workflows, record guards, migration preservation and concurrent writes have passed isolated MariaDB 10.4.32 and [MySQL 8.0.46 checks](tools/mysql-compat/MYSQL8_RESULTS.md). External consultation notifications, official-form evaluation, production deployment and transfer of the working database remain pending.
 
 Implementation details: [readiness checklist](docs/READINESS_PLAN.md), [OCR testing](docs/OCR_TEST_CHECKLIST.md), [action plans](docs/ACTION_PLAN_HANDOFF.md), [reports](docs/REPORTS_HANDOFF.md), [notifications](docs/NOTIFICATION_HANDOFF.md), [audit](docs/AUDIT_HANDOFF.md), and [case access](docs/CASE_ACCESS_HANDOFF.md).

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ClarificationController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ActionPlanController;
 use App\Http\Controllers\OfficeRecordController;
@@ -61,6 +62,7 @@ Route::middleware(['auth', 'active', 'auth.session', \App\Http\Middleware\Ensure
         Route::get('/requests/create', [ProposalDemoController::class, 'createRequest'])->name('requests.create');
         Route::post('/requests', [ProposalDemoController::class, 'storeRequest'])->name('requests.store');
         Route::get('/requests/{consultationRequest}', [ProposalDemoController::class, 'studentShow'])->name('requests.show');
+        Route::post('/requests/{consultationRequest}/clarifications/{clarification}/reply', [ClarificationController::class, 'reply'])->middleware('throttle:20,1')->name('requests.clarifications.reply');
         Route::get('/appointments', [ProposalDemoController::class, 'studentAppointments'])->name('appointments.index');
         Route::get('/cases', [WorkflowExtensionController::class, 'cases'])->name('cases.index');
         Route::get('/cases/{consultationCase}', [WorkflowExtensionController::class, 'showCase'])->name('cases.show');
@@ -78,6 +80,8 @@ Route::middleware(['auth', 'active', 'auth.session', \App\Http\Middleware\Ensure
         Route::get('/dashboard', [ProposalDemoController::class, 'dashboard'])->name('dashboard');
         Route::get('/queue', [ProposalDemoController::class, 'facultyQueue'])->name('queue.index');
         Route::get('/requests/{consultationRequest}', [ProposalDemoController::class, 'facultyShow'])->name('requests.show');
+        Route::post('/requests/{consultationRequest}/clarifications', [ClarificationController::class, 'ask'])->middleware('throttle:20,1')->name('requests.clarifications.ask');
+        Route::post('/requests/{consultationRequest}/clarifications/{clarification}/cancel', [ClarificationController::class, 'cancel'])->middleware('throttle:20,1')->name('requests.clarifications.cancel');
         Route::post('/requests/{consultationRequest}/analyze', \App\Http\Controllers\ConcernAnalysisController::class)->middleware('throttle:6,1')->name('requests.analyze');
         Route::post('/requests/{consultationRequest}/accept', [ProposalDemoController::class, 'acceptSuggestion'])->name('requests.accept');
         Route::post('/requests/{consultationRequest}/review', [ProposalDemoController::class, 'review'])->name('requests.review');

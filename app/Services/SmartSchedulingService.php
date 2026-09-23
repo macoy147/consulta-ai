@@ -114,6 +114,7 @@ class SmartSchedulingService
             abort_unless($faculty->isFaculty() && $locked->assigned_faculty_id === $faculty->id && CaseAccess::canManage($case, $faculty), 403);
             $this->lifecycle->assertAppointmentHead($appointment, $expectedHeadId, $expectedRevision);
             $this->lifecycle->assertOpen($case);
+            app(ClarificationService::class)->assertNoPending($locked);
             abort_unless($locked->reviewed_at, 422, 'Review the automated suggestion before proposing a schedule.');
             abort_unless(in_array($locked->request_status, ['faculty_review', 'reschedule_requested'], true), 422, 'This request is not awaiting a schedule proposal.');
             abort_if($appointment && $appointment->status !== 'reschedule_requested', 422, 'The existing appointment cannot be replaced.');
@@ -162,6 +163,7 @@ class SmartSchedulingService
                 && CaseAccess::canManage($case, $faculty), 403);
             $this->lifecycle->assertAppointmentHead($head, $expectedHeadId, $expectedRevision);
             $this->lifecycle->assertOpen($case);
+            app(ClarificationService::class)->assertNoPending($request);
             abort_unless($request->reviewed_at && $head && in_array($head->status, ['completed', 'no_show', 'cancelled'], true)
                 && $head->provider_user_id === $faculty->id, 422, 'Finish the current meeting before proposing a follow-up.');
             abort_if($case->appointments->contains(fn ($meeting) => in_array($meeting->status, self::ACTIVE, true)), 422,

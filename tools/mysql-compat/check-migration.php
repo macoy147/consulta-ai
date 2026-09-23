@@ -43,6 +43,17 @@ catch (RuntimeException $error) {
 }
 if (Schema::hasColumn('case_action_plans','unfinished_case_key')) throw new RuntimeException('Conflict preflight changed the schema.');
 DB::table('case_action_plans')->where('id',$duplicate)->delete();
+$officeDuplicate=(array)DB::table('office_case_records')->first();
+unset($officeDuplicate['id']);
+$officeDuplicateId=DB::table('office_case_records')->insertGetId($officeDuplicate);
+try { $migration->up(); throw new LogicException('Conflicting old office records were accepted.'); }
+catch (RuntimeException $error) {
+    if ($error instanceof LogicException || !str_starts_with($error->getMessage(),'Unfinished record conflicts')) throw $error;
+}
+if (Schema::hasColumn('case_action_plans','unfinished_case_key') || Schema::hasColumn('office_case_records','unfinished_case_key')) {
+    throw new RuntimeException('Office conflict preflight changed the schema.');
+}
+DB::table('office_case_records')->where('id',$officeDuplicateId)->delete();
 // Reproduce the legacy server's implicit definitions on this disposable schema only.
 foreach (['consultation_requests'=>'submitted_at','consultation_cases'=>'opened_at','referrals'=>'referred_at',
     'case_events'=>'occurred_at','system_notifications'=>'delivered_at','audit_logs'=>'occurred_at'] as $table=>$column) {
@@ -54,7 +65,7 @@ if ($before!==$snapshot()) throw new RuntimeException('Up changed stored record 
 $migration->up();
 if ($before!==$snapshot()) throw new RuntimeException('Idempotent up changed stored record values.');
 $result=['server'=>$fixture['server_version'],'database'=>$fixture['database'],'checks'=>[
-    'down_preserves_records'=>true,'duplicate_preflight_precedes_ddl'=>true,'up_preserves_records'=>true,'repeat_up_preserves_records'=>true,
+    'down_preserves_records'=>true,'duplicate_preflight_precedes_ddl'=>true,'duplicate_office_preflight_precedes_ddl'=>true,'up_preserves_records'=>true,'repeat_up_preserves_records'=>true,
     'legacy_timestamp_correction_preserves_all_record_values'=>true,
     'triggers'=>DB::table('information_schema.TRIGGERS')->whereRaw('TRIGGER_SCHEMA=DATABASE()')->count(),
 ]];

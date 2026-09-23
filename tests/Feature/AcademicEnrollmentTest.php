@@ -97,7 +97,10 @@ class AcademicEnrollmentTest extends TestCase
         $this->assertSame('00123456',$load->student->institutional_id);
         $this->assertSame([$class->id],$load->items->pluck('class_offering_id')->all());
         $facts=AuditLog::where('action','academic.enrollment_verified')->sole()->facts;
-        $this->assertSame(['academic_term_id'=>$this->term->id,'item_count'=>1,'dropped_count'=>0,'record_revision'=>1,'source_kind'=>'authorized_manual_entry'],$facts);
+        $expectedFacts=['academic_term_id'=>$this->term->id,'item_count'=>1,'dropped_count'=>0,'record_revision'=>1,'source_kind'=>'authorized_manual_entry'];
+        ksort($expectedFacts);
+        ksort($facts);
+        $this->assertSame($expectedFacts,$facts);
         $this->assertStringNotContainsString('FICTIONAL-REGISTRAR',json_encode($facts));
     }
     public function test_manual_replacement_drops_and_restores_original_item_without_history_loss(): void
