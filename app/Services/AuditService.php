@@ -10,7 +10,7 @@ class AuditService
         'account.registered', 'account.login_succeeded', 'account.login_failed', 'account.login_throttled',
         'account.login_inactive', 'account.logged_out', 'account.profile_updated', 'account.password_changed',
         'account.created', 'account.updated', 'account.status_changed', 'account.deleted',
-        'account.password_reset', 'account.email_verified', 'academic.intake_updated',
+        'account.password_reset', 'account.email_verified', 'academic.intake_updated', 'academic.adviser_updated',
         'academic.term_created', 'academic.term_updated', 'academic.subject_created', 'academic.subject_updated',
         'academic.offering_created', 'academic.offering_updated', 'academic.instructor_assigned', 'academic.enrollment_verified',
         'availability.created', 'availability.deleted', 'request.created', 'note.created',
@@ -31,6 +31,7 @@ class AuditService
         'App\\Models\\FacultyAvailability'=>'availability',
         'App\\Models\\OfficeCaseRecord'=>'office_case_record',
         'App\\Models\\IntakeRoute'=>'intake_route',
+        'App\\Models\\StudentAdviserAssignment'=>'student_adviser_assignment',
     ];
     private const STATUSES = ['active','inactive','deleted','open','in_progress','awaiting_student','scheduled',
         'schedule_proposed','appointment_confirmed','pending_student_confirmation','confirmed','reschedule_requested',
@@ -59,8 +60,9 @@ class AuditService
             elseif ($key==='visibility_scope' && in_array($value,['student_visible','case_team','private','restricted','office_only'],true)) $safe[$key]=$value;
             elseif ($key==='is_active' && is_bool($value)) $safe[$key]=$value;
             elseif ($key==='intake_mode' && in_array($value,['single_eligible','assigned','disabled'],true)) $safe[$key]=$value;
+            elseif ($key==='adviser_mode' && in_array($value,['assigned','global_default'],true)) $safe[$key]=$value;
             elseif ($key==='source_kind' && in_array($value,['authorized_manual_entry','ocr_review'],true)) $safe[$key]=$value;
-            elseif (in_array($key,['academic_term_id','faculty_user_id','assigned_user_id','case_event_id','item_count','dropped_count','case_count','referral_count','office_record_id','record_revision'],true)
+            elseif (in_array($key,['academic_term_id','faculty_user_id','student_user_id','assigned_user_id','case_event_id','item_count','dropped_count','case_count','referral_count','office_record_id','record_revision'],true)
                 && (is_int($value) || is_string($value)) && filter_var($value,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]])!==false) $safe[$key]=(int)$value;
             elseif (in_array($key,['from','to'],true) && is_string($value) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D',$value,$date)
                 && checkdate((int)$date[2],(int)$date[3],(int)$date[1])) $safe[$key]=$value;

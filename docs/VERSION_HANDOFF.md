@@ -1,5 +1,13 @@
 # Version 2.0 milestone and 3.0 development
 
+## September 24 student adviser checkpoint
+
+Current-term student advisers and atomic current-authority request routing are implemented and verified. Admin navigation: Academic routing data → Student advisers. Individual assignments affect new general/advising requests only; exact subject and office routing, historical ownership and permissions remain intact. Faculty designation is Admin-managed. Account eligibility changes invalidate stale routing through atomic generation updates.
+
+Final isolated regression: **772 tests / 5,821 assertions**. Native MariaDB10.4.32:144passed/862assertions, one transactional DDL case replaced by populated preservation probes. Nine actual native races, eight browser groups, seven fictional captures and all58landing images passed. Working000060 was applied after verified backup before-migration-20260923-205935-5f0e87.sqlite, preserving all27prior non-migration tables/originalvalues,18corecounts, UTC instants,10triggers and privateOCRinventory. The empty roster was not inferred. Five-role20-page working navigation and actualsampleOCR passed with zero record saves. Schema:27application tables plus passwordreset/migrations=29total. See [STUDENT_ADVISERS_HANDOFF.md](STUDENT_ADVISERS_HANDOFF.md).
+
+Overall90% readiness remains unproven. Current working8002 keeps its isolatedSQLite/storage/key/cookie; frozen2.0/historicalMySQL8000/retired8001 remain preserved. ActualMySQL8 testing is next in a separate3318fixture; no workingconversion is authorized by test setup. Private clarification draft uses000070 with encrypted question/reply rounds and unchanged parentstatus; private Facultyverifiedimport draft uses000080nullableprovenancefields/no newtable. Neither draft is integrated or deployed. Earlier checkpoints below are historical.
+
 ## September21 reviewed OCR enrollment checkpoint
 
 Admin study-load import now connects actual image/PDF recognition, correction, exact current academic matching, explicit institutional verification and verified enrollment. Imports preserve omitted classes and require explicit dropped-class restoration. Owner drafts remain private/unverified. Final isolated regression **684tests/5,388assertions** passed; native service/matcher81passed/281assertions plus HTTP21/312 and independent migration probes passed. Five actual native races and13actualbrowser scenarios passed; all57landing images passed. See [OCR_IMPORT_HANDOFF.md](OCR_IMPORT_HANDOFF.md).

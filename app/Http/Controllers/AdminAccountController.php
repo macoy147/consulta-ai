@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Services\AuditService;
+use App\Services\IntakeEligibilityService;
 use App\Services\ManagedAccountService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -37,7 +38,7 @@ class AdminAccountController extends Controller
             abort_unless($actor?->isAdmin() && $actor->account_status === 'active', 403);
             $this->assertUniqueEmail($data['email']);
             $this->assertUniqueIdentifier($data['institutional_id']);
-            $user = User::create([
+            $attributes = [
                 'name' => $data['name'], 'display_name' => $data['name'], 'institutional_id' => $data['institutional_id'],
                 'email' => $data['email'], 'password' => $data['password'], 'role' => $data['role'], 'account_status' => 'active',
                 'department_name' => $data['role'] === User::ROLE_STUDENT ? null : $data['department_name'],
@@ -46,7 +47,8 @@ class AdminAccountController extends Controller
                 }),
                 'office_location' => $data['role'] === User::ROLE_STUDENT ? null : ($data['office_location'] ?? null),
                 'contact_number' => $data['contact_number'] ?? null,
-            ]);
+            ];
+            $user = app(IntakeEligibilityService::class)->mutate(null, $attributes, fn () => User::create($attributes));
             if ($user->isStudent()) {
                 DB::table('student_profiles')->insert(['user_id' => $user->id, 'program_code' => $data['program_code'],
                     'program_name' => $data['program_code'], 'year_level' => $data['year_level'], 'section_code' => $data['section_code'] ?? null,
@@ -55,7 +57,7 @@ class AdminAccountController extends Controller
                 $this->accounts->syncStaffProfile($user);
             }
             app(AuditService::class)->log('account.created', $actor, $user, ['role' => $user->role, 'account_status' => 'active']);
-        });
+        }, 3);
         return redirect()->route('admin.users.index')->with('success', 'Account created.');
     }
 
@@ -89,10 +91,13 @@ class AdminAccountController extends Controller
                 $locked->forceFill(['email_verified_at' => null, 'remember_token' => Str::random(60)]);
             }
             $changed = array_keys($locked->getDirty());
-            $locked->save();
+            app(IntakeEligibilityService::class)->mutate($locked, $attributes, function () use ($locked) {
+                $locked->save();
+                return $locked;
+            });
             if (! $locked->isStudent()) $this->accounts->syncStaffProfile($locked);
             if ($changed) app(AuditService::class)->log('account.updated', $request->user(), $locked, ['role' => $locked->role, 'changed_fields' => $changed]);
-        });
+        }, 3);
         return redirect()->route('admin.users.edit', $user)->with('success', 'Account updated.');
     }
 
@@ -102,10 +107,14 @@ class AdminAccountController extends Controller
         $data = $request->validate(['account_revision' => ['required', 'string', 'size:64']]);
         DB::transaction(function () use ($request, $user, $data) {
             $locked = $this->accounts->lockTarget($request->user(), $user, $data['account_revision']);
-            $locked->forceFill(['account_status' => $locked->account_status === 'active' ? 'inactive' : 'active', 'remember_token' => Str::random(60)])->save();
+            $attributes = ['account_status' => $locked->account_status === 'active' ? 'inactive' : 'active', 'remember_token' => Str::random(60)];
+            app(IntakeEligibilityService::class)->mutate($locked, $attributes, function () use ($locked, $attributes) {
+                $locked->forceFill($attributes)->save();
+                return $locked;
+            });
             $this->accounts->revokeResetTokens([$locked->email]);
             app(AuditService::class)->log('account.status_changed', $request->user(), $locked, ['role' => $locked->role, 'account_status' => $locked->account_status]);
-        });
+        }, 3);
         return back()->with('success', 'Account status updated.');
     }
 
@@ -117,10 +126,14 @@ class AdminAccountController extends Controller
             $locked = $this->accounts->lockTarget($request->user(), $user, $data['account_revision']);
             $this->accounts->assertCanDelete($locked);
             $this->accounts->revokeResetTokens([$locked->email]);
-            $locked->forceFill(['account_status' => 'inactive', 'remember_token' => Str::random(60)])->save();
-            $locked->delete();
+            $attributes = ['account_status' => 'inactive', 'remember_token' => Str::random(60)];
+            app(IntakeEligibilityService::class)->mutate($locked, $attributes, function () use ($locked, $attributes) {
+                $locked->forceFill($attributes)->save();
+                $locked->delete();
+                return $locked;
+            }, deleting: true);
             app(AuditService::class)->log('account.deleted', $request->user(), $locked, ['role' => $locked->role, 'account_status' => 'inactive']);
-        });
+        }, 3);
         return redirect()->route('admin.users.index')->with('success', 'Account deleted.');
     }
 

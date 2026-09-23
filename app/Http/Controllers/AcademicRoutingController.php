@@ -119,7 +119,9 @@ class AcademicRoutingController extends Controller
             throw ValidationException::withMessages(['academic_year' => 'Use consecutive school years, for example 2026-2027.']);
         }
 
-        DB::transaction(function () use ($term, $data) {
+        DB::transaction(function () use ($term, $data, $request) {
+            $actor = User::withTrashed()->whereKey($request->user()->id)->lockForUpdate()->first();
+            abort_unless($actor?->isAdmin() && !$actor->trashed() && $actor->account_status === 'active', 403);
             // Serialize term changes so selecting a current term never leaves two active terms.
             $terms = AcademicTerm::orderBy('id')->lockForUpdate()->get();
             $saved = $term->exists ? $terms->firstWhere('id', $term->id) : $term;
@@ -130,14 +132,14 @@ class AcademicRoutingController extends Controller
             }
             if ($data['is_active']) {
                 foreach ($terms->where('is_active', true)->reject(fn ($other) => $saved->exists && $other->id === $saved->id) as $other) {
-                    app(\App\Services\AuditService::class)->log('academic.term_updated', auth()->user(), $other, ['is_active'=>false]);
+                    app(\App\Services\AuditService::class)->log('academic.term_updated', $actor, $other, ['is_active'=>false]);
                 }
                 AcademicTerm::where('is_active', true)->when($saved->exists, fn ($q) => $q->whereKeyNot($saved->id))->update(['is_active' => false]);
             }
             $creating = ! $saved->exists;
             $saved->fill($data)->save();
-            app(\App\Services\AuditService::class)->log('academic.term_'.($creating ? 'created' : 'updated'), auth()->user(), $saved, ['is_active'=>(bool)$saved->is_active]);
-        });
+            app(\App\Services\AuditService::class)->log('academic.term_'.($creating ? 'created' : 'updated'), $actor, $saved, ['is_active'=>(bool)$saved->is_active]);
+        }, 3);
 
         return redirect()->route('admin.academic.index', ['tab' => 'terms'])->with('success', 'Academic term saved.');
     }
@@ -163,15 +165,17 @@ class AcademicRoutingController extends Controller
             'units' => ['required', 'numeric', 'min:0', 'max:99.9', 'decimal:0,1'],
             'is_active' => ['required', 'boolean'],
         ]);
-        DB::transaction(function () use ($subject, $data) {
+        DB::transaction(function () use ($subject, $data, $request) {
+            $actor = User::withTrashed()->whereKey($request->user()->id)->lockForUpdate()->first();
+            abort_unless($actor?->isAdmin() && !$actor->trashed() && $actor->account_status === 'active', 403);
             $saved = $subject->exists ? Subject::whereKey($subject->id)->lockForUpdate()->firstOrFail() : $subject;
             if ($saved->exists && $saved->subject_code !== $data['subject_code'] && ClassOffering::where('subject_id', $saved->id)->exists()) {
                 throw ValidationException::withMessages(['subject_code' => 'The code cannot change after classes are recorded.']);
             }
             $creating = ! $saved->exists;
             $saved->fill($data)->save();
-            app(\App\Services\AuditService::class)->log('academic.subject_'.($creating ? 'created' : 'updated'), auth()->user(), $saved, ['is_active'=>(bool)$saved->is_active]);
-        });
+            app(\App\Services\AuditService::class)->log('academic.subject_'.($creating ? 'created' : 'updated'), $actor, $saved, ['is_active'=>(bool)$saved->is_active]);
+        }, 3);
 
         return redirect()->route('admin.academic.index', ['tab' => 'subjects'])->with('success', 'Subject saved.');
     }
@@ -211,6 +215,7 @@ class AcademicRoutingController extends Controller
     {
         return ClassOffering::where('academic_term_id', $term->id)->exists()
             || StudyLoad::where('academic_term_id', $term->id)->exists()
+            || \App\Models\StudentAdviserAssignment::where('academic_term_id', $term->id)->exists()
             || ConsultationRequest::where('academic_term_id', $term->id)->exists();
     }
 }

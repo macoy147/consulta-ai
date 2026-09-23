@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\ConsultationCase;
+use App\Models\AcademicTerm;
 use App\Models\FacultyAssignment;
 use App\Models\IntakeRoute;
 use App\Models\Referral;
@@ -62,6 +63,10 @@ class ManagedAccountService
 
     public function assertCanDelete(User $user): void
     {
+        // Match request creation: participants, terms, intake routes, then dependent adviser rows.
+        $terms = AcademicTerm::orderBy('id')->sharedLock()->get();
+        app(IntakeEligibilityService::class)->lockForMutation($user, ['account_status' => 'inactive'], deleting: true);
+        app(StudentAdviserAssignmentService::class)->assertCanDelete($user, $terms);
         $assigned = IntakeRoute::where('mode', 'assigned')->where('recipient_user_id', $user->id)->exists()
             || ConsultationCase::whereNotIn('case_status', CaseLifecycleService::TERMINAL_CASES)
                 ->where(fn ($query) => $query->where('assigned_user_id', $user->id)->orWhere('student_id', $user->id))->exists()

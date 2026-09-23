@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
+use App\Services\IntakeEligibilityService;
 use App\Services\NotificationService;
 use App\Services\AuditService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
 
 class ProfileController extends Controller
@@ -26,20 +29,24 @@ class ProfileController extends Controller
             'notification_email_enabled' => ['nullable', 'boolean'],
         ]);
 
-        $user = $request->user();
-        if ($user->isStudent()) {
-            unset($validated['position_title'], $validated['office_location']);
-        }
-        DB::transaction(function () use ($user, $validated, $request) {
-            $user->update([
-                ...$validated,
-                'notification_email_enabled' => $request->boolean('notification_email_enabled'),
-            ]);
+        DB::transaction(function () use ($validated, $request) {
+            $user = User::whereKey($request->user()->id)->lockForUpdate()->first();
+            abort_unless($user && $user->account_status === 'active' && in_array($user->role, User::ROLES, true), 403);
+            if ($user->isFaculty()) {
+                Validator::make($request->all(), ['position_title' => ['prohibited']])->validate();
+                unset($validated['position_title']);
+            }
+            if ($user->isStudent()) unset($validated['position_title'], $validated['office_location']);
+            $attributes = [...$validated, 'notification_email_enabled' => $request->boolean('notification_email_enabled')];
+            app(IntakeEligibilityService::class)->mutate($user, $attributes, function () use ($user, $attributes) {
+                $user->update($attributes);
+                return $user;
+            });
             if ($user->wasChanged()) {
                 app(NotificationService::class)->accountChanged($user, 'profile_updated', $user);
                 app(AuditService::class)->log('account.profile_updated', $user, $user, ['changed_fields' => array_keys($user->getChanges())]);
             }
-        });
+        }, 3);
 
         return back()->with('success', 'Profile updated.');
     }

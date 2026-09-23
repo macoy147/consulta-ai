@@ -7,6 +7,7 @@
         <a class="btn btn-outline-charcoal" href="{{ route('admin.academic.index', ['tab' => $key]) }}">{{ $label }}</a>
     @endforeach
     <a class="btn btn-charcoal" href="{{ route('admin.intake.index') }}" aria-current="page">Intake recipients</a>
+    <a class="btn btn-outline-charcoal" href="{{ route('admin.advisers.index') }}">Student advisers</a>
 </nav>
 <div class="row g-4">
 @foreach($routes as $intake)

@@ -3,13 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\IntakeRoute;
-use App\Services\AuditService;
 use App\Services\IntakeRoutingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class IntakeRoutingController extends Controller
@@ -38,31 +35,7 @@ class IntakeRoutingController extends Controller
             'revision' => ['required', 'integer', 'min:0'],
         ]);
 
-        DB::transaction(function () use ($intakeRoute, $request, $data) {
-            $locked = IntakeRoute::whereKey($intakeRoute->id)->lockForUpdate()->firstOrFail();
-            if ($locked->revision !== (int) $data['revision']) {
-                throw ValidationException::withMessages(['revision' => 'This assignment changed. Refresh the page and try again.']);
-            }
-            $recipient = null;
-            if ($data['mode'] === 'assigned') {
-                $recipient = $this->routing->eligibleQuery($locked->route_code)->whereKey($data['recipient_user_id'])->lockForUpdate()->first();
-                if (! $recipient) {
-                    throw ValidationException::withMessages(['recipient_user_id' => 'Choose an active account with the required role.']);
-                }
-            }
-            $locked->update([
-                'mode' => $data['mode'],
-                'recipient_user_id' => $recipient?->id,
-                'updated_by' => $request->user()->id,
-                'revision' => $locked->revision + 1,
-            ]);
-            app(AuditService::class)->log('academic.intake_updated', $request->user(), $locked, [
-                'assigned_role' => IntakeRoute::SLOTS[$locked->route_code]['role'],
-                'assigned_user_id' => $recipient?->id,
-                'record_revision' => $locked->revision,
-                'intake_mode' => $locked->mode,
-            ]);
-        });
+        $this->routing->saveGlobal($intakeRoute, $data, $request->user());
 
         return redirect()->route('admin.intake.index')->with('success', 'Intake assignment updated.');
     }

@@ -1,6 +1,6 @@
 # Five-role demonstration checklist
 
-Updated September 21, 2026. Dean checking is September 21–26, 2026.
+Updated September 24, 2026. Dean checking is September 21–26, 2026.
 
 This is an internal rehearsal record. Unchecked items are not accepted or verified by a demonstrator. Automated evidence is recorded separately in the feature handoffs; it does not establish institutional acceptance.
 
@@ -8,7 +8,7 @@ This is an internal rehearsal record. Unchecked items are not accepted or verifi
 
 | Application | Address | Scope |
 | --- | --- | --- |
-| Active 3.0 | http://127.0.0.1:8002 | OCR/PDF drafts, local concern review, office workflows, reminders, intake assignments and account administration. Recovery/verification requires configured email delivery. The current working schema is through000050, including multi-day class meetings and enrollment revisions. |
+| Active 3.0 | http://127.0.0.1:8002 | OCR/PDF drafts, local concern review, office workflows, reminders, intake assignments and account administration. Recovery/verification requires configured email delivery. The current working schema is through000060, including multi-day meetings, enrollment revisions and current-term student adviser assignments. |
 | Frozen 2.0 milestone | GitHub tag v2.0.1 | Historical checkpoint. Its former port8001 copy was retired and deleted; do not recreate or restart it. |
 | Historical earlier copy named 2.0 | http://127.0.0.1:8000 | Earlier MySQL application; do not use it for this rehearsal. |
 
@@ -26,6 +26,7 @@ Start with Administrator enrollment verification, then Student request, Faculty 
 | --- | --- | --- |
 | [ ] | **Administrator:** Academic routing data → Enrollments. Open the fictional student's current term and verify the intended class. Check Classes & instructors. | The student has the correct current class/EDP and assigned instructor. OCR drafts have not created verified enrollment. |
 | [ ] | **Administrator:** Academic routing data → Intake recipients. Designate the faculty adviser and office recipients using fictional active accounts. | New non-subject requests use the designated recipient; ambiguity/deactivation prevents fallback. Existing cases retain ownership and subject requests retain their instructor. |
+| [ ] | **Administrator:** Academic routing data → Student advisers. Assign different advisers to two fictional students, then submit a general request as each Student. Change one assignment and submit another request. | New general/advising requests follow the current-term individual assignment. Earlier cases keep their original owner. A subject request still reaches its instructor; disabling global Faculty intake blocks individual overrides. |
 | [ ] | **Administrator:** Users & roles → create a fictional Dean or Guidance/SAO account → Edit. Open the edit screen in two tabs and change a field in one. | The staff profile matches the account. Role/department stay fixed; the outdated second form is rejected. Active assignments prevent deletion. No private case content appears in account administration. |
 | [ ] | **Student:** Verified study load → New consultation request. Select that subject and submit a fictional academic concern. | The request routes to the exact assigned instructor. No arbitrary instructor is chosen for an invalid or missing mapping. |
 | [ ] | **Faculty:** Consultation queue → request. Review category/priority, record a correction if needed, and propose a valid future slot. | The reviewed assessment and proposed time appear consistently. Overlapping or unavailable times are rejected. |

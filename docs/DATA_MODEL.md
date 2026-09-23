@@ -1,6 +1,6 @@
 # Application data model
 
-The schema through migration000050 contains **26 application tables**, plus `password_reset_tokens` for account recovery and `migrations` for framework bookkeeping: **28 tables**, excluding internal database tables. The original18 application tables remain. Additions represent independently maintained records, history, recipient configuration or multiple class meetings. Local deployment status is recorded in [OCR_IMPORT_HANDOFF.md](OCR_IMPORT_HANDOFF.md).
+The schema through migration000060 contains **27 application tables**, plus `password_reset_tokens` for account recovery and `migrations` for framework bookkeeping: **29 tables**, excluding internal database tables. The original 18 application tables remain. Additions represent independently maintained records, history, recipient configuration or multiple class meetings. Local deployment status is recorded in [STUDENT_ADVISERS_HANDOFF.md](STUDENT_ADVISERS_HANDOFF.md).
 
 ## Accounts and academic records
 
@@ -42,8 +42,11 @@ The schema through migration000050 contains **26 application tables**, plus `pas
 | `case_action_plan_items` | Stores multiple independently dated tasks and their completion/cancellation results within a plan. |
 | `office_case_records` | Separates private Dean/Guidance documentation, explicit audience messages, follow-up and publication history. |
 | `intake_routes` | Stores the selected recipient or routing mode for faculty-adviser, Dean and Guidance/SAO intake. |
+| `student_adviser_assignments` | Stores one explicit adviser or global-recipient choice per student and term, with revision and updater history. |
 
-`intake_routes` has one slot per supported intake role, with `single_eligible`, `assigned` or `disabled` mode. It does not represent per-student adviser assignments. Existing subject requests continue to use the verified academic-term/EDP/instructor relationships.
+`intake_routes` has one slot per supported intake role, with `single_eligible`, `assigned` or `disabled` mode. `student_adviser_assignments` keeps the separate student/term relationship: assigning a particular adviser does not replace the global channel configuration. Existing subject requests continue to use verified academic-term/EDP/instructor relationships. Assignments do not transfer existing cases or grant access to unrelated records.
+
+The student-adviser relationship requires its own term-scoped record. Class instructor assignments describe who teaches an offering; enrollment describes which classes a student takes. Neither represents a general adviser for a student who may not yet have verified enrollment. A separate unique student/term pair preserves previous terms and explicit fallback choices without changing class ownership.
 
 ## Infrastructure and file storage
 

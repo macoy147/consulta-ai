@@ -173,65 +173,7 @@ class ProposalDemoController extends Controller
 
     public function storeRequest(Request $request)
     {
-        $validated = $request->validate([
-            'study_load_item_id' => ['nullable','exists:study_load_items,id'],
-            'concern_title' => ['required','string','min:5','max:180'],
-            'concern_description' => ['required','string','min:15','max:3000'],
-            'preferred_date' => ['nullable','date','after_or_equal:'.SchoolTime::today()->toDateString()],
-            'preferred_time' => ['nullable','date_format:H:i'],
-            'preferred_mode' => ['required', Rule::in(['Face-to-face','Online','Either'])],
-            'privacy_acknowledgment' => ['accepted'],
-        ]);
-        $student = Auth::user();
-        $term = AcademicTerm::active()->whereDate('start_date', '<=', SchoolTime::today())->whereDate('end_date', '>=', SchoolTime::today())->first();
-        if (! $term) throw ValidationException::withMessages(['study_load_item_id' => 'No current academic term is available.']);
-        $item = isset($validated['study_load_item_id']) ? StudyLoadItem::with(['studyLoad', 'classOffering.subject', 'classOffering.activeFacultyAssignment.faculty'])->findOrFail($validated['study_load_item_id']) : null;
-        if ($item) abort_unless($item->studyLoad->student_user_id === $student->id, 403);
-        $assessment = $this->triage->assessAutomatically($validated['concern_title'], $validated['concern_description'], (bool) $item);
-        $officeRole = match ($assessment['request_type']) {
-            'welfare' => User::ROLE_GUIDANCE_SAO,
-            'policy' => User::ROLE_DEAN,
-            default => null,
-        };
-        $faculty = null;
-        if ($item) {
-            $validLoad = StudyLoad::currentVerified()->whereKey($item->study_load_id)->where('academic_term_id', $term->id)->exists();
-            $offering = $item->classOffering;
-            if (! $validLoad || $item->enrollment_status !== 'enrolled' || ! $offering || $offering->academic_term_id !== $term->id || $offering->status !== 'active' || ! $offering->subject?->is_active) {
-                throw ValidationException::withMessages(['study_load_item_id' => 'Choose an enrolled subject from your current verified study load.']);
-            }
-            if (! $officeRole) {
-                $assignments = $offering->facultyAssignments()->where('is_active', true)->with('faculty')->get();
-                $faculty = $assignments->count() === 1 ? $assignments->first()->faculty : null;
-                if (! $faculty?->isFaculty() || $faculty->account_status !== 'active') {
-                    throw ValidationException::withMessages(['study_load_item_id' => 'This class needs one active assigned faculty member. Contact academic administration.']);
-                }
-            }
-        }
-        $category = ConcernCategory::where('category_code', $assessment['category_code'])->firstOrFail();
-
-        $created = DB::transaction(function () use ($validated, $student, $term, $item, $faculty, $category, $assessment, $officeRole) {
-            if ($officeRole || ! $item) {
-                $faculty = app(\App\Services\IntakeRoutingService::class)->resolve($officeRole ?? User::ROLE_FACULTY, true);
-            }
-            $next = (ConsultationRequest::max('id') ?? 0) + 1;
-            $consultation = ConsultationRequest::create([
-                'request_number' => 'CR-'.now()->format('ymd').'-'.str_pad((string)$next, 4, '0', STR_PAD_LEFT),
-                'student_id'=>$student->id, 'academic_term_id'=>$term->id, 'study_load_item_id'=>$item?->id,
-                'concern_category_id'=>$category->id, 'assigned_faculty_id'=>$faculty->id,
-                'request_type'=>$assessment['request_type'], 'concern_title'=>$validated['concern_title'],
-                'concern_description'=>$validated['concern_description'], 'priority'=>$assessment['priority'],
-                'preferred_date'=>$validated['preferred_date'] ?? null, 'preferred_time'=>$validated['preferred_time'] ?? null,
-                'preferred_mode'=>$validated['preferred_mode'], 'request_status'=>'submitted', 'submitted_at'=>now(),
-            ]);
-            $routingReason = $faculty->isGuidanceSao() ? 'Directed to Guidance / SAO for human review of the support concern.' : ($faculty->isDean() ? 'Directed to the Dean for human review of the policy concern.' : ($item ? 'Matched through the current verified study load, EDP code, and active faculty assignment.' : 'Directed to the designated Faculty Adviser account for general review.'));
-            RoutingDecision::create(['consultation_request_id'=>$consultation->id,'target_role'=>$faculty->role,'target_user_id'=>$faculty->id,'routing_reason'=>$routingReason,'confidence_score'=>$item && $faculty->isFaculty() ? 100 : null]);
-            AiTriageLog::create(['consultation_request_id'=>$consultation->id,'assessment_method'=>$assessment['rule'],'suggested_category_id'=>$category->id,'suggested_priority'=>$assessment['priority'],'explanation'=>$assessment['reason']]);
-            ConsultationCase::create(['case_number'=>'CASE-'.now()->format('ymd').'-'.str_pad((string)$next,4,'0',STR_PAD_LEFT),'consultation_request_id'=>$consultation->id,'student_id'=>$student->id,'assigned_user_id'=>$faculty->id,'assigned_role'=>$faculty->role,'case_status'=>'open','priority'=>$assessment['priority'],'opened_at'=>now()]);
-            app(\App\Services\NotificationService::class)->requestSubmitted($consultation->consultationCase);
-            app(\App\Services\AuditService::class)->log('request.created', $student, $consultation, ['assigned_user_id'=>$faculty->id,'assigned_role'=>$faculty->role,'academic_term_id'=>$term->id]);
-            return $consultation;
-        });
+        $created = app(\App\Services\ConsultationRequestService::class)->submit($request->user(), $request->all());
         return redirect()->route('student.requests.show',$created)->with('success','Request submitted for review.');
     }
 

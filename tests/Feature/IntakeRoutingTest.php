@@ -206,7 +206,7 @@ class IntakeRoutingTest extends TestCase
     {
         $designated = $this->faculty();
         $this->assign($this->slot(), $designated);
-        $request = new ConsultationRequest(['request_type' => 'general']);
+        $request = new ConsultationRequest(['request_type' => 'general', 'student_id' => $this->student()->id, 'academic_term_id' => \App\Models\AcademicTerm::active()->sole()->id]);
         $request->setAttribute('student_selected_recipient_id', $this->admin()->id);
         $method = new ReflectionMethod(ConsultationRoutingService::class, 'resolveTarget');
         $result = $method->invoke(app(ConsultationRoutingService::class), $request);

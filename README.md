@@ -15,6 +15,7 @@ Version 3.0 includes student and faculty document OCR, local concern-analysis pr
 | Teaching-load OCR | Reads faculty details and class rows from images or a selected PDF page, including sections and meeting times, for review, correction and private draft storage. |
 | Academic records and routing | Connects verified enrollment, academic terms, EDP offerings and instructor assignments. Each class supports multiple meeting days and times, and subject concerns route to the responsible faculty member. |
 | Intake assignments | Lets administrators designate the faculty adviser, Dean and Guidance/SAO recipients for new non-subject requests. |
+| Student advisers | Assigns a Faculty adviser to an individual student for the current academic term. General advising requests use the designated adviser while subject concerns retain their verified instructor. |
 | Consultation requests | Organizes concerns by category and priority, with faculty review and reasoned assessment overrides. |
 | Appointment scheduling | Supports faculty proposals, student confirmation, rescheduling and numbered follow-up meetings while retaining previous schedules and attendance. Availability and schedule conflicts are checked for each proposal. |
 | Case documentation | Keeps consultation notes, attendance, case status and activity history within the authorized case workspace. |
@@ -85,13 +86,15 @@ Assigned faculty can run **AI concern review** on a pending academic request. Lo
 
 ## Screenshots
 
-The following screens use fictional demonstration records. The landing page includes a 57-screen walkthrough.
+The following screens use fictional demonstration records. The landing page includes a 58-screen walkthrough.
 
 ### Intake assignments and account administration
 
 Designate the recipients for new non-subject concerns and maintain staff accounts without changing existing case ownership.
 
 ![Administrator intake recipients](public/images/page-tour/admin-intake-routing.png)
+
+![Student adviser assignments for the current academic term](public/images/page-tour/admin-student-advisers.png)
 
 ![Administrator account management](public/images/page-tour/admin-users.png)
 

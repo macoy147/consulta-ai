@@ -2,9 +2,12 @@
 
 use App\Http\Controllers\AcademicRoutingController;
 use App\Http\Controllers\StudyLoadImportController;
+use App\Http\Controllers\StudentAdviserController;
 use Illuminate\Support\Facades\Route;
 
 // Loaded within the authenticated, active-account admin route group.
+Route::get('/student-advisers', [StudentAdviserController::class, 'index'])->name('advisers.index');
+Route::post('/student-advisers/{student}/{term}', [StudentAdviserController::class, 'save'])->whereNumber('student')->whereNumber('term')->name('advisers.save');
 Route::get('/academic-routing', [AcademicRoutingController::class, 'index'])->name('academic.index');
 Route::get('/academic-routing/import', [StudyLoadImportController::class, 'index'])->name('academic.import');
 Route::post('/academic-routing/import/parse', [StudyLoadImportController::class, 'parse'])->middleware('throttle:30,1')->name('academic.import.parse');

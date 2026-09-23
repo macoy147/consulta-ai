@@ -16,7 +16,7 @@
                 <div class="col-md-6"><label class="form-label" for="contact_number">Contact number</label><input id="contact_number" name="contact_number" value="{{ old('contact_number', $user->contact_number) }}" class="form-control"></div>
                 <div class="col-md-6"><label class="form-label">Role</label><input value="{{ $user->roleLabel() }}" class="form-control" disabled></div>
                 @unless($user->isStudent())
-                <div class="col-md-6"><label class="form-label" for="position_title">Position title</label><input id="position_title" name="position_title" value="{{ old('position_title', $user->position_title) }}" class="form-control"></div>
+                <div class="col-md-6"><label class="form-label" for="position_title">Position title</label>@if($user->isFaculty())<input id="position_title" value="{{ $user->position_title }}" class="form-control" readonly aria-readonly="true">@else<input id="position_title" name="position_title" value="{{ old('position_title', $user->position_title) }}" class="form-control">@endif</div>
                 <div class="col-md-6"><label class="form-label" for="office_location">Office location</label><input id="office_location" name="office_location" value="{{ old('office_location', $user->office_location) }}" class="form-control"></div>
                 @endunless
             </div>

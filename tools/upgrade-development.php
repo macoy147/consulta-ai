@@ -40,6 +40,7 @@ $beforeDrafts = $privateDrafts();
 $hadAppointmentHead = Schema::hasColumn('consultation_cases', 'current_appointment_id');
 $hadClassMeetings = Schema::hasTable('class_offering_meetings');
 $hadEnrollmentRevision = Schema::hasColumn('study_loads', 'enrollment_revision');
+$hadStudentAdvisers = Schema::hasTable('student_adviser_assignments');
 
 $tables = ['users','subjects','academic_terms','study_loads','staff_profiles','student_profiles',
     'class_offerings','faculty_assignments','concern_categories','study_load_items','consultation_requests',
@@ -112,6 +113,11 @@ if (Schema::hasColumn('study_loads', 'enrollment_revision') && !$hadEnrollmentRe
     fwrite(STDERR, "Enrollment revision backfill verification failed. Review the retained backup.\n");
     exit(1);
 }
+if (Schema::hasTable('student_adviser_assignments') && !$hadStudentAdvisers
+    && DB::table('student_adviser_assignments')->exists()) {
+    fwrite(STDERR, "Adviser assignments were unexpectedly inferred during migration. Review the retained backup.\n");
+    exit(1);
+}
 if ($pdo->query('PRAGMA integrity_check')->fetchColumn() !== 'ok' || $pdo->query('PRAGMA foreign_key_check')->fetchAll()) {
     fwrite(STDERR, "Post-migration database integrity failed. Review the retained backup.\n");
     exit(1);
@@ -122,6 +128,7 @@ file_put_contents($backup.'.verification.json', json_encode([
     'appointment_history_verified'=>Schema::hasColumn('appointments', 'meeting_number'),
     'class_meeting_backfill_verified'=>Schema::hasTable('class_offering_meetings') && !$hadClassMeetings,
     'enrollment_revision_backfill_verified'=>Schema::hasColumn('study_loads','enrollment_revision') && !$hadEnrollmentRevision,
+    'empty_adviser_roster_verified'=>Schema::hasTable('student_adviser_assignments') && !$hadStudentAdvisers,
     'integrity'=>'ok', 'foreign_key_errors'=>0,
 ], JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR));
 echo "Development upgrade complete. Existing core record counts unchanged.\n";

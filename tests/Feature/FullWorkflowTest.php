@@ -178,6 +178,6 @@ class FullWorkflowTest extends TestCase
         $expected=['users','subjects','academic_terms','study_loads','staff_profiles','student_profiles','class_offerings','faculty_assignments','concern_categories','study_load_items','consultation_requests','availability_slots','consultation_cases','routing_decisions','ai_assessments','referrals','appointments','case_notes'];
         foreach($expected as $table) $this->assertTrue(\Schema::hasTable($table),"Missing {$table}");
         $actual=collect(DB::select("select name from sqlite_master where type='table'"))->pluck('name')->reject(fn($name)=>in_array($name,['migrations','sqlite_sequence'],true))->values();
-        $this->assertCount(27,$actual); $this->assertEqualsCanonicalizing([...$expected, 'case_events', 'system_notifications', 'audit_logs', 'case_action_plans', 'case_action_plan_items', 'office_case_records', 'intake_routes', 'password_reset_tokens', 'class_offering_meetings'],$actual->all());
+        $this->assertCount(28,$actual); $this->assertEqualsCanonicalizing([...$expected, 'case_events', 'system_notifications', 'audit_logs', 'case_action_plans', 'case_action_plan_items', 'office_case_records', 'intake_routes', 'password_reset_tokens', 'class_offering_meetings', 'student_adviser_assignments'],$actual->all());
     }
 }
