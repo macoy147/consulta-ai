@@ -1,6 +1,6 @@
 # Application data model
 
-The schema through migration000040 contains **26 application tables**, plus `password_reset_tokens` for account recovery and `migrations` for framework bookkeeping: **28 tables**, excluding internal database tables. The original18 application tables remain. Additions represent independently maintained records, history, recipient configuration or multiple class meetings. Local deployment status is recorded in [CLASS_MEETINGS_HANDOFF.md](CLASS_MEETINGS_HANDOFF.md).
+The schema through migration000050 contains **26 application tables**, plus `password_reset_tokens` for account recovery and `migrations` for framework bookkeeping: **28 tables**, excluding internal database tables. The original18 application tables remain. Additions represent independently maintained records, history, recipient configuration or multiple class meetings. Local deployment status is recorded in [OCR_IMPORT_HANDOFF.md](OCR_IMPORT_HANDOFF.md).
 
 ## Accounts and academic records
 
@@ -14,7 +14,7 @@ The schema through migration000040 contains **26 application tables**, plus `pas
 | `class_offerings` | Term-specific EDP identity, subject, section, status and schedule revision. |
 | `class_offering_meetings` | Ordered weekday/time/location/mode blocks belonging to one offering, including multi-day classes. |
 | `faculty_assignments` | Instructor assignments for individual offerings. |
-| `study_loads` | Student enrollment records for an academic term. |
+| `study_loads` | Student enrollment records for an academic term, with verification source and a revision shared by manual edits and reviewed OCR imports. |
 | `study_load_items` | Individual class entries within the student's study load. |
 | `availability_slots` | Staff consultation availability and meeting preferences. |
 

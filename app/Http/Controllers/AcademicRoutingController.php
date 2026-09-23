@@ -93,58 +93,8 @@ class AcademicRoutingController extends Controller
 
     private function saveEnrollment(Request $request, StudyLoad $enrollment): RedirectResponse
     {
-        $data = $request->validate([
-            'student_user_id' => ['required', 'integer', Rule::exists('users', 'id')->where('role', User::ROLE_STUDENT)
-                ->where('account_status', 'active')->whereNull('deleted_at')],
-            'academic_term_id' => ['required', 'integer', 'exists:academic_terms,id'],
-            'program_code' => ['required', 'string', 'max:30'],
-            'program_name' => ['required', 'string', 'max:255'],
-            'year_level' => ['required', 'string', 'max:30'],
-            'section_code' => ['nullable', 'string', 'max:30'],
-            'source_reference' => ['required', 'string', 'max:255'],
-            'verified' => ['required', 'accepted'],
-            'class_offering_ids' => ['required', 'array', 'min:1', 'max:40'],
-            'class_offering_ids.*' => ['required', 'integer', 'distinct', 'exists:class_offerings,id'],
-        ]);
-
-        DB::transaction(function () use ($enrollment, $data) {
-            // A term lock serializes enrollment with offering changes; the student lock prevents duplicate creation.
-            $term = AcademicTerm::whereKey($data['academic_term_id'])->lockForUpdate()->firstOrFail();
-            if (! $term->is_active || $term->start_date->toDateString() > \App\Support\SchoolTime::today()->toDateString() || $term->end_date->toDateString() < \App\Support\SchoolTime::today()->toDateString()) {
-                throw ValidationException::withMessages(['academic_term_id' => 'Choose the current active academic term.']);
-            }
-            $student = User::whereKey($data['student_user_id'])->where('role', User::ROLE_STUDENT)
-                ->where('account_status', 'active')->lockForUpdate()->first();
-            if (! $student) {
-                throw ValidationException::withMessages(['student_user_id' => 'Choose an active student account.']);
-            }
-            $saved = $enrollment->exists ? StudyLoad::whereKey($enrollment->id)->lockForUpdate()->firstOrFail() : $enrollment;
-            if ($saved->exists && ((int) $saved->student_user_id !== (int) $student->id || (int) $saved->academic_term_id !== (int) $term->id)) {
-                throw ValidationException::withMessages(['student_user_id' => 'The student and term cannot change after enrollment is saved.']);
-            }
-            if (! $saved->exists && StudyLoad::where('student_user_id', $student->id)->where('academic_term_id', $term->id)->exists()) {
-                throw ValidationException::withMessages(['student_user_id' => 'This student already has an enrollment for this term. Open its Edit action.']);
-            }
-            $ids = array_map('intval', $data['class_offering_ids']);
-            $offerings = ClassOffering::whereIn('id', $ids)->where('academic_term_id', $term->id)->where('status', 'active')
-                ->whereHas('subject', fn ($q) => $q->where('is_active', true))->orderBy('id')->lockForUpdate()->get();
-            if ($offerings->count() !== count($ids)) {
-                throw ValidationException::withMessages(['class_offering_ids' => 'Choose active classes from the selected academic term.']);
-            }
-
-            $saved->fill(collect($data)->only(['student_user_id', 'academic_term_id', 'program_code', 'program_name', 'year_level', 'section_code', 'source_reference'])->all());
-            $saved->enrollment_status = 'officially_enrolled';
-            $saved->verified_at = now();
-            $saved->save();
-            // Keep item IDs used by previous consultation requests, including classes no longer selected.
-            $dropped = $saved->items()->where('enrollment_status','enrolled')->whereNotIn('class_offering_id', $ids)->update(['enrollment_status' => 'dropped']);
-            foreach ($ids as $id) {
-                StudyLoadItem::updateOrCreate(['study_load_id' => $saved->id, 'class_offering_id' => $id], ['enrollment_status' => 'enrolled']);
-            }
-            app(\App\Services\AuditService::class)->log('academic.enrollment_verified', auth()->user(), $saved, ['item_count'=>count($ids),'dropped_count'=>$dropped,'academic_term_id'=>$term->id]);
-        }, 3);
-
-        return redirect()->route('admin.academic.index', ['tab' => 'enrollments', 'term_id' => $data['academic_term_id'], 'edit' => $enrollment->id])
+        $saved = app(\App\Services\AcademicEnrollmentService::class)->save($enrollment, $request->all(), $request->user());
+        return redirect()->route('admin.academic.index', ['tab'=>'enrollments', 'term_id'=>$saved->academic_term_id, 'edit'=>$saved->id])
             ->with('success', 'Verified enrollment saved.');
     }
 

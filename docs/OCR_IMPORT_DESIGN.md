@@ -1,6 +1,6 @@
 # OCR-assisted verified academic import design
 
-Status: proposed, not implemented. Source and code review: September 21, 2026. No product code, schema or working records were changed for this design.
+Historical design review, September21,2026. The bounded Admin student-enrollment bridge and multi-day schedule prerequisite are now implemented and verified; [OCR_IMPORT_HANDOFF.md](OCR_IMPORT_HANDOFF.md) and [CLASS_MEETINGS_HANDOFF.md](CLASS_MEETINGS_HANDOFF.md) supersede implementation-status statements below. The original proposal is retained for source traceability; faculty verified import remains open.
 
 Subsequent prerequisite work is recorded in [CLASS_MEETINGS_HANDOFF.md](CLASS_MEETINGS_HANDOFF.md): normalized multi-day class storage is now implemented, verified and applied to the working copy. Statements below about the old single-block schema describe the original review. Verified OCR import itself remains proposed.
 

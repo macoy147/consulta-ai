@@ -1,13 +1,17 @@
 @extends('layouts.dashboard')
 @section('title', 'Read a study load - CONSULTA.AI')
 @section('content')
+@php($importMode = $importMode ?? false)
 <link href="{{ asset('css/study-load-ocr.css') }}" rel="stylesheet">
-<div id="study-load-ocr" data-parse-url="{{ route('student.study-load.ocr.parse') }}" data-extract-url="{{ route('student.study-load.ocr.recognize') }}" data-save-url="{{ route('student.study-load.ocr.draft') }}" data-pdf-url="{{ asset('vendor/pdfjs') }}" data-engine-url="{{ asset('vendor/tesseract') }}" data-sample-url="{{ asset('samples/study-load-sample.png') }}">
+<div id="study-load-ocr" data-import-mode="{{ $importMode ? 'true' : 'false' }}" data-parse-url="{{ route($importMode ? 'admin.academic.import.parse' : 'student.study-load.ocr.parse') }}" data-extract-url="{{ route($importMode ? 'admin.academic.import.recognize' : 'student.study-load.ocr.recognize') }}" data-save-url="{{ route($importMode ? 'admin.academic.import.preview' : 'student.study-load.ocr.draft') }}" data-pdf-url="{{ asset('vendor/pdfjs') }}" data-engine-url="{{ asset('vendor/tesseract') }}" data-sample-url="{{ asset('samples/study-load-sample.png') }}" @if($importMode) data-commit-url="{{ route('admin.academic.import.commit') }}" data-cancel-url="{{ route('admin.academic.import.cancel') }}" @endif>
     <div class="page-heading">
-        <div><span class="ocr-eyebrow">STUDY LOAD · OCR</span><h1>Read a study load</h1></div>
-        <a class="btn btn-outline-secondary" href="{{ route('student.study-load') }}">View verified study load</a>
+        <div><span class="ocr-eyebrow">STUDY LOAD · OCR</span><h1>{{ $importMode ? 'Import a study load' : 'Read a study load' }}</h1></div>
+        <a class="btn btn-outline-secondary" href="{{ $importMode ? route('admin.academic.index', ['tab'=>'enrollments']) : route('student.study-load') }}">{{ $importMode ? 'Enrollments' : 'View verified study load' }}</a>
     </div>
-    <ol class="ocr-steps" aria-label="Study-load reading steps"><li><span>1</span> Choose a file</li><li><span>2</span> Read and review</li><li><span>3</span> Save your draft</li></ol>
+    <ol class="ocr-steps" aria-label="Study-load reading steps"><li><span>1</span> Choose a file</li><li><span>2</span> Read and review</li><li><span>3</span> {{ $importMode ? 'Match and verify' : 'Save your draft' }}</li></ol>
+    @if($importMode)
+    <div class="app-card mb-4"><label class="form-label" for="ocr-import-student">Student account</label><select class="form-select" id="ocr-import-student" required><option value="">Select student</option>@foreach($students as $student)<option value="{{ $student->id }}">{{ $student->name }} · {{ $student->institutional_id }}</option>@endforeach</select></div>
+    @endif
     <div id="ocr-message" class="alert" role="status" aria-live="polite" hidden></div>
     <noscript><div class="alert alert-warning">Enable JavaScript to read a study-load document.</div></noscript>
     <div class="ocr-workspace">
@@ -36,10 +40,13 @@
                 <div class="ocr-subject-heading"><h3>Subjects</h3><button id="ocr-add-subject" class="btn btn-outline-secondary btn-sm" type="button">Add subject</button></div>
                 <div class="table-responsive ocr-subject-table"><table class="table app-table"><thead><tr><th>EDP code *</th><th>Subject code *</th><th>Type</th><th>Units</th><th>Days</th><th>Time</th><th>Room</th><th><span class="visually-hidden">Remove subject</span></th></tr></thead><tbody id="ocr-subjects"></tbody></table></div>
                 <details class="ocr-raw"><summary>Original extracted text</summary><label class="visually-hidden" for="ocr-raw-text">Original extracted text</label><textarea id="ocr-raw-text" class="form-control" rows="9" readonly></textarea></details>
-                <div class="ocr-save-panel"><label class="ocr-review-check"><input id="ocr-reviewed" type="checkbox" required><span>I reviewed the details and subjects. Save as an unverified draft.</span></label><div class="ocr-save-actions"><button id="ocr-save" class="btn btn-primary" type="submit">Save reviewed draft</button><button id="ocr-export" class="btn btn-outline-secondary" type="button">Download draft</button></div><p id="ocr-save-status" class="ocr-help" aria-live="polite">Review required before saving.</p></div>
+                <div class="ocr-save-panel"><label class="ocr-review-check"><input id="ocr-reviewed" type="checkbox" required><span>{{ $importMode ? 'I checked every extracted row against the supplied document.' : 'I reviewed the details and subjects. Save as an unverified draft.' }}</span></label><div class="ocr-save-actions"><button id="ocr-save" class="btn btn-primary" type="submit">{{ $importMode ? 'Review matches' : 'Save reviewed draft' }}</button><button id="ocr-export" class="btn btn-outline-secondary" type="button">Download draft</button></div><p id="ocr-save-status" class="ocr-help" aria-live="polite">{{ $importMode ? 'Matching required before verification.' : 'Review required before saving.' }}</p></div>
             </form>
         </section>
     </div>
+    @if($importMode)
+    @include('proposal.partials.study-load-import-review')
+    @endif
 </div>
 <script type="application/json" id="ocr-initial-draft">@json($draft)</script>
 @endsection
@@ -48,4 +55,5 @@
 <script src="{{ asset('js/ocr-pdf.js') }}" defer></script>
 <script src="{{ asset('js/ocr-quality.js') }}" defer></script>
 <script src="{{ asset('js/study-load-ocr.js') }}" defer></script>
+@if($importMode)<script src="{{ asset('js/study-load-import.js') }}" defer></script>@endif
 @endpush

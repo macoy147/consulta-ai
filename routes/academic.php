@@ -1,10 +1,17 @@
 <?php
 
 use App\Http\Controllers\AcademicRoutingController;
+use App\Http\Controllers\StudyLoadImportController;
 use Illuminate\Support\Facades\Route;
 
 // Loaded within the authenticated, active-account admin route group.
 Route::get('/academic-routing', [AcademicRoutingController::class, 'index'])->name('academic.index');
+Route::get('/academic-routing/import', [StudyLoadImportController::class, 'index'])->name('academic.import');
+Route::post('/academic-routing/import/parse', [StudyLoadImportController::class, 'parse'])->middleware('throttle:30,1')->name('academic.import.parse');
+Route::post('/academic-routing/import/recognize', [StudyLoadImportController::class, 'recognize'])->middleware('throttle:10,1')->name('academic.import.recognize');
+Route::post('/academic-routing/import/preview', [StudyLoadImportController::class, 'preview'])->block(20,20)->name('academic.import.preview');
+Route::post('/academic-routing/import/commit', [StudyLoadImportController::class, 'commit'])->block(20,20)->name('academic.import.commit');
+Route::post('/academic-routing/import/cancel', [StudyLoadImportController::class, 'cancel'])->block(20,20)->name('academic.import.cancel');
 Route::post('/academic-routing/terms', [AcademicRoutingController::class, 'storeTerm'])->name('academic.terms.store');
 Route::patch('/academic-routing/terms/{term}', [AcademicRoutingController::class, 'updateTerm'])->name('academic.terms.update');
 Route::post('/academic-routing/subjects', [AcademicRoutingController::class, 'storeSubject'])->name('academic.subjects.store');

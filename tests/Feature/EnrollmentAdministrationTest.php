@@ -15,6 +15,31 @@ class EnrollmentAdministrationTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_malformed_enrollment_old_input_redisplays_errors_without_writes_or_server_error(): void
+    {
+        $student = $this->newStudent();
+        $url = route('admin.academic.index', ['tab' => 'enrollments']);
+        $snapshot = static function (): array {
+            $rows = [];
+            foreach (['study_loads', 'study_load_items', 'class_offerings', 'faculty_assignments', 'student_profiles', 'audit_logs'] as $table) {
+                $rows[$table] = \Illuminate\Support\Facades\DB::table($table)->orderBy('id')->get()->toJson();
+            }
+            return $rows;
+        };
+        $before = $snapshot();
+        $this->withCookie(config('session.cookie'), \Illuminate\Support\Str::random(40));
+        $this->actingAs($this->admin());
+        foreach (['not-an-array', [['nested-value']]] as $classIds) {
+            $malformed = array_replace($this->payload($student), ['class_offering_ids' => $classIds,
+                'enrollment_revision' => ['invalid'], 'student_user_id' => ['invalid'], 'program_code' => ['invalid'],
+                'program_name' => ['invalid'], 'year_level' => ['invalid'], 'section_code' => ['invalid'], 'source_reference' => ['invalid']]);
+            $this->from($url)->post(route('admin.academic.enrollments.store'), $malformed)->assertRedirect($url)
+                ->assertSessionHasErrors(['enrollment_revision', 'student_user_id', 'program_code', 'program_name', 'year_level', 'section_code', 'source_reference']);
+            $this->get($url)->assertOk()->assertSee('Verify enrollment')->assertSee('The enrollment revision field must be an integer.');
+            $this->assertSame($before, $snapshot());
+        }
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -30,7 +55,7 @@ class EnrollmentAdministrationTest extends TestCase
 
     private function payload(User $student): array
     {
-        return ['student_user_id' => $student->id, 'academic_term_id' => AcademicTerm::firstOrFail()->id,
+        return ['enrollment_revision' => StudyLoad::where('student_user_id',$student->id)->first()?->enrollment_revision ?? 0, 'student_user_id' => $student->id, 'academic_term_id' => AcademicTerm::firstOrFail()->id,
             'program_code' => 'BSIT', 'program_name' => 'Bachelor of Science in Information Technology', 'year_level' => '3', 'section_code' => '3A',
             'source_reference' => 'FICTIONAL enrollment fixture 2026-001', 'verified' => '1', 'class_offering_ids' => ClassOffering::orderBy('id')->take(2)->pluck('id')->all()];
     }
@@ -80,6 +105,7 @@ class EnrollmentAdministrationTest extends TestCase
         $this->assertSame($item->id, $request->fresh()->study_load_item_id);
         $this->assertSame($count, $load->items()->count());
         $data['class_offering_ids'][] = $item->class_offering_id;
+        $data['enrollment_revision'] = $load->fresh()->enrollment_revision;
         $this->patch($url, $data)->assertSessionHasNoErrors();
         $this->assertSame('enrolled', $item->fresh()->enrollment_status);
         $this->assertSame($count, $load->items()->count());
@@ -121,7 +147,7 @@ class EnrollmentAdministrationTest extends TestCase
     {
         $load = StudyLoad::firstOrFail();
         $data = $this->payload($load->student);
-        $this->actingAs($this->admin())->post(route('admin.academic.enrollments.store'), $data)->assertSessionHasErrors('student_user_id');
+        $this->actingAs($this->admin())->post(route('admin.academic.enrollments.store'), $data)->assertSessionHasErrors('enrollment_revision');
         $other = $this->newStudent();
         $this->patch(route('admin.academic.enrollments.update', $load), array_replace($data, ['student_user_id' => $other->id]))->assertSessionHasErrors('student_user_id');
         $term = $load->term;

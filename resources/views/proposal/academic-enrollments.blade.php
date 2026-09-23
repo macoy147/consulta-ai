@@ -1,11 +1,15 @@
 @php
     $canVerify = $enrollmentTerm && $enrollmentTerm->is_active && $enrollmentTerm->start_date->toDateString() <= \App\Support\SchoolTime::today()->toDateString() && $enrollmentTerm->end_date->toDateString() >= \App\Support\SchoolTime::today()->toDateString();
-    $selectedClasses = array_map('strval', old('class_offering_ids', $editing?->items->where('enrollment_status', 'enrolled')->pluck('class_offering_id')->all() ?? []));
+    $enrollmentValue = static function ($key, $default = '') { $value = old($key, $default); return is_scalar($value) ? (string)$value : ''; };
+    $selectedInput = old('class_offering_ids', $editing?->items->where('enrollment_status', 'enrolled')->pluck('class_offering_id')->all() ?? []);
+    $selectedClasses = is_array($selectedInput) ? array_map('strval', array_filter($selectedInput, 'is_scalar')) : [];
 @endphp
+<div class="mb-3"><a class="btn btn-outline-charcoal" href="{{ route('admin.academic.import') }}">Import a study load</a></div>
 <div class="row g-4">
     <div class="col-xl-5">
         <form method="POST" action="{{ $editing ? route('admin.academic.enrollments.update', $editing) : route('admin.academic.enrollments.store') }}" class="app-card">
             @csrf @if($editing) @method('PATCH') @endif
+            <input type="hidden" name="enrollment_revision" value="{{ $enrollmentValue('enrollment_revision', $editing?->enrollment_revision ?? 0) }}">
             <div class="section-title"><h2>{{ $editing ? 'Edit enrollment' : 'Verify enrollment' }}</h2></div>
             <div class="mb-3"><label class="form-label">Academic term</label><div class="form-control-plaintext">{{ $enrollmentTerm?->term_name ?? 'No term available' }}</div><input type="hidden" name="academic_term_id" value="{{ $termId }}"></div>
             @if(!$canVerify)<div class="alert alert-warning">Enrollment changes require the current active term.</div>@endif
@@ -15,18 +19,18 @@
                         <input id="enrollment-student" class="form-control" value="{{ $editing->student?->name ?? 'Unavailable account' }} · {{ $editing->student?->institutional_id }}" readonly>
                         <input type="hidden" name="student_user_id" value="{{ $editing->student_user_id }}">
                     @else
-                        <select id="enrollment-student" name="student_user_id" class="form-select" required><option value="">Select student</option>@foreach($students as $student)<option value="{{ $student->id }}" @selected((string)old('student_user_id') === (string)$student->id)>{{ $student->name }} · {{ $student->institutional_id }}</option>@endforeach</select>
+                        <select id="enrollment-student" name="student_user_id" class="form-select" required><option value="">Select student</option>@foreach($students as $student)<option value="{{ $student->id }}" @selected($enrollmentValue('student_user_id') === (string)$student->id)>{{ $student->name }} · {{ $student->institutional_id }}</option>@endforeach</select>
                     @endif
                 </div>
-                <div class="row g-2 mb-3"><div class="col-sm-6"><label for="enrollment-program" class="form-label">Program code</label><input id="enrollment-program" name="program_code" value="{{ old('program_code', $editing?->program_code) }}" class="form-control" maxlength="30" required></div><div class="col-sm-6"><label for="enrollment-year" class="form-label">Year level</label><input id="enrollment-year" name="year_level" value="{{ old('year_level', $editing?->year_level) }}" class="form-control" maxlength="30" required></div></div>
-                <div class="mb-3"><label for="enrollment-program-name" class="form-label">Program name</label><input id="enrollment-program-name" name="program_name" value="{{ old('program_name', $editing?->program_name) }}" class="form-control" maxlength="255" required></div>
-                <div class="mb-3"><label for="enrollment-section" class="form-label">Section</label><input id="enrollment-section" name="section_code" value="{{ old('section_code', $editing?->section_code) }}" class="form-control" maxlength="30"></div>
+                <div class="row g-2 mb-3"><div class="col-sm-6"><label for="enrollment-program" class="form-label">Program code</label><input id="enrollment-program" name="program_code" value="{{ $enrollmentValue('program_code', $editing?->program_code) }}" class="form-control" maxlength="30" required></div><div class="col-sm-6"><label for="enrollment-year" class="form-label">Year level</label><input id="enrollment-year" name="year_level" value="{{ $enrollmentValue('year_level', $editing?->year_level) }}" class="form-control" maxlength="30" required></div></div>
+                <div class="mb-3"><label for="enrollment-program-name" class="form-label">Program name</label><input id="enrollment-program-name" name="program_name" value="{{ $enrollmentValue('program_name', $editing?->program_name) }}" class="form-control" maxlength="255" required></div>
+                <div class="mb-3"><label for="enrollment-section" class="form-label">Section</label><input id="enrollment-section" name="section_code" value="{{ $enrollmentValue('section_code', $editing?->section_code) }}" class="form-control" maxlength="30"></div>
                 <fieldset class="mb-3"><legend class="form-label">Enrolled classes</legend>
                     @forelse($enrollmentOfferings as $offering)
                         <div class="form-check py-2 border-bottom"><input class="form-check-input" type="checkbox" name="class_offering_ids[]" value="{{ $offering->id }}" id="enrollment-class-{{ $offering->id }}" @checked(in_array((string)$offering->id, $selectedClasses, true))><label class="form-check-label" for="enrollment-class-{{ $offering->id }}"><strong>{{ $offering->edp_code }} · {{ $offering->subject->subject_code }}</strong><br><small>{{ $offering->section_code }}</small>@include('proposal.partials.class-meeting-list', ['offering' => $offering])</label></div>
                     @empty<div class="empty-state">No active classes in this term.</div>@endforelse
                 </fieldset>
-                <div class="mb-3"><label for="enrollment-source" class="form-label">Verification source / reference</label><input id="enrollment-source" name="source_reference" value="{{ old('source_reference', $editing?->source_reference) }}" class="form-control" maxlength="255" required></div>
+                <div class="mb-3"><label for="enrollment-source" class="form-label">Verification source / reference</label><input id="enrollment-source" name="source_reference" value="{{ $enrollmentValue('source_reference', $editing?->source_reference) }}" class="form-control" maxlength="255" required></div>
                 <div class="form-check mb-3"><input id="enrollment-verified" name="verified" type="checkbox" value="1" class="form-check-input" required><label for="enrollment-verified" class="form-check-label">I verified these records against the institutional source.</label></div>
                 <button class="btn btn-charcoal">Save verified enrollment</button>
             </fieldset>

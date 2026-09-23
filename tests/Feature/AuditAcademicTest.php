@@ -21,7 +21,7 @@ class AuditAcademicTest extends TestCase
     private function failAuditWrites(): void { DB::unprepared("CREATE TRIGGER fail_audit_insert BEFORE INSERT ON audit_logs BEGIN SELECT RAISE(ABORT, 'test audit failure'); END"); }
     private function enrollment(User $student): array
     {
-        return ['student_user_id'=>$student->id,'academic_term_id'=>AcademicTerm::firstOrFail()->id,
+        return ['enrollment_revision'=>0,'student_user_id'=>$student->id,'academic_term_id'=>AcademicTerm::firstOrFail()->id,
             'program_code'=>'BSIT','program_name'=>'Bachelor of Science in Information Technology','year_level'=>'3','section_code'=>'3A',
             'source_reference'=>'Private institutional verification marker','verified'=>'1','class_offering_ids'=>ClassOffering::orderBy('id')->take(2)->pluck('id')->all()];
     }
@@ -65,7 +65,7 @@ class AuditAcademicTest extends TestCase
         $load=StudyLoad::where('student_user_id',$student->id)->sole();
         $log=AuditLog::where('action','academic.enrollment_verified')->sole();
         $this->assertSame($load->id,$log->subject_id);
-        $this->assertSame(['item_count'=>2,'dropped_count'=>0,'academic_term_id'=>$payload['academic_term_id']],$log->facts);
+        $this->assertSame(['academic_term_id'=>$payload['academic_term_id'],'item_count'=>2,'dropped_count'=>0,'record_revision'=>1,'source_kind'=>'authorized_manual_entry'],$log->facts);
         $this->assertStringNotContainsString('Private',$log->toJson());
     }
     public function test_enrollment_profile_and_items_roll_back_when_audit_fails(): void

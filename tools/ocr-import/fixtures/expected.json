@@ -1,0 +1,113 @@
+{
+  "fixture_only": true,
+  "port": 8377,
+  "source_reference": "TEST-OCR-8377",
+  "program_name": "Bachelor of Science in Information Technology",
+  "fields": {
+    "student_name": "CASEY MORGAN",
+    "student_id": "00183770",
+    "program": "BSIT",
+    "year_level": "4",
+    "section": "Non-blocked",
+    "semester": "First Semester",
+    "school_year": "2026-2027",
+    "enrollment_status": "Officially Enrolled"
+  },
+  "subjects": [
+    {
+      "edp_code": "09101",
+      "subject_code": "IT401",
+      "type": "LEC",
+      "units": "3",
+      "days": "MWF",
+      "time": "08:00 AM - 09:00 AM",
+      "room": "ROOM 501"
+    },
+    {
+      "edp_code": "09102",
+      "subject_code": "IT402",
+      "type": "LEC",
+      "units": "2",
+      "days": "TTH",
+      "time": "09:00 AM - 10:30 AM",
+      "room": "COMPUTER LAB 3"
+    },
+    {
+      "edp_code": "09103",
+      "subject_code": "IT402",
+      "type": "L",
+      "units": "1",
+      "days": "SAT",
+      "time": "10:00 AM - 01:00 PM",
+      "room": "COMPUTER LAB 3"
+    }
+  ],
+  "offerings": [
+    {
+      "edp_code": "09101",
+      "subject_code": "IT401",
+      "subject_title": "Information Systems Project",
+      "catalog_units": 3,
+      "instructor_email": "faculty@consulta.ai",
+      "initial_item_status": "enrolled",
+      "days": [
+        "Monday",
+        "Wednesday",
+        "Friday"
+      ],
+      "start_time": "08:00",
+      "end_time": "09:00",
+      "room": "ROOM 501"
+    },
+    {
+      "edp_code": "09102",
+      "subject_code": "IT402",
+      "subject_title": "Applied Network Systems",
+      "catalog_units": 3,
+      "instructor_email": "faculty2@consulta.ai",
+      "initial_item_status": null,
+      "days": [
+        "Tuesday",
+        "Thursday"
+      ],
+      "start_time": "09:00",
+      "end_time": "10:30",
+      "room": "COMPUTER LAB 3"
+    },
+    {
+      "edp_code": "09103",
+      "subject_code": "IT402",
+      "subject_title": "Applied Network Systems",
+      "catalog_units": 3,
+      "instructor_email": "faculty2@consulta.ai",
+      "initial_item_status": "dropped",
+      "days": [
+        "Saturday"
+      ],
+      "start_time": "10:00",
+      "end_time": "13:00",
+      "room": "COMPUTER LAB 3"
+    },
+    {
+      "edp_code": "09104",
+      "subject_code": "GE108",
+      "subject_title": "Professional Ethics",
+      "catalog_units": 3,
+      "instructor_email": "faculty3@consulta.ai",
+      "initial_item_status": "enrolled",
+      "days": [
+        "Friday"
+      ],
+      "start_time": "14:00",
+      "end_time": "15:00",
+      "room": "ROOM 204"
+    }
+  ],
+  "preserved_omission": "09104",
+  "restore_required": "09103",
+  "request_subject": "09102",
+  "student_email": "casey.morgan@consulta.test",
+  "partial_page": true,
+  "pdf_selected_page": 2,
+  "pdf_pages": 2
+}

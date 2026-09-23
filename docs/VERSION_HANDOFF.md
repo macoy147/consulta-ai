@@ -1,5 +1,11 @@
 # Version 2.0 milestone and 3.0 development
 
+## September21 reviewed OCR enrollment checkpoint
+
+Admin study-load import now connects actual image/PDF recognition, correction, exact current academic matching, explicit institutional verification and verified enrollment. Imports preserve omitted classes and require explicit dropped-class restoration. Owner drafts remain private/unverified. Final isolated regression **684tests/5,388assertions** passed; native service/matcher81passed/281assertions plus HTTP21/312 and independent migration probes passed. Five actual native races and13actualbrowser scenarios passed; all57landing images passed. See [OCR_IMPORT_HANDOFF.md](OCR_IMPORT_HANDOFF.md).
+
+Working migration000050 adds one positive enrollment revision column without a table. Backup before-migration-20260921-122703-5dada5.sqlite was verified first. All27prior non-migration tables retained original values;18corecounts, UTC appointment instants,10triggers and private OCR files were preserved. Integrity/FK passed. Working five-role navigation across18pages and actual Student/Admin sampleOCR passed with zero case/draft/enrollment saves. Current schema remains26application tables plus password-reset/migration infrastructure=28total. ActualMySQL8, institutional accuracy/acceptance, faculty verified import and broader AI/manuscript gaps remain open. Earlier checkpoints retain their historical evidence.
+
 ## September21 multi-day class checkpoint
 
 Multi-day classes, all-block availability/scheduling, class/instructor revision guards and protection of existing bookings are verified. Final isolated suite **580tests/4757assertions**; nativeMariaDB56/280 plus historyguards10/105;4Admin/availability races and7appointment races;12actualbrowserchecks;56-screen landing gallery passed. Working000040 was applied after backup before-migration-20260921-114804-006763.sqlite, preserving all original records and exact schedule backfill. Current schema has26application tables plus password-reset/migration infrastructure (28total). Working17-page/five-role/sampleOCR checks passed. See CLASS_MEETINGS_HANDOFF.md. Next: explicit Admin verified OCR import; owner drafts remain private and unverified. Earlier checkpoints below keep their historical test counts.

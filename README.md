@@ -11,6 +11,7 @@ Version 3.0 includes student and faculty document OCR, local concern-analysis pr
 | Module | Description |
 | --- | --- |
 | Study-load OCR | Reads printed study loads from images or a selected PDF page, then lets students review, correct, save and export a private draft. |
+| Reviewed enrollment import | Lets administrators match a supplied study load to current academic references, verify its institutional source and save enrollment while preserving classes omitted from the selected page. |
 | Teaching-load OCR | Reads faculty details and class rows from images or a selected PDF page, including sections and meeting times, for review, correction and private draft storage. |
 | Academic records and routing | Connects verified enrollment, academic terms, EDP offerings and instructor assignments. Each class supports multiple meeting days and times, and subject concerns route to the responsible faculty member. |
 | Intake assignments | Lets administrators designate the faculty adviser, Dean and Guidance/SAO recipients for new non-subject requests. |
@@ -46,7 +47,7 @@ Non-subject intake can use a designated active recipient or the sole eligible ac
 
 ## Consultation workflow
 
-1. **Academic verification:** the administrator maintains the current term, class offering, instructor assignment and student enrollment.
+1. **Academic verification:** the administrator maintains the current term, class offerings and instructor assignments, then verifies student enrollment through manual entry or a reviewed study-load import.
 2. **Request submission:** the student submits a concern and selects a verified subject when relevant. The system identifies the responsible instructor or office.
 3. **Faculty review:** the assigned faculty member reviews the suggested category and priority, accepts the assessment or records an override.
 4. **Appointment agreement:** faculty propose an available time. The student confirms, requests a different schedule or cancels.
@@ -72,17 +73,19 @@ Published action-plan tasks produce due-day and overdue reminders for the studen
 
 The OCR reader accepts printed English PDF, JPG, PNG and WebP files up to 8 MB, with up to 40 subject rows per draft. Images are limited to 24 megapixels. PDFs may contain 1-20 pages: choose one page and read its rendered image. Pages are reviewed individually and are not automatically merged. Students compare the extracted identity and schedule with the preview, correct the fields and save a private, unverified draft. Portal layouts support parenthesized student IDs, spaced subject codes and separate room/course columns. Extracted drafts remain separate from verified enrollment.
 
+Administrators can open **Academic routing data → Enrollments → Import a study load** with a separately supplied document. After correction, each row must match the selected student, current term, exact EDP, subject, complete meeting schedule and assigned instructor. A source reference and explicit institutional verification are required before saving. Existing classes omitted from a page stay enrolled, while dropped classes require confirmation before restoration. Changed references and outdated reviews require another check. Student and Faculty private drafts remain private; OCR does not establish document authenticity.
+
 Faculty use **Teaching-load OCR** to review their name, faculty ID, department, semester and school year, together with EDP codes, subjects, lecture/laboratory types, units, sections, days, times and rooms. The workflow is **choose a file and PDF page if applicable → read → compare and correct → confirm review → save or download the draft**. A later save replaces that account's teaching-load draft. OCR does not verify a faculty assignment, import class schedules, create consultation availability or grant record access. A [fictional teaching-load sample](docs/TEACHING_LOAD_SAMPLE_SOURCES.md) is available while official institutional forms await evaluation.
 
 Standard/Tesseract processes image pixels in the browser and sends extracted text to the application. It rereads uncertain text regions and accepts a replacement only when multiple stronger-confidence readings agree. This can improve small text but cannot guarantee accuracy. Optional TrOCR sends a prepared image to the application server, where a pinned local model reads text regions without an external inference service. The original PDF stays in the browser; TrOCR receives only the selected page's rendered image. Temporary server images are removed after processing, and saved drafts retain reviewed fields and extracted text. TrOCR requires [local model setup](tools/trocr/README.md). Both readers require human review; Standard remains the default.
 
 Assigned faculty can run **AI concern review** on a pending academic request. Local mDeBERTa compares five concern categories; XLM-RoBERTa suggests negative, neutral or positive sentiment. Uncertain and truncated results require manual review. Eligible category suggestions can fill the correction form, where faculty check the original concern, record a reason and explicitly save their decision. Analysis itself leaves routing and records unchanged. Priority uses provisional rules and only case history already accessible to the reviewer; sentiment is not a diagnosis or a validated urgency measure. [Model setup and limitations](tools/concern-ai/README.md) describe the local installation and measured language errors.
 
-**LLM-generated summaries and recommendations, speech transcription and semantic retrieval remain planned capabilities.** Handwriting support, automatic merging of PDF pages, importing reviewed OCR into verified schedules and representative institutional accuracy evaluation remain pending.
+**LLM-generated summaries and recommendations, speech transcription and semantic retrieval remain planned capabilities.** Handwriting support, automatic merging of PDF pages, verified Faculty teaching-load import and representative institutional accuracy evaluation remain pending.
 
 ## Screenshots
 
-The following screens use fictional demonstration records. The landing page includes a 56-screen walkthrough.
+The following screens use fictional demonstration records. The landing page includes a 57-screen walkthrough.
 
 ### Intake assignments and account administration
 
@@ -125,6 +128,10 @@ Review faculty details, class sections and meeting times, correct recognition er
 ![Teaching-load OCR with fictional faculty and class details](public/images/page-tour/faculty-teaching-load-ocr.jpg)
 
 ### Verified enrollment
+
+Match a corrected study load to its student, term, class meetings and assigned instructors before explicit institutional verification. Existing classes omitted from a selected page remain enrolled.
+
+![Reviewed study-load enrollment matches with fictional records](public/images/page-tour/admin-study-load-import.png)
 
 Maintain each class’s meeting days, times, rooms and instructor, then verify the student’s enrolled subjects against institutional records.
 

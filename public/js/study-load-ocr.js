@@ -4,6 +4,7 @@
     if (!root) return;
     const el = (id) => document.getElementById(`ocr-${id}`);
     const isTeachingLoad = root.dataset.documentType === 'teaching_load';
+    const isImport = root.dataset.importMode === 'true';
     const documentSlug = isTeachingLoad ? 'teaching-load' : 'study-load';
     const fieldNames = isTeachingLoad
         ? ['faculty_name', 'faculty_id', 'department', 'semester', 'school_year']
@@ -30,6 +31,11 @@
     let selectedPdfPage = 1;
     let sourceName = '';
     let activePreparation = null;
+    let truncated = false;
+
+    function invalidateImport() {
+        if (isImport) root.dispatchEvent(new CustomEvent('ocr:import-changed'));
+    }
 
     function message(text, kind = 'info') {
         el('message').textContent = text;
@@ -47,12 +53,15 @@
         el('save').disabled = busy || saving;
         el('export').disabled = busy || saving;
         el('add-subject').disabled = busy || saving;
+        if (isImport) el('import-student').disabled = busy || saving;
         el('review-form').querySelectorAll('input, .ocr-remove').forEach((input) => { input.disabled = busy || saving; });
         root.setAttribute('aria-busy', String(busy || saving));
         el('progress-area').hidden = !busy;
+        if (isImport) root.dispatchEvent(new CustomEvent('ocr:reader-busy',{detail:busy || saving}));
     }
 
     function markChanged() {
+        invalidateImport();
         dirty = true;
         el('reviewed').checked = false;
         el('save-status').textContent = 'Unsaved changes. Review again before saving.';
@@ -91,6 +100,8 @@
     }
 
     function showResult(result, saved = false) {
+        invalidateImport();
+        truncated = Boolean(result.truncated) || (result.subjects || []).length > 40 || (result.warnings || []).some(value => /^Only the first 40 subject rows/.test(value));
         fieldNames.forEach((name) => { el(name).value = result.fields?.[name] ?? ''; });
         el('subjects').replaceChildren();
         (result.subjects || []).forEach((subject) => addSubject(subject, false));
@@ -134,10 +145,12 @@
     }
 
     function confirmReplacement() {
-        return !dirty || window.confirm('Replace your unsaved OCR review? Your previously saved draft will remain available.');
+        return !dirty || window.confirm(isImport ? 'Replace this unsaved document review?' : 'Replace your unsaved OCR review? Your previously saved draft will remain available.');
     }
 
     function displaySource(canvas, url, name, sample) {
+        invalidateImport();
+        truncated = false;
         if (sourceUrl) URL.revokeObjectURL(sourceUrl);
         sourceUrl = url;
         sourceCanvas = canvas;
@@ -260,6 +273,7 @@
         const reader = el('reader').value;
         if (reader === 'trocr' && el('reader').selectedOptions[0]?.disabled) { message('TrOCR is currently unavailable.', 'warning'); return; }
         if (reader !== 'trocr' && !window.Tesseract) { message('The image reader could not load. Refresh this page and try again.', 'danger'); return; }
+        invalidateImport();
         const current = ++operation;
         busy = true;
         updateButtons();
@@ -389,6 +403,7 @@
         const file = event.target.files[0];
         event.target.value = '';
         if (!file || !confirmReplacement()) return;
+        invalidateImport();
         const current = ++operation;
         busy = true; updateButtons();
         el('progress-label').textContent = 'Opening document…';
@@ -400,6 +415,7 @@
     el('pdf-page').addEventListener('change', async (event) => {
         const nextPage = Number(event.target.value);
         if (!selectedPdf || busy || saving || !confirmReplacement()) { event.target.value = String(selectedPdfPage); return; }
+        invalidateImport();
         const current = ++operation;
         busy = true; updateButtons();
         el('progress-label').textContent = 'Preparing PDF page…';
@@ -410,6 +426,7 @@
     });
     el('sample').addEventListener('click', async () => {
         if (busy || saving || !confirmReplacement()) return;
+        invalidateImport();
         const current = ++operation;
         busy = true; updateButtons();
         el('progress-label').textContent = 'Opening sample…';
@@ -436,9 +453,20 @@
         if (busy || saving) return;
         const draft = reviewedData();
         if (!draft) return;
+        if (isImport && !el('import-student').reportValidity()) return;
+        invalidateImport();
         saving = true; updateButtons();
         try {
-            const result = await post(root.dataset.saveUrl, draft);
+            const result = await post(root.dataset.saveUrl, isImport ? {
+                fields: draft.fields, subjects: draft.subjects, is_sample: draft.is_sample,
+                review_confirmed: draft.review_confirmed, truncated, student_user_id: el('import-student').value,
+                raw_text: draft.raw_text,
+            } : draft);
+            if (isImport) {
+                root.dispatchEvent(new CustomEvent('ocr:import-preview', { detail: result }));
+                el('save-status').textContent = result.ready ? 'Matches ready for institutional verification.' : 'Resolve the unmatched details and review again.';
+                return;
+            }
             dirty = false;
             el('save-status').textContent = `Draft saved · ${new Date(result.draft.saved_at).toLocaleString()}`;
             message('Unverified draft saved.', 'success');
@@ -456,6 +484,12 @@
         setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
     window.addEventListener('beforeunload', (event) => { if (dirty) { event.preventDefault(); event.returnValue = ''; } });
+    if (isImport) {
+        el('import-student').addEventListener('change', markChanged);
+        el('reviewed').addEventListener('change', () => { if (!el('reviewed').checked) invalidateImport(); });
+        root.addEventListener('ocr:import-busy', event => { saving = Boolean(event.detail); updateButtons(); });
+        root.addEventListener('ocr:import-saved', () => { dirty = false; });
+    }
     try {
         const draft = JSON.parse(document.getElementById('ocr-initial-draft').textContent);
         if (draft) { rawText = draft.raw_text || ''; resultReader = ['tesseract', 'trocr'].includes(draft.reader) ? draft.reader : 'unknown'; isSample = Boolean(draft.is_sample); showResult(draft, true); }

@@ -8,7 +8,7 @@ This is an internal rehearsal record. Unchecked items are not accepted or verifi
 
 | Application | Address | Scope |
 | --- | --- | --- |
-| Active 3.0 | http://127.0.0.1:8002 | OCR/PDF drafts, local concern review, office workflows, reminders, intake assignments and account administration. Recovery/verification requires configured email delivery. The current working schema includes both September21 additive tables. |
+| Active 3.0 | http://127.0.0.1:8002 | OCR/PDF drafts, local concern review, office workflows, reminders, intake assignments and account administration. Recovery/verification requires configured email delivery. The current working schema is through000050, including multi-day class meetings and enrollment revisions. |
 | Frozen 2.0 milestone | GitHub tag v2.0.1 | Historical checkpoint. Its former port8001 copy was retired and deleted; do not recreate or restart it. |
 | Historical earlier copy named 2.0 | http://127.0.0.1:8000 | Earlier MySQL application; do not use it for this rehearsal. |
 
@@ -116,3 +116,13 @@ Historical September20 evidence: **324 tests / 2,855 assertions**, the five-role
 | Demonstrator review / adviser feedback | Not recorded |
 
 Related records: [Readiness plan](READINESS_PLAN.md), [office workflow handoff](OFFICE_WORKFLOW_HANDOFF.md), [version separation](VERSION_HANDOFF.md), [manuscript scope](MANUSCRIPT_SCOPE_BASELINE.md), [sample policy](SAMPLE_DOCUMENT_POLICY.md).
+
+## Reviewed study-load import rehearsal
+
+- [ ] As Admin, open Academic routing data → Enrollments → Import a study load in an isolated fictional rehearsal.
+- [ ] Supply an image or PDF page, compare every extracted field/row, and resolve mismatched student, EDP, subject, full weekday/time schedule and instructor before matching.
+- [ ] Check additions/already-enrolled rows, confirm every dropped class to restore, provide a program name/source reference and explicitly verify before saving.
+- [ ] Confirm omitted classes and old item IDs remain; as Student, inspect all meeting blocks and submit a subject concern to the exact assigned teacher.
+- [ ] Reject samples, wrong roles, stale/expired/cross-Admin/replayed reviews and incomplete rows without academic writes. Rehearse390px controls.
+
+Automated evidence is separate from these unchecked human steps: OCR_IMPORT_HANDOFF.md records684/5388full regression,13actualbrowser scenarios,5native races,57-image gallery, preserving000050upgrade and18-page working checks. No generalOCRaccuracy or institutional acceptance is inferred.

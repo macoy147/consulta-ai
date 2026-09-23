@@ -1,5 +1,11 @@
 # OCR handoff — development copy and preserved baseline
 
+## September21 reviewed OCR enrollment checkpoint
+
+Admin study-load import now connects actual image/PDF recognition, correction, exact current academic matching, explicit institutional verification and verified enrollment. Imports preserve omitted classes and require explicit dropped-class restoration. Owner drafts remain private/unverified. Final isolated regression **684tests/5,388assertions** passed; native service/matcher81passed/281assertions plus HTTP21/312 and independent migration probes passed. Five actual native races and13actualbrowser scenarios passed; all57landing images passed. See [OCR_IMPORT_HANDOFF.md](OCR_IMPORT_HANDOFF.md).
+
+Working migration000050 adds one positive enrollment revision column without a table. Backup before-migration-20260921-122703-5dada5.sqlite was verified first. All27prior non-migration tables retained original values;18corecounts, UTC appointment instants,10triggers and private OCR files were preserved. Integrity/FK passed. Working five-role navigation across18pages and actual Student/Admin sampleOCR passed with zero case/draft/enrollment saves. Current schema remains26application tables plus password-reset/migration infrastructure=28total. ActualMySQL8, institutional accuracy/acceptance, faculty verified import and broader AI/manuscript gaps remain open. Earlier checkpoints retain their historical evidence.
+
 ## September 21: PDF intake and Standard accuracy verified
 
 PDF page selection and image-only PDF reading are implemented. The newest supplied PNG and earlier JPG each match all 8 student fields and 35 subject cells; the newest PNG also passes on working port8002 without saving real data. Final isolated suite: **364 tests / 3,284 assertions**. Twelve PDF browser checks, twelve student workflow checks and eight refinement safeguards passed. Faculty Standard review/save/reload/export is verified with two flagged subject-code corrections; faculty TrOCR accuracy remains unresolved. See [OCR_PDF_HANDOFF.md](OCR_PDF_HANDOFF.md) for evidence and limits. Earlier descriptions of PDF support as absent are historical.
