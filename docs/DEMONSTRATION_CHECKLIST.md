@@ -8,7 +8,7 @@ This is an internal rehearsal record. Unchecked items are not accepted or verifi
 
 | Application | Address | Scope |
 | --- | --- | --- |
-| Active 3.0 | http://127.0.0.1:8002 | OCR/PDF drafts, local concern review, office workflows, reminders, intake assignments and account administration. Recovery/verification requires configured email delivery. The current working schema is through000070, including multi-day meetings, enrollment revisions, current-term student advisers and request clarification. |
+| Active 3.0 | http://127.0.0.1:8002 | OCR/PDF drafts, local concern review, office workflows, reminders, intake assignments and account administration. Recovery/verification requires configured email delivery. The current working schema is through000080, including multi-day meetings, reviewed enrollment and teaching assignments, current-term student advisers and request clarification. |
 | Frozen 2.0 milestone | GitHub tag v2.0.1 | Historical checkpoint. Its former port8001 copy was retired and deleted; do not recreate or restart it. |
 | Historical earlier copy named 2.0 | http://127.0.0.1:8000 | Earlier MySQL application; do not use it for this rehearsal. |
 
@@ -25,6 +25,7 @@ Start with Administrator enrollment verification, then Student request, Faculty 
 | Done | Role and click steps | Expected result |
 | --- | --- | --- |
 | [ ] | **Administrator:** Academic routing data → Enrollments. Open the fictional student's current term and verify the intended class. Check Classes & instructors. | The student has the correct current class/EDP and assigned instructor. OCR drafts have not created verified enrollment. |
+| [ ] | **Administrator:** Classes & instructors → Import a teaching load. Read a fictional image or PDF page, correct the Faculty ID and rows, select the exact Faculty account and review matches. Verify the source and any explicit restorations. | Repeated EDP rows form complete class schedules. Printed units/types require source review; different lecture/lab component units do not overwrite catalog totals. The complete batch saves together with verifier/source/time, omissions stay unchanged and private Faculty drafts remain separate. |
 | [ ] | **Administrator:** Academic routing data → Intake recipients. Designate the faculty adviser and office recipients using fictional active accounts. | New non-subject requests use the designated recipient; ambiguity/deactivation prevents fallback. Existing cases retain ownership and subject requests retain their instructor. |
 | [ ] | **Administrator:** Academic routing data → Student advisers. Assign different advisers to two fictional students, then submit a general request as each Student. Change one assignment and submit another request. | New general/advising requests follow the current-term individual assignment. Earlier cases keep their original owner. A subject request still reaches its instructor; disabling global Faculty intake blocks individual overrides. |
 | [ ] | **Administrator:** Users & roles → create a fictional Dean or Guidance/SAO account → Edit. Open the edit screen in two tabs and change a field in one. | The staff profile matches the account. Role/department stay fixed; the outdated second form is rejected. Active assignments prevent deletion. No private case content appears in account administration. |

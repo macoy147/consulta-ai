@@ -5,6 +5,7 @@
     const el = (id) => document.getElementById(`ocr-${id}`);
     const isTeachingLoad = root.dataset.documentType === 'teaching_load';
     const isImport = root.dataset.importMode === 'true';
+    const importAccount = () => el(isTeachingLoad ? 'import-faculty' : 'import-student');
     const documentSlug = isTeachingLoad ? 'teaching-load' : 'study-load';
     const fieldNames = isTeachingLoad
         ? ['faculty_name', 'faculty_id', 'department', 'semester', 'school_year']
@@ -53,7 +54,7 @@
         el('save').disabled = busy || saving;
         el('export').disabled = busy || saving;
         el('add-subject').disabled = busy || saving;
-        if (isImport) el('import-student').disabled = busy || saving;
+        if (isImport) importAccount().disabled = busy || saving;
         el('review-form').querySelectorAll('input, .ocr-remove').forEach((input) => { input.disabled = busy || saving; });
         root.setAttribute('aria-busy', String(busy || saving));
         el('progress-area').hidden = !busy;
@@ -453,13 +454,19 @@
         if (busy || saving) return;
         const draft = reviewedData();
         if (!draft) return;
-        if (isImport && !el('import-student').reportValidity()) return;
+        if (isImport && !importAccount().reportValidity()) return;
         invalidateImport();
         saving = true; updateButtons();
         try {
+            if (isImport) {
+                const barrier = { promise: Promise.resolve() };
+                root.dispatchEvent(new CustomEvent('ocr:import-barrier', { detail: barrier }));
+                await barrier.promise;
+            }
             const result = await post(root.dataset.saveUrl, isImport ? {
                 fields: draft.fields, subjects: draft.subjects, is_sample: draft.is_sample,
-                review_confirmed: draft.review_confirmed, truncated, student_user_id: el('import-student').value,
+                review_confirmed: draft.review_confirmed, truncated,
+                [isTeachingLoad ? 'faculty_user_id' : 'student_user_id']: importAccount().value,
                 raw_text: draft.raw_text,
             } : draft);
             if (isImport) {
@@ -485,7 +492,7 @@
     });
     window.addEventListener('beforeunload', (event) => { if (dirty) { event.preventDefault(); event.returnValue = ''; } });
     if (isImport) {
-        el('import-student').addEventListener('change', markChanged);
+        importAccount().addEventListener('change', markChanged);
         el('reviewed').addEventListener('change', () => { if (!el('reviewed').checked) invalidateImport(); });
         root.addEventListener('ocr:import-busy', event => { saving = Boolean(event.detail); updateButtons(); });
         root.addEventListener('ocr:import-saved', () => { dirty = false; });

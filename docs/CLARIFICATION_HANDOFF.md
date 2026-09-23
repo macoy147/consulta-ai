@@ -2,7 +2,7 @@
 
 ## Current status — September 24, 2026
 
-Implemented, verified and deployed locally in version3.0. Working migration000070 is applied; publication verification follows this checkpoint. The overall readiness goal remains active and incomplete. The preceding published source is the adviser milestone `48e19472df03de7291100b61cef1e416c5696c37`.
+Implemented, verified, deployed locally and published at `7935d62ccdbfe8378157e7db33d35375fbc8341b` on `origin/version-3.0`; frozen2.0 references were verified unchanged. Working migration000070 is applied. The overall readiness goal remains active and incomplete. The preceding published source is the adviser milestone `48e19472df03de7291100b61cef1e416c5696c37`.
 
 ## Workflow and scope
 

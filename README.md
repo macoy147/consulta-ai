@@ -13,6 +13,7 @@ Version 3.0 includes student and faculty document OCR, local concern-analysis pr
 | Study-load OCR | Reads printed study loads from images or a selected PDF page, then lets students review, correct, save and export a private draft. |
 | Reviewed enrollment import | Lets administrators match a supplied study load to current academic references, verify its institutional source and save enrollment while preserving classes omitted from the selected page. |
 | Teaching-load OCR | Reads faculty details and class rows from images or a selected PDF page, including sections and meeting times, for review, correction and private draft storage. |
+| Reviewed teaching assignments | Matches an independently supplied teaching load to the selected Faculty account and complete current class schedules. Administrators verify the source, review printed units and class types, and explicitly restore inactive assignments when needed. Omitted classes remain unchanged. |
 | Academic records and routing | Connects verified enrollment, academic terms, EDP offerings and instructor assignments. Each class supports multiple meeting days and times, and subject concerns route to the responsible faculty member. |
 | Intake assignments | Lets administrators designate the faculty adviser, Dean and Guidance/SAO recipients for new non-subject requests. |
 | Student advisers | Assigns a Faculty adviser to an individual student for the current academic term. General advising requests use the designated adviser while subject concerns retain their verified instructor. |
@@ -49,7 +50,7 @@ Non-subject intake can use a designated active recipient or the sole eligible ac
 
 ## Consultation workflow
 
-1. **Academic verification:** the administrator maintains the current term, class offerings and instructor assignments, then verifies student enrollment through manual entry or a reviewed study-load import.
+1. **Academic verification:** the administrator maintains the current term and class offerings, verifies instructor assignments manually or through a reviewed teaching load, then verifies student enrollment through manual entry or a reviewed study-load import.
 2. **Request submission:** the student submits a concern and selects a verified subject when relevant. The system identifies the responsible instructor or office.
 3. **Faculty review:** the assigned faculty member can request clarification from the student, then review the suggested category and priority, accept the assessment or record an override. Each question must be answered or cancelled before review continues.
 4. **Appointment agreement:** faculty propose an available time. The student confirms, requests a different schedule or cancels.
@@ -77,17 +78,19 @@ The OCR reader accepts printed English PDF, JPG, PNG and WebP files up to 8 MB, 
 
 Administrators can open **Academic routing data → Enrollments → Import a study load** with a separately supplied document. After correction, each row must match the selected student, current term, exact EDP, subject, complete meeting schedule and assigned instructor. A source reference and explicit institutional verification are required before saving. Existing classes omitted from a page stay enrolled, while dropped classes require confirmation before restoration. Changed references and outdated reviews require another check. Student and Faculty private drafts remain private; OCR does not establish document authenticity.
 
-Faculty use **Teaching-load OCR** to review their name, faculty ID, department, semester and school year, together with EDP codes, subjects, lecture/laboratory types, units, sections, days, times and rooms. The workflow is **choose a file and PDF page if applicable → read → compare and correct → confirm review → save or download the draft**. A later save replaces that account's teaching-load draft. OCR does not verify a faculty assignment, import class schedules, create consultation availability or grant record access. A [fictional teaching-load sample](docs/TEACHING_LOAD_SAMPLE_SOURCES.md) is available while official institutional forms await evaluation.
+Faculty use **Teaching-load OCR** to review their name, faculty ID, department, semester and school year, together with EDP codes, subjects, lecture/laboratory types, units, sections, days, times and rooms. The workflow is **choose a file and PDF page if applicable → read → compare and correct → confirm review → save or download the draft**. A later save replaces that account's teaching-load draft. The private draft does not establish a verified teaching assignment or create consultation availability. A [fictional teaching-load sample](docs/TEACHING_LOAD_SAMPLE_SOURCES.md) is available while official institutional forms await evaluation.
+
+Administrators use **Academic routing data → Classes & instructors → Import a teaching load** to verify instructor assignments from an independently supplied document. Exact identity and complete current class schedules must match; printed units and class types require explicit source review. The import preserves omitted assignments and requires confirmation to restore an inactive one. It records the source, reviewer and time while retaining separate private Faculty drafts. Consultation availability remains Faculty-managed.
 
 Standard/Tesseract processes image pixels in the browser and sends extracted text to the application. It rereads uncertain text regions and accepts a replacement only when multiple stronger-confidence readings agree. This can improve small text but cannot guarantee accuracy. Optional TrOCR sends a prepared image to the application server, where a pinned local model reads text regions without an external inference service. The original PDF stays in the browser; TrOCR receives only the selected page's rendered image. Temporary server images are removed after processing, and saved drafts retain reviewed fields and extracted text. TrOCR requires [local model setup](tools/trocr/README.md). Both readers require human review; Standard remains the default.
 
 Assigned faculty can run **AI concern review** on a pending academic request. Local mDeBERTa compares five concern categories; XLM-RoBERTa suggests negative, neutral or positive sentiment. Uncertain and truncated results require manual review. Eligible category suggestions can fill the correction form, where faculty check the original concern, record a reason and explicitly save their decision. Analysis itself leaves routing and records unchanged. Priority uses provisional rules and only case history already accessible to the reviewer; sentiment is not a diagnosis or a validated urgency measure. [Model setup and limitations](tools/concern-ai/README.md) describe the local installation and measured language errors.
 
-**LLM-generated summaries and recommendations, speech transcription and semantic retrieval remain planned capabilities.** Handwriting support, automatic merging of PDF pages, verified Faculty teaching-load import and representative institutional accuracy evaluation remain pending.
+**LLM-generated summaries and recommendations, speech transcription and semantic retrieval remain planned capabilities.** Handwriting support, automatic merging of PDF pages, Faculty TrOCR accuracy improvements and representative institutional evaluation remain pending.
 
 ## Screenshots
 
-The following screens use fictional demonstration records. The landing page includes a 60-screen walkthrough.
+The following screens use fictional demonstration records. The landing page includes a 62-screen walkthrough.
 
 ### Intake assignments and account administration
 
@@ -138,6 +141,16 @@ Optional TrOCR returns editable fields from a local printed-text model. The orig
 Review faculty details, class sections and meeting times, correct recognition errors, and retain a private draft separate from verified teaching assignments.
 
 ![Teaching-load OCR with fictional faculty and class details](public/images/page-tour/faculty-teaching-load-ocr.jpg)
+
+### Reviewed teaching assignments
+
+Match an independently supplied teaching load to the Faculty account and complete class schedules. Review printed units and class types, verify the institutional source and explicitly restore inactive assignments when needed. Classes omitted from the selected page remain unchanged.
+
+![Teaching-load matches with fictional Faculty and class records](public/images/page-tour/admin-teaching-load-import.png)
+
+Each verified assignment records its source, reviewer and verification time. A later class change retains the previous verification for review.
+
+![Assignment verification source, reviewer and time](public/images/page-tour/admin-teaching-verification.png)
 
 ### Verified enrollment
 

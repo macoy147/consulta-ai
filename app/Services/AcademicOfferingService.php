@@ -133,13 +133,126 @@ class AcademicOfferingService
             FacultyAssignment::where('class_offering_id', $saved->id)->where('is_active', true)->update(['is_active' => false]);
             if ($facultyId !== null) FacultyAssignment::updateOrCreate([
                 'class_offering_id' => $saved->id, 'faculty_user_id' => $facultyId,
-            ], ['assignment_type' => 'instructor', 'is_active' => true]);
+            ], ['assignment_type' => 'instructor', 'is_active' => true, 'source_reference' => null,
+                'verified_by' => null, 'verified_at' => null, 'verified_schedule_revision' => null]);
             $saved->schedule_revision++;
             $saved->save();
             $this->audit->log('academic.instructor_assigned', $actor, $saved, [
-                'faculty_user_id' => $facultyId, 'record_revision' => $saved->schedule_revision,
+                'faculty_user_id' => $facultyId, 'record_revision' => $saved->schedule_revision, 'source_kind' => 'authorized_manual_entry',
             ]);
             return $saved->load('meetings');
+        }, 3);
+    }
+
+    /** All IDs/revisions and the matcher callback come from the encrypted server-owned review. */
+    public function assignReviewedTeachingLoad(User $faculty, array $reviewedOfferings, array $verification, User $actor, callable $lockedReview): \Illuminate\Support\Collection
+    {
+        if (array_diff(array_keys($verification), ['source_reference', 'verified', 'restore_offering_ids'])) {
+            throw ValidationException::withMessages(['document' => 'The reviewed document contains unsupported fields.']);
+        }
+        $data = Validator::make(['offerings' => $reviewedOfferings] + $verification, [
+            'offerings' => ['required', 'array', 'min:1', 'max:40'],
+            'offerings.*' => ['required', 'array:offering_id,schedule_revision'],
+            'offerings.*.offering_id' => ['required', 'integer', 'min:1', 'distinct'],
+            'offerings.*.schedule_revision' => ['required', 'integer', 'min:1', 'max:4294967294'],
+            'source_reference' => ['required', 'string', 'max:255'], 'verified' => ['required', 'accepted'],
+            'restore_offering_ids' => ['present', 'array', 'max:40'],
+            'restore_offering_ids.*' => ['required', 'integer', 'min:1', 'distinct'],
+        ])->validate();
+        $expected = collect($data['offerings'])->mapWithKeys(fn ($row) => [(int) $row['offering_id'] => (int) $row['schedule_revision']]);
+        $observed = ClassOffering::whereKey($expected->keys())->orderBy('id')->get();
+        if ($observed->count() !== $expected->count()) $this->stale();
+        $participantIds = [$actor->id, $faculty->id];
+        foreach ($observed as $offering) $participantIds = array_merge($participantIds, $this->participantIds($offering, $actor, $faculty->id));
+        $participantIds = array_values(array_unique($participantIds));
+        $edps = $observed->map(fn ($offering) => strtoupper((string) $offering->edp_code))->unique()->values()->all();
+
+        return DB::transaction(function () use ($faculty, $actor, $data, $expected, $participantIds, $edps, $lockedReview) {
+            $participants = $this->lockParticipants($participantIds, $actor);
+            $actor = $participants->get($actor->id);
+            $faculty = $participants->get($faculty->id);
+            if (!$faculty?->isFaculty() || $faculty->account_status !== 'active' || trim((string) $faculty->institutional_id) === '') {
+                throw ValidationException::withMessages(['faculty_user_id' => 'Choose an active Faculty account with an institutional ID.']);
+            }
+            $allTerms = AcademicTerm::orderBy('id')->lockForUpdate()->get();
+            $today = SchoolTime::today()->toDateString();
+            $currentTerms = $allTerms->filter(fn ($term) => $term->is_active && $term->start_date->toDateString() <= $today && $term->end_date->toDateString() >= $today)->values();
+            if ($currentTerms->count() !== 1) throw ValidationException::withMessages(['academic_term_id' => 'Choose the current active academic term.']);
+            $term = $currentTerms->first();
+            // Lock all current EDP candidates, rejecting added aliases rather than silently selecting one.
+            $offerings = ClassOffering::where('academic_term_id', $term->id)->whereIn(DB::raw('UPPER(edp_code)'), $edps)
+                ->orderBy('id')->lockForUpdate()->get();
+            if ($offerings->count() !== $expected->count() || $offerings->pluck('id')->diff($expected->keys())->isNotEmpty()) $this->stale();
+            $subjects = Subject::whereKey($offerings->pluck('subject_id')->unique())->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $assignments = FacultyAssignment::whereIn('class_offering_id', $offerings->modelKeys())
+                ->orderBy('class_offering_id')->orderBy('id')->lockForUpdate()->get();
+            $meetings = ClassOfferingMeeting::whereIn('class_offering_id', $offerings->modelKeys())
+                ->orderBy('class_offering_id')->orderBy('position')->orderBy('id')->lockForUpdate()->get();
+            $profile = DB::table('staff_profiles')->where('user_id', $faculty->id)->lockForUpdate()->first();
+            if ($profile && (string) $profile->employee_number !== (string) $faculty->institutional_id) {
+                throw ValidationException::withMessages(['faculty_user_id' => 'Review the Faculty account identifier before importing.']);
+            }
+            $restores = [];
+            $plans = [];
+            foreach ($offerings as $offering) {
+                $this->assertRevision($offering, $expected->get($offering->id));
+                $subject = $subjects->get($offering->subject_id);
+                if ($offering->status !== 'active' || !$subject?->is_active) throw ValidationException::withMessages(['offerings' => 'Each class and subject must be active.']);
+                $classAssignments = $assignments->where('class_offering_id', $offering->id)->values();
+                $active = $classAssignments->where('is_active', true)->values();
+                if ($active->pluck('faculty_user_id')->diff($participantIds)->isNotEmpty()) $this->stale();
+                if ($active->count() > 1 || ($active->count() === 1 && ((int) $active->first()->faculty_user_id !== $faculty->id || $active->first()->assignment_type !== 'instructor'))) {
+                    throw ValidationException::withMessages(['offerings' => 'Review the current instructor separately before importing this class.']);
+                }
+                $pair = $classAssignments->first(fn ($assignment) => (int) $assignment->faculty_user_id === $faculty->id);
+                if ($pair && !$pair->is_active) $restores[] = (int) $offering->id;
+                $students = $this->enrolledStudentIds($offering->id, $term->id, true);
+                if ($students->diff($participantIds)->isNotEmpty()) $this->stale();
+                $blocks = $meetings->where('class_offering_id', $offering->id)->values();
+                if ($blocks->isEmpty() || $blocks->pluck('position')->all() !== range(1, $blocks->count())) {
+                    throw ValidationException::withMessages(['meetings' => 'Review complete ordered class meetings before importing.']);
+                }
+                $input = ['meetings' => $blocks->map(fn ($row) => $row->only(self::MEETING_FIELDS))->all()];
+                Validator::make($input, $this->meetingRules())->validate();
+                $normalized = $this->normalizeMeetings($input['meetings']);
+                foreach ($classAssignments as $assignment) $assignment->setRelation('faculty', $participants->get($assignment->faculty_user_id));
+                $offering->setRelation('subject', $subject)->setRelation('meetings', $blocks)->setRelation('facultyAssignments', $classAssignments);
+                $plans[$offering->id] = ['offering' => $offering, 'meetings' => $normalized, 'students' => $students, 'pair' => $pair, 'active' => $active];
+            }
+            $choices = array_map('intval', $data['restore_offering_ids']); sort($choices, SORT_NUMERIC); sort($restores, SORT_NUMERIC);
+            if ($choices !== $restores) throw ValidationException::withMessages(['restore_offering_ids' => 'Confirm every previously inactive assignment shown in this review.']);
+            $omissions = FacultyAssignment::where('faculty_user_id', $faculty->id)->where('is_active', true)
+                ->whereNotIn('class_offering_id', $offerings->modelKeys())->whereHas('classOffering', fn ($query) => $query->where('academic_term_id', $term->id))
+                ->orderBy('class_offering_id')->sharedLock()->pluck('class_offering_id')->map(fn ($id) => (int) $id)->all();
+            $lockedReview(['faculty' => $faculty, 'faculty_profile' => $profile ? (array) $profile : null, 'term' => $term,
+                'current_terms' => $currentTerms, 'offerings' => $offerings, 'omitted_active_offering_ids' => $omissions]);
+
+            // Validate every row and every within-batch conflict before the first assignment write.
+            foreach ($plans as $id => $plan) {
+                $this->assertFacultySchedule($faculty->id, $term->id, $plan['meetings'], $id);
+                foreach ($plans as $otherId => $other) {
+                    if ($otherId >= $id) continue;
+                    foreach ($plan['meetings'] as $block) foreach ($other['meetings'] as $earlier) {
+                        if ($block['day_of_week'] === $earlier['day_of_week'] && $block['start_time'] < $earlier['end_time'] && $block['end_time'] > $earlier['start_time']) {
+                            throw ValidationException::withMessages(['offerings' => 'Two imported classes overlap. Review the complete teaching schedule.']);
+                        }
+                    }
+                }
+                $this->assertNoNewBookedConflict($term, $plan['meetings'], [$faculty->id], $plan['students'], $participants,
+                    $term, $plan['meetings'], $plan['active']->pluck('faculty_user_id')->all(), 'offerings');
+            }
+            foreach ($plans as $plan) {
+                $offering = $plan['offering'];
+                $offering->schedule_revision++;
+                $offering->save();
+                FacultyAssignment::updateOrCreate(['class_offering_id' => $offering->id, 'faculty_user_id' => $faculty->id], [
+                    'assignment_type' => 'instructor', 'is_active' => true, 'source_reference' => $data['source_reference'],
+                    'verified_by' => $actor->id, 'verified_at' => now('UTC'), 'verified_schedule_revision' => $offering->schedule_revision,
+                ]);
+                $this->audit->log('academic.instructor_assigned', $actor, $offering, ['faculty_user_id' => $faculty->id,
+                    'academic_term_id' => $term->id, 'record_revision' => $offering->schedule_revision, 'source_kind' => 'ocr_review']);
+            }
+            return $offerings->load(['subject', 'meetings', 'facultyAssignments.verifier']);
         }, 3);
     }
 

@@ -8,6 +8,7 @@
     @endforeach
     <a class="btn btn-outline-charcoal" href="{{ route('admin.intake.index') }}">Intake recipients</a>
     <a class="btn btn-outline-charcoal" href="{{ route('admin.advisers.index') }}">Student advisers</a>
+    @if($tab === 'offerings')<a class="btn btn-outline-charcoal" href="{{ route('admin.academic.teaching-import') }}">Import a teaching load</a>@endif
 </nav>
 @if($tab === 'enrollments')
     @include('proposal.academic-enrollments')
@@ -63,7 +64,7 @@
             <div class="section-title"><h2>Instructor assignment</h2></div>
             <div class="mb-3"><label for="class-instructor" class="form-label">Faculty member</label><select id="class-instructor" name="faculty_user_id" class="form-select"><option value="">Unassigned</option>@if($currentAssignment && !$faculty->contains('id', $currentAssignment->faculty_user_id))<option value="{{ $currentAssignment->faculty_user_id }}" selected disabled>{{ $currentAssignment->faculty?->name ?? 'Unavailable account' }} (Inactive)</option>@endif @foreach($faculty as $member)<option value="{{ $member->id }}" @selected((string)old('faculty_user_id', $currentAssignment?->faculty_user_id) === (string)$member->id)>{{ $member->name }} · {{ $member->institutional_id }}</option>@endforeach</select></div>
             <button class="btn btn-charcoal">Save instructor</button>
-            @if($editing->facultyAssignments->isNotEmpty())<div class="mt-4"><h3 class="h6">Assignment records</h3><ul class="list-unstyled mb-0">@foreach($editing->facultyAssignments->sortByDesc('updated_at') as $assignment)<li class="py-2 border-top"><span>{{ $assignment->faculty?->name ?? 'Unavailable account' }}</span> <span class="status-badge {{ $assignment->is_active ? 'status-active' : 'status-inactive' }}">{{ $assignment->is_active ? 'Current' : 'Previous' }}</span></li>@endforeach</ul></div>@endif
+            @if($editing->facultyAssignments->isNotEmpty())<div class="mt-4"><h3 class="h6">Assignment records</h3><ul class="list-unstyled mb-0">@foreach($editing->facultyAssignments->sortByDesc('updated_at') as $assignment)<li class="py-2 border-top"><span>{{ $assignment->faculty?->name ?? 'Unavailable account' }}</span> <span class="status-badge {{ $assignment->is_active ? 'status-active' : 'status-inactive' }}">{{ $assignment->is_active ? 'Current' : 'Previous' }}</span>@include('proposal.partials.faculty-assignment-verification')</li>@endforeach</ul></div>@endif
         </form>
         @endif
         @endif

@@ -36,7 +36,7 @@ class AcademicRoutingController extends Controller
             'terms' => AcademicTerm::findOrFail($filters['edit']),
             'subjects' => Subject::findOrFail($filters['edit']),
             'enrollments' => StudyLoad::with(['student', 'term', 'items.classOffering.subject', 'items.classOffering.meetings'])->findOrFail($filters['edit']),
-            default => ClassOffering::with(['subject', 'term', 'facultyAssignments.faculty', 'meetings'])->findOrFail($filters['edit']),
+            default => ClassOffering::with(['subject', 'term', 'facultyAssignments.faculty', 'facultyAssignments.verifier', 'meetings'])->findOrFail($filters['edit']),
         } : null;
         if ($tab === 'enrollments' && $editing) {
             $termId = $editing->academic_term_id;

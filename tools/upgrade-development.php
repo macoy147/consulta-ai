@@ -42,6 +42,7 @@ $hadClassMeetings = Schema::hasTable('class_offering_meetings');
 $hadEnrollmentRevision = Schema::hasColumn('study_loads', 'enrollment_revision');
 $hadStudentAdvisers = Schema::hasTable('student_adviser_assignments');
 $hadClarifications = Schema::hasTable('request_clarifications');
+$hadFacultyVerification = Schema::hasColumn('faculty_assignments', 'verified_at');
 
 $tables = ['users','subjects','academic_terms','study_loads','staff_profiles','student_profiles',
     'class_offerings','faculty_assignments','concern_categories','study_load_items','consultation_requests',
@@ -126,6 +127,14 @@ if (Schema::hasTable('request_clarifications') && !$hadClarifications) {
         exit(1);
     }
 }
+if (Schema::hasColumn('faculty_assignments', 'verified_at') && !$hadFacultyVerification) {
+    foreach (['source_reference', 'verified_by', 'verified_at', 'verified_schedule_revision'] as $column) {
+        if (!Schema::hasColumn('faculty_assignments', $column) || DB::table('faculty_assignments')->whereNotNull($column)->exists()) {
+            fwrite(STDERR, "Faculty verification was inferred or its fields are missing. Review the retained backup.\n");
+            exit(1);
+        }
+    }
+}
 if ($pdo->query('PRAGMA integrity_check')->fetchColumn() !== 'ok' || $pdo->query('PRAGMA foreign_key_check')->fetchAll()) {
     fwrite(STDERR, "Post-migration database integrity failed. Review the retained backup.\n");
     exit(1);
@@ -138,6 +147,7 @@ file_put_contents($backup.'.verification.json', json_encode([
     'enrollment_revision_backfill_verified'=>Schema::hasColumn('study_loads','enrollment_revision') && !$hadEnrollmentRevision,
     'empty_adviser_roster_verified'=>Schema::hasTable('student_adviser_assignments') && !$hadStudentAdvisers,
     'empty_clarification_history_and_guards_verified'=>Schema::hasTable('request_clarifications') && !$hadClarifications,
+    'nullable_faculty_verification_verified'=>Schema::hasColumn('faculty_assignments', 'verified_at') && !$hadFacultyVerification,
     'integrity'=>'ok', 'foreign_key_errors'=>0,
 ], JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR));
 echo "Development upgrade complete. Existing core record counts unchanged.\n";

@@ -1,0 +1,30 @@
+{
+  "fixture_only": true,
+  "port": 8380,
+  "faculty_email": "morgan.faculty@consulta.test",
+  "fields": {
+    "faculty_name": "Morgan Example",
+    "faculty_id": "000FAC-80",
+    "department": "Fictional Computing",
+    "semester": "First Semester",
+    "school_year": "2026-2027"
+  },
+  "subjects": [
+    {"edp_code": "00071", "subject_code": "IT501", "type": "LEC", "units": "2", "section": "A1", "days": "MON", "time": "08:00-09:00", "room": "R-101"},
+    {"edp_code": "00071", "subject_code": "IT501", "type": "LEC", "units": "2", "section": "A1", "days": "WED", "time": "08:00-09:00", "room": "R-102"},
+    {"edp_code": "00072", "subject_code": "IT501", "type": "LAB", "units": "1", "section": "A1", "days": "FRI", "time": "10:00-12:00", "room": "LAB-1"},
+    {"edp_code": "00073", "subject_code": "GE502", "type": "LEC", "units": "3", "section": "B1", "days": "TTH", "time": "13:00-14:00", "room": "R-202"}
+  ],
+  "offerings": [
+    {"edp_code": "00071", "subject_code": "IT501", "subject_title": "Fictional Systems Workshop", "catalog_units": 3, "section": "A1", "initial_assignment": "none", "meetings": [["Monday","08:00:00","09:00:00","R-101"],["Wednesday","08:00:00","09:00:00","R-102"]]},
+    {"edp_code": "00072", "subject_code": "IT501", "subject_title": "Fictional Systems Workshop", "catalog_units": 3, "section": "A1", "initial_assignment": "inactive", "meetings": [["Friday","10:00:00","12:00:00","LAB-1"]]},
+    {"edp_code": "00073", "subject_code": "GE502", "subject_title": "Fictional Communication", "catalog_units": 3, "section": "B1", "initial_assignment": "active", "meetings": [["Tuesday","13:00:00","14:00:00","R-202"],["Thursday","13:00:00","14:00:00","R-202"]]},
+    {"edp_code": "00074", "subject_code": "GE503", "subject_title": "Fictional Project Planning", "catalog_units": 3, "section": "B1", "initial_assignment": "active", "meetings": [["Thursday","15:00:00","16:00:00","R-203"]]},
+    {"edp_code": "00075", "subject_code": "GE504", "subject_title": "Fictional Technical Reading", "catalog_units": 3, "section": "B1", "initial_assignment": "inactive", "meetings": [["Wednesday","16:00:00","17:00:00","R-204"]]}
+  ],
+  "pdf_pages": 2,
+  "selected_pdf_page": 2,
+  "source_reference": "FIXTURE-TEACHING-8380",
+  "recognition_denominator": {"fields": 5, "cells": 32},
+  "note": "All identities, codes and schedules are fictional. Expected values are comparison data, never a replacement for reader output."
+}

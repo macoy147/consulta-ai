@@ -1,5 +1,13 @@
 # Version 2.0 milestone and 3.0 development
 
+## September 24 verified teaching-assignment checkpoint
+
+Admin teaching-load import is implemented, verified and deployed locally. Final full isolated regression: **902 tests / 6,887 assertions**. Actual MySQL8.0.46 passed146 focused tests/1,087 assertions, with its single DDL skip replaced by a populated preservation probe; nine real races and a native audit-failure rollback passed. SQLite/MySQL probes preserved30 original tables and13/11 guards. Eleven browser groups produced13 fictional captures. Standard read5/5 fields and32/32 cells from the PNG; selected PDF page2 read4/5 and32/32, requiring one explicit Faculty-ID correction. This is bounded evidence, not general perfect recognition.
+
+Working000080 followed verified backup `before-migration-20260923-221143-09915d.sqlite`. All29 prior non-migration tables/original values,18 core counts, UTC instants,13 guards and the private OCR inventory were preserved. Four nullable assignment-provenance fields add no table and infer no earlier verification. Five-role22-page navigation plus two request details and actual sample OCR passed without academic/case/draft/adviser/clarification saves. See [TEACHING_LOAD_IMPORT_HANDOFF.md](TEACHING_LOAD_IMPORT_HANDOFF.md).
+
+All62 landing images passed navigation, mobile, keyboard zoom/focus and no-script checks with no errors or external requests. Source publication verification follows this checkpoint. Faculty-originated intake000090 remains private, with native tests complete but full integration/browser/working deployment pending. Faculty TrOCR quality, reliable summaries, transcription, retrieval, functional scheduling administration and institutional/human acceptance remain open. Overall90% readiness is not established. Earlier checkpoints below are historical.
+
 ## September24 verified clarification checkpoint
 
 Request clarification is implemented, verified and deployed locally. Final full regression: **819tests/6,224assertions**. Both MariaDB10.4.32 and actual MySQL8.0.46 pass47focused tests/402assertions,11native guard tests/128assertions, eight real races and populated migration preservation. Seven browser groups/six fictional captures and all60landing images passed. Working000070 followed verified backup `before-migration-20260923-214743-5b4578.sqlite`, preserving every original value in28prior non-migration tables,18core counts, UTC instants,10prior guards and privateOCRinventory. The new history is empty; integrity/FK checks passed. Five-role21-page navigation plus two request details and actual Student/Admin OCR passed with zero record saves. [CLARIFICATION_HANDOFF.md](CLARIFICATION_HANDOFF.md) records scope, evidence and helper corrections.

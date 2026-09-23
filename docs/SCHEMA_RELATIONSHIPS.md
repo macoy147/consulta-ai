@@ -1,6 +1,6 @@
 # Schema relationships
 
-These diagrams describe the implemented foreign-key relationships through migration000070. The schema contains28application tables and two infrastructure tables. Each arrow points from a record to its referenced parent; arrows do not imply record access or permission to delete. The [table inventory](DATA_MODEL.md) describes each table's purpose.
+These diagrams describe the implemented foreign-key relationships through migration000080. The schema contains28application tables and two infrastructure tables. Each arrow points from a record to its referenced parent; arrows do not imply record access or permission to delete. The [table inventory](DATA_MODEL.md) describes each table's purpose.
 
 ## Academic records and routing
 
@@ -17,6 +17,7 @@ flowchart LR
     class_offering_meetings -->|class_offering_id| class_offerings
     faculty_assignments -->|class_offering_id| class_offerings
     faculty_assignments -->|faculty_user_id| users
+    faculty_assignments -->|verified_by, nullable| users
     student_adviser_assignments -->|student_user_id and faculty_user_id| users
     student_adviser_assignments -->|academic_term_id| academic_terms
     intake_routes -->|recipient_user_id| users
@@ -26,6 +27,8 @@ flowchart LR
 Student and staff profiles are individually unique by user. A study load and adviser assignment are each unique by student/term. An offering is unique by term/EDP code, a study-load item by load/offering, and an instructor assignment by offering/Faculty. Each offering has ordered meeting blocks; its old single-block fields mirror the first block for compatibility. The application rejects overlapping blocks and ambiguous active instructors.
 
 An individual adviser and an offering's instructor represent different relationships. The adviser affects new general/advising requests; selected-subject requests use the verified offering's instructor. The global intake configuration still controls whether its channel is enabled. Changing these relationships does not transfer existing cases.
+
+Reviewed teaching imports retain a source reference, actual verifier, UTC time and the offering revision verified. Existing assignments receive no inferred source. Later class changes leave a previous verification; manual reassignment clears verification only on the newly selected pair. Deleting a verifier physically nulls that optional reference, while ordinary soft deletion retains it. No separate teaching-load table is created.
 
 ## Requests, meetings and documentation
 

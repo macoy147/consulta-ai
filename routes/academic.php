@@ -24,3 +24,5 @@ Route::patch('/academic-routing/offerings/{offering}', [AcademicRoutingControlle
 Route::put('/academic-routing/offerings/{offering}/instructor', [AcademicRoutingController::class, 'assignInstructor'])->name('academic.offerings.instructor');
 Route::post('/academic-routing/enrollments', [AcademicRoutingController::class, 'storeEnrollment'])->name('academic.enrollments.store');
 Route::patch('/academic-routing/enrollments/{enrollment}', [AcademicRoutingController::class, 'updateEnrollment'])->name('academic.enrollments.update');
+
+require __DIR__.'/teaching-load-import.php';

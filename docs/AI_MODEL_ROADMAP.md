@@ -1,5 +1,11 @@
 # AI model implementation roadmap
 
+## September24 implementation update
+
+Reviewed Student image/PDF import now verifies enrollment only after exact academic matching and explicit institutional-source attestation; personal OCR drafts remain unverified. The corresponding Faculty teaching-assignment import has passed application, native MySQL, browser and preservation checks and is deployed in the local working app. Its four provenance columns reuse the existing assignment table. See [OCR_IMPORT_HANDOFF.md](OCR_IMPORT_HANDOFF.md) and [TEACHING_LOAD_IMPORT_HANDOFF.md](TEACHING_LOAD_IMPORT_HANDOFF.md).
+
+Actual MySQL8.0.46 compatibility now has named regression, preservation and concurrency evidence in [MYSQL_COMPATIBILITY_HANDOFF.md](MYSQL_COMPATIBILITY_HANDOFF.md). Working version3.0 retains its isolatedSQLite configuration; no conversion occurred. Request clarification and per-student adviser workflows are implemented, but do not constitute new AI models. The Faculty TrOCR, reliable summaries, transcription, retrieval and representative evaluation gaps below remain open. Older planning checklists and comparison snapshots retain their original status dates.
+
 Updated September 21, 2026. This roadmap connects the latest manuscript recommendations to actual implementation, review and evaluation work in version 3.0. The current model work is local concern classification and sentiment support. Completion depends on real inference, application behavior and representative evaluation; a downloaded model or a passing mock test alone is insufficient.
 
 ## Source and authority
@@ -16,7 +22,7 @@ The application already supports manual consultation requests, verified academic
 
 Initial intake uses keyword-based `AutomatedTriageService`, with pending assessment records and staff validation. Local mDeBERTa and XLM-RoBERTa now provide an optional, transient faculty review preview, verified with actual inference, browser review/correction/save and permission tests. Initial routing stays rule-based. Multilingual errors, provisional thresholds and missing institutional validation are recorded in [CONCERN_AI_HANDOFF.md](CONCERN_AI_HANDOFF.md).
 
-Standard/Tesseract reads images and selected PDF pages into private student/faculty review drafts. Optional student TrOCR runs locally but needs corrections; faculty TrOCR remains an unresolved accuracy failure. No OCR result grants enrollment, faculty assignment or availability. See [OCR_PDF_HANDOFF.md](OCR_PDF_HANDOFF.md), [TROCR_HANDOFF.md](TROCR_HANDOFF.md) and [TEACHING_LOAD_OCR_HANDOFF.md](TEACHING_LOAD_OCR_HANDOFF.md).
+Standard/Tesseract reads images and selected PDF pages into private student/faculty review drafts. Optional student TrOCR runs locally but needs corrections; faculty TrOCR remains an unresolved accuracy failure. Recognition alone grants no enrollment, faculty assignment or availability; separate Admin-reviewed imports can verify enrollment and teaching assignments after exact matching and institutional-source review. See [OCR_PDF_HANDOFF.md](OCR_PDF_HANDOFF.md), [TROCR_HANDOFF.md](TROCR_HANDOFF.md) and [TEACHING_LOAD_OCR_HANDOFF.md](TEACHING_LOAD_OCR_HANDOFF.md).
 
 Laravel remains the main application. MySQL remains the intended project database; the active 3.0 copy uses its own SQLite runtime pending compatibility validation. AI work does not authorize a framework or database switch, a working database reset, or extra tables merely because a model is added.
 
