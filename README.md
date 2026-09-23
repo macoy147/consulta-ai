@@ -20,6 +20,7 @@ Version 3.0 includes student and faculty document OCR, local concern-analysis pr
 | Consultation requests | Organizes Student submissions and Faculty-initiated academic consultations by category and priority. Requests retain their recorded author and require faculty review, with reasoned assessment overrides. |
 | Request clarification | Lets the assigned faculty member ask the student a question before review. Answers and reasoned cancellations retain their history, and unanswered questions pause review and scheduling. |
 | Appointment scheduling | Supports faculty proposals, student confirmation, rescheduling and numbered follow-up meetings while retaining previous schedules and attendance. Availability and schedule conflicts are checked for each proposal. |
+| Scheduling settings | Lets administrators set allowed weekdays, suggestion windows, the initial duration for new availability and reminder timing. Audited revisions protect competing edits, existing bookings retain their schedules, and conflict checks stay enabled. |
 | Case documentation | Keeps consultation notes, attendance, case status and activity history within the authorized case workspace. |
 | Referrals | Shares the necessary case context with the designated Dean or Guidance/SAO recipient and tracks acceptance, progress and resolution. |
 | Action plans | Lets authorized staff publish dated tasks, obtain student acknowledgment and record completion or cancellation outcomes. |
@@ -193,6 +194,12 @@ Review each meeting’s schedule and status, respond to the current proposal and
 Propose another consultation after the previous meeting finishes. Each follow-up requires student confirmation and preserves earlier attendance, notes and tasks in the same case.
 
 ![Faculty follow-up scheduling after a completed consultation](public/images/page-tour/faculty-follow-up.png)
+
+### Scheduling settings
+
+Administrators manage allowed weekdays, suggestion windows, the initial duration of new availability and appointment reminder timing. Changes retain an audited revision and preserve saved availability and bookings. Conflict checks remain enabled.
+
+![Administrator scheduling settings](public/images/page-tour/admin-scheduling-settings.png)
 
 ![Faculty case workspace with current and completed meetings](public/images/page-tour/faculty-case-show.png)
 

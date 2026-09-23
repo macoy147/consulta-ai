@@ -326,7 +326,11 @@ class ProposalDemoController extends Controller
 
     public function availability()
     {
-        return view('proposal.availability',['availabilities'=>FacultyAvailability::where('staff_user_id',Auth::id())->orderBy('day_of_week')->get(),'slots'=>$this->scheduling->previewFacultySlots(Auth::id())]);
+        $policies = app(\App\Services\SchedulingPolicyService::class);
+        $policy = $policies->current();
+        return view('proposal.availability',['availabilities'=>FacultyAvailability::where('staff_user_id',Auth::id())->orderBy('day_of_week')->get(),'slots'=>$this->scheduling->previewFacultySlots(Auth::id()),
+            'defaultSlotDuration'=>$policy->default_slot_duration_minutes,
+            'allowedAvailabilityDays'=>$policies->allowedDays($policy)]);
     }
 
     private function appointmentRevision(Request $request, bool $allowNoAppointment = false): int
@@ -339,11 +343,16 @@ class ProposalDemoController extends Controller
     public function storeAvailability(Request $request)
     {
         try {
-        $data=$request->validate(['day_of_week'=>['required',Rule::in(['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'])],'start_time'=>['required','date_format:H:i'],'end_time'=>['required','date_format:H:i','after:start_time'],'slot_duration_minutes'=>['required','integer','min:15','max:120'],'mode'=>['required',Rule::in(['Face-to-face','Online'])],'location_or_link'=>['nullable','string','max:255']]);
+        $data=$request->validate(['day_of_week'=>['required',Rule::in(\App\Services\SchedulingPolicyService::DAYS)],'start_time'=>['required','date_format:H:i'],'end_time'=>['required','date_format:H:i','after:start_time'],'slot_duration_minutes'=>['required','integer','min:15','max:120'],'mode'=>['required',Rule::in(['Face-to-face','Online'])],'location_or_link'=>['nullable','string','max:255']]);
         DB::transaction(function () use ($data) {
             // The participant lock serializes competing windows and matches academic/scheduling writers.
             $faculty = User::whereKey(Auth::id())->lockForUpdate()->first();
             abort_unless($faculty?->isFaculty() && $faculty->account_status === 'active', 403);
+            $policies = app(\App\Services\SchedulingPolicyService::class);
+            $policy = $policies->current(true);
+            if (!$policies->allowsDay($policy, $data['day_of_week'])) {
+                throw ValidationException::withMessages(['day_of_week'=>'New availability is not allowed on this weekday.']);
+            }
             $start = $data['start_time'].':00'; $end = $data['end_time'].':00';
             $clock = '/^(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?$/D';
             $windows=FacultyAvailability::where('staff_user_id',$faculty->id)->where('day_of_week',$data['day_of_week'])

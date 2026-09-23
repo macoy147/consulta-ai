@@ -115,7 +115,7 @@ Route::middleware(['auth', 'active', 'auth.session', \App\Http\Middleware\Ensure
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
         Route::get('/audit-logs', [\App\Http\Controllers\AuditLogController::class, 'index'])->name('audit.index');
-        Route::get('/scheduling-settings', [ProposalDemoController::class, 'adminSection'])->defaults('section', 'scheduling')->name('settings');
+        require __DIR__.'/scheduling-settings.php';
         Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     });
 

@@ -44,6 +44,7 @@ $hadStudentAdvisers = Schema::hasTable('student_adviser_assignments');
 $hadClarifications = Schema::hasTable('request_clarifications');
 $hadFacultyVerification = Schema::hasColumn('faculty_assignments', 'verified_at');
 $hadConsultationOrigin = Schema::hasColumn('consultation_requests', 'initiation_source');
+$hadSchedulingPolicy = Schema::hasTable('scheduling_policies');
 
 $tables = ['users','subjects','academic_terms','study_loads','staff_profiles','student_profiles',
     'class_offerings','faculty_assignments','concern_categories','study_load_items','consultation_requests',
@@ -145,6 +146,18 @@ if (Schema::hasColumn('consultation_requests', 'initiation_source') && !$hadCons
         exit(1);
     }
 }
+if (Schema::hasTable('scheduling_policies') && !$hadSchedulingPolicy) {
+    $policies = DB::table('scheduling_policies')->get();
+    $expectedPolicy = ['id'=>1, 'availability_preview_days'=>21, 'appointment_suggestion_days'=>28,
+        'default_slot_duration_minutes'=>30, 'appointment_reminder_hours'=>24, 'allowed_weekday_mask'=>127, 'revision'=>1];
+    $policyValid = $policies->count() === 1 && $policies->first()->updated_by === null;
+    foreach ($expectedPolicy as $column => $value) $policyValid = $policyValid && (int) ($policies->first()?->$column ?? -1) === $value;
+    $policyDefinition = (string) DB::table('sqlite_master')->where('type','table')->where('name','scheduling_policies')->value('sql');
+    if (!$policyValid || !str_contains($policyDefinition, 'scheduling_policy_shape')) {
+        fwrite(STDERR, "Scheduling defaults or their constraint differ from the accepted policy. Review the retained backup.\n");
+        exit(1);
+    }
+}
 if ($pdo->query('PRAGMA integrity_check')->fetchColumn() !== 'ok' || $pdo->query('PRAGMA foreign_key_check')->fetchAll()) {
     fwrite(STDERR, "Post-migration database integrity failed. Review the retained backup.\n");
     exit(1);
@@ -159,6 +172,7 @@ file_put_contents($backup.'.verification.json', json_encode([
     'empty_clarification_history_and_guards_verified'=>Schema::hasTable('request_clarifications') && !$hadClarifications,
     'nullable_faculty_verification_verified'=>Schema::hasColumn('faculty_assignments', 'verified_at') && !$hadFacultyVerification,
     'unrecorded_consultation_origins_and_guards_verified'=>Schema::hasColumn('consultation_requests', 'initiation_source') && !$hadConsultationOrigin,
+    'scheduling_defaults_and_constraint_verified'=>Schema::hasTable('scheduling_policies') && !$hadSchedulingPolicy,
     'integrity'=>'ok', 'foreign_key_errors'=>0,
 ], JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR));
 echo "Development upgrade complete. Existing core record counts unchanged.\n";

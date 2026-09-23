@@ -23,11 +23,14 @@ class SmartSchedulingService
 
     public function previewFacultySlots(int $facultyId, int $limit = 40): Collection
     {
+        $policies = app(SchedulingPolicyService::class);
+        $policy = $policies->current();
         $offeringIds=FacultyAssignment::where('faculty_user_id',$facultyId)->where('is_active',true)->pluck('class_offering_id');
         $slots=collect();
         foreach(FacultyAvailability::where('staff_user_id',$facultyId)->where('is_active',true)->get() as $window){
-            for($offset=0;$offset<=21;$offset++){
+            for($offset=0;$offset<=$policy->availability_preview_days;$offset++){
                 $date=SchoolTime::today()->addDays($offset);
+                if (!$policies->allowsDay($policy, $date->format('l'))) continue;
                 if($window->availability_type==='recurring' && $date->format('l')!==$window->day_of_week)continue;
                 if($window->availability_type==='specific_date' && (!$window->available_date || $window->available_date->toDateString() !== $date->toDateString()))continue;
                 if($window->effective_from && $date->toDateString() < $window->effective_from->toDateString())continue;
@@ -60,6 +63,8 @@ class SmartSchedulingService
     {
         if (! $request->assigned_faculty_id) return collect();
 
+        $policies = app(SchedulingPolicyService::class);
+        $policy = $policies->current($forWrite);
         $candidates = collect();
         $head = $request->appointmentSchedule;
         $reschedule = !$followUp && $head?->status === 'reschedule_requested' ? $head : null;
@@ -69,8 +74,9 @@ class SmartSchedulingService
             ->when($forWrite, fn ($query) => $query->sharedLock())->get();
 
         foreach ($windows as $window) {
-            for ($offset = 0; $offset <= 28; $offset++) {
+            for ($offset = 0; $offset <= $policy->appointment_suggestion_days; $offset++) {
                 $date = SchoolTime::today()->addDays($offset);
+                if (!$policies->allowsDay($policy, $date->format('l'))) continue;
                 if ($window->availability_type === 'specific_date' && (! $window->available_date || $window->available_date->toDateString() !== $date->toDateString())) continue;
                 if ($window->availability_type === 'recurring' && $date->format('l') !== $window->day_of_week) continue;
                 if ($window->effective_from && $date->toDateString() < $window->effective_from->toDateString()) continue;

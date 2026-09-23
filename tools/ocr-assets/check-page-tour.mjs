@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 
 const base = process.env.PAGE_TOUR_BASE_URL;
 const output = process.env.PAGE_TOUR_OUTPUT;
-if (!['http://127.0.0.1:8368', 'http://127.0.0.1:8369', 'http://127.0.0.1:8371', 'http://127.0.0.1:8372', 'http://127.0.0.1:8373', 'http://127.0.0.1:8374', 'http://127.0.0.1:8375', 'http://127.0.0.1:8376', 'http://127.0.0.1:8377', 'http://127.0.0.1:8378', 'http://127.0.0.1:8379', 'http://127.0.0.1:8380', 'http://127.0.0.1:8381'].includes(base) || process.env.PAGE_TOUR_ISOLATED !== 'true' || !output) throw new Error('Use an explicitly isolated fictional fixture, set PAGE_TOUR_ISOLATED=true and PAGE_TOUR_OUTPUT.');
+if (!['http://127.0.0.1:8368', 'http://127.0.0.1:8369', 'http://127.0.0.1:8371', 'http://127.0.0.1:8372', 'http://127.0.0.1:8373', 'http://127.0.0.1:8374', 'http://127.0.0.1:8375', 'http://127.0.0.1:8376', 'http://127.0.0.1:8377', 'http://127.0.0.1:8378', 'http://127.0.0.1:8379', 'http://127.0.0.1:8380', 'http://127.0.0.1:8381', 'http://127.0.0.1:8382'].includes(base) || process.env.PAGE_TOUR_ISOLATED !== 'true' || !output) throw new Error('Use an explicitly isolated fictional fixture, set PAGE_TOUR_ISOLATED=true and PAGE_TOUR_OUTPUT.');
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', headless: true });
 const errors = [];

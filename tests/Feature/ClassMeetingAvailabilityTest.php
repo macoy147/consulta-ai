@@ -178,9 +178,9 @@ class ClassMeetingAvailabilityTest extends TestCase
         $this->assertStringNotContainsString('Private availability',$log->toJson());
     }
 
-    public function test_existing_availability_rules_still_reject_sunday_and_invalid_durations(): void
+    public function test_existing_availability_rules_still_reject_unknown_days_and_invalid_durations(): void
     {
-        $this->postWindow(['day_of_week'=>'Sunday'])->assertSessionHasErrors('day_of_week');
+        $this->postWindow(['day_of_week'=>'Funday'])->assertSessionHasErrors('day_of_week');
         $this->postWindow(['slot_duration_minutes'=>5])->assertSessionHasErrors('slot_duration_minutes');
         $this->postWindow(['slot_duration_minutes'=>121])->assertSessionHasErrors('slot_duration_minutes');
         $this->assertDatabaseCount('availability_slots',0);

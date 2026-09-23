@@ -8,6 +8,8 @@ P2 p18051/p18088 describe initiation by either Student or Faculty and retained o
 
 These updates change application behavior and documentation, not the supplied manuscript. Live multi-participant transcription, reliable generated summaries, representative model evaluation and human acceptance remain unresolved. Historical implementation-status passages below must not be read as the current feature inventory.
 
+P2 Figure38 p1554–1601 describes scheduling controls; FunctionD p3932 requires non-overlap and FunctionL p3940 covers global parameters and audit. The scheduling-policy implementation provides bounded weekdays, suggestion windows, new-availability duration and reminder timing with revision checks and audit. Conflict checks remain mandatory and existing records retain their saved schedules. Exact limits are implementation choices; the source does not establish approved institutional defaults. [SCHEDULING_POLICY_HANDOFF.md](SCHEDULING_POLICY_HANDOFF.md) distinguishes verified behavior from working deployment.
+
 ## Latest AI scope comparison September 21 2026
 
 The latest supplied source is **partial 2**. It adds detailed model recommendations and review workflows while retaining the earlier architecture and functional requirements. The newer recommendations inform implementation planning; they do not demonstrate adviser approval, implemented models, validated accuracy or a resolved replacement of every earlier engine requirement. [AI_MODEL_ROADMAP.md](AI_MODEL_ROADMAP.md) translates the comparison into implementation and evaluation tasks.

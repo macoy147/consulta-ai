@@ -19,12 +19,13 @@ class AuditService
         'case.reschedule_declined', 'case.appointment_cancelled', 'case.attendance_completed', 'case.attendance_no_show',
         'case.case_closed', 'case.case_status_updated', 'case.case_reopened', 'case.assessment_accepted',
         'case.assessment_modified', 'case.referral_created', 'case.referral_updated',
-        'report.exported',
+        'report.exported', 'scheduling.policy_updated',
         'office_record.created', 'office_record.updated', 'office_record.published', 'office_record.completed', 'office_record.cancelled',
         'case.action_plan_created', 'case.action_plan_updated', 'case.action_plan_published',
         'case.action_plan_acknowledged', 'case.action_plan_task_completed', 'case.action_plan_task_cancelled', 'case.action_plan_retired',
     ];
     private const SUBJECTS = [
+        'App\\Models\\SchedulingPolicy'=>'scheduling_policy',
         'App\\Models\\User'=>'user', 'App\\Models\\AcademicTerm'=>'academic_term',
         'App\\Models\\Subject'=>'subject', 'App\\Models\\ClassOffering'=>'class_offering',
         'App\\Models\\StudyLoad'=>'study_load', 'App\\Models\\ConsultationRequest'=>'consultation_request',
@@ -68,6 +69,8 @@ class AuditService
                 && (is_int($value) || is_string($value)) && filter_var($value,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]])!==false) $safe[$key]=(int)$value;
             elseif (in_array($key,['from','to'],true) && is_string($value) && preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D',$value,$date)
                 && checkdate((int)$date[2],(int)$date[3],(int)$date[1])) $safe[$key]=$value;
+            elseif (array_key_exists(str_starts_with($key, 'previous_') ? substr($key, 9) : $key, SchedulingPolicyService::DEFAULTS)
+                && is_int($value) && $value >= 1 && $value <= 168) $safe[$key]=$value;
             elseif ($key==='changed_fields' && is_array($value)) {
                 $safe[$key]=array_values(array_unique(array_filter($value,fn($field)=>is_string($field) && in_array($field,
                     ['name','display_name','contact_number','position_title','office_location','notification_email_enabled','role','account_status','password','email','institutional_id','office_type','department_name'],true))));

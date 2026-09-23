@@ -1,6 +1,6 @@
 # Schema relationships
 
-These diagrams describe the implemented foreign-key relationships through migration000090. The schema contains28application tables and two infrastructure tables. Each arrow points from a record to its referenced parent; arrows do not imply record access or permission to delete. The [table inventory](DATA_MODEL.md) describes each table's purpose.
+These diagrams describe the implemented foreign-key relationships through migration000100. The schema contains29application tables and two infrastructure tables. Working000100 deployment is tracked separately in [SCHEDULING_POLICY_HANDOFF.md](SCHEDULING_POLICY_HANDOFF.md). Each arrow points from a record to its referenced parent; arrows do not imply record access or permission to delete. The [table inventory](DATA_MODEL.md) describes each table's purpose.
 
 ## Academic records and routing
 
@@ -22,6 +22,7 @@ flowchart LR
     student_adviser_assignments -->|academic_term_id| academic_terms
     intake_routes -->|recipient_user_id| users
     availability_slots -->|staff_user_id| users
+    scheduling_policies -->|updated_by, nullable| users
 ```
 
 Student and staff profiles are individually unique by user. A study load and adviser assignment are each unique by student/term. An offering is unique by term/EDP code, a study-load item by load/offering, and an instructor assignment by offering/Faculty. Each offering has ordered meeting blocks; its old single-block fields mirror the first block for compatibility. The application rejects overlapping blocks and ambiguous active instructors.
@@ -29,6 +30,8 @@ Student and staff profiles are individually unique by user. A study load and adv
 An individual adviser and an offering's instructor represent different relationships. The adviser affects new general/advising requests; selected-subject requests use the verified offering's instructor. The global intake configuration still controls whether its channel is enabled. Changing these relationships does not transfer existing cases.
 
 Reviewed teaching imports retain a source reference, actual verifier, UTC time and the offering revision verified. Existing assignments receive no inferred source. Later class changes leave a previous verification; manual reassignment clears verification only on the newly selected pair. Deleting a verifier physically nulls that optional reference, while ordinary soft deletion retains it. No separate teaching-load table is created.
+
+The scheduling-policy singleton stores global typed controls with bounded values and a revision. Its updater reference may be null. Policy changes are audited independently; they do not rewrite existing availability or appointment records. New proposals regenerate candidates while holding the current policy's shared lock after participant locks.
 
 ## Requests, meetings and documentation
 

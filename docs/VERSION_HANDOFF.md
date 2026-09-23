@@ -1,5 +1,13 @@
 # Version 2.0 milestone and 3.0 development
 
+## September 24 verified scheduling settings
+
+Admin scheduling settings are implemented, tested and deployed locally. The controls govern suggestion/preview horizons, new availability duration, reminder timing and allowed weekdays. Existing availability and bookings retain their saved values; conflict checks remain mandatory. Final full isolated regression passed **999 tests / 7,364 assertions**. Focused checks passed136/644; actual MySQL8 passed53/179 plus a separate audit-fault probe,11 native guard checks/129 assertions and five independent-connection races. Seven actual browser workflow groups and the subsequent date-specific availability display check passed. All64 landing images passed. See [SCHEDULING_POLICY_HANDOFF.md](SCHEDULING_POLICY_HANDOFF.md).
+
+Working migration000100 followed verified backup `before-migration-20260923-231608-025319.sqlite`. All original values in29 prior non-migration tables,18 core counts, UTC appointment instants,15 guards and the private OCR inventory were preserved. One typed singleton adds one application table:29 application tables plus password-reset infrastructure and migration bookkeeping,31 total. Five-role25-page navigation plus two request details and actual sample OCR passed with zero record saves, forbidden writes, browser errors or external requests. Working8002 retains its separate SQLite, storage, key and cookie; MySQL remains the intended project database. Source publication verification follows this checkpoint.
+
+Faculty TrOCR is published at `6cc9e36bbada5c112a2e9df2b9f5d81b3e76a18b`. Recorded transcription has private worker/backend evidence but is not yet integrated or enabled. Reliable summaries, retrieval, representative institutional evaluation, deployment and human acceptance remain open. Overall90% readiness remains unverified. Earlier entries below retain historical scope and evidence.
+
 ## September24 Faculty TrOCR profile
 
 The optional Faculty owner/import reader now uses dedicated printed-table preprocessing; Student preprocessing stays unchanged. Focused70/1,090 and full945/7,182 PHP checks plus18 Python tests pass. Six real browser groups preserve all non-login records/drafts and clean temporary images. Tested Faculty tables contain24/24 or32/32 literal correct cells; metadata remains3/5 or4/5 after case/whitespace normalization, with name/ID errors still requiring review. Standard remains the default. See [TROCR_HANDOFF.md](TROCR_HANDOFF.md). Working8002 Faculty sample also passed with matching model text/fields/rows, no non-login record or draft changes, complete upload cleanup and no browser errors. This change adds no schema or environment changes; publication verification follows.

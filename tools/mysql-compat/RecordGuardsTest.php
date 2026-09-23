@@ -66,16 +66,17 @@ final class RecordGuardsTest extends TestCase
             'created_by'=>User::where('role','faculty')->value('id'),'title'=>'Fictional plan','status'=>'draft'],$changes);
     }
 
-    public function test_fresh_schema_retains_core_tables_foreign_keys_and_eleven_history_guards(): void
+    public function test_fresh_schema_retains_core_tables_foreign_keys_and_thirteen_history_guards(): void
     {
         foreach (['users','student_profiles','staff_profiles','subjects','academic_terms','concern_categories','faculty_assignments',
             'class_offerings','study_loads','study_load_items','consultation_requests','availability_slots','consultation_cases',
             'routing_decisions','ai_assessments','appointments','referrals','case_notes'] as $table) $this->assertTrue(Schema::hasTable($table));
-        $this->assertCount(30,Schema::getTableListing());
+        $this->assertCount(31,Schema::getTableListing());
         $this->assertTrue(Schema::hasTable('class_offering_meetings'));
         $this->assertTrue(Schema::hasTable('student_adviser_assignments'));
         $this->assertTrue(Schema::hasTable('request_clarifications'));
-        $this->assertSame(11,DB::table('information_schema.TRIGGERS')->whereRaw('TRIGGER_SCHEMA=DATABASE()')->where('TRIGGER_NAME','not like','compatibility_%')->count());
+        $this->assertTrue(Schema::hasTable('scheduling_policies'));
+        $this->assertSame(13,DB::table('information_schema.TRIGGERS')->whereRaw('TRIGGER_SCHEMA=DATABASE()')->where('TRIGGER_NAME','not like','compatibility_%')->count());
         $this->assertGreaterThan(0,DB::table('information_schema.REFERENTIAL_CONSTRAINTS')->whereRaw('CONSTRAINT_SCHEMA=DATABASE()')
             ->where('TABLE_NAME','office_case_records')->where('DELETE_RULE','RESTRICT')->count());
     }

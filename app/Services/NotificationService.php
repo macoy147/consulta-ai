@@ -128,7 +128,8 @@ class NotificationService
     public function sendDueReminders(): int
     {
         $delivered = 0;
-        $hours = max(1, min(168, (int) config('notifications.appointment_reminder_hours', 24)));
+        // One fresh snapshot per run; a concurrent policy change applies to the next run.
+        $hours = app(SchedulingPolicyService::class)->current()->appointment_reminder_hours;
         AppointmentSchedule::where('status', 'confirmed')->where('scheduled_start', '>', now())
             ->whereHas('consultationCase', fn ($case) => $case->whereColumn('consultation_cases.current_appointment_id', 'appointments.id'))
             ->where('scheduled_start', '<=', now()->addHours($hours))->orderBy('id')->chunkById(100, function ($appointments) use (&$delivered, $hours) {
