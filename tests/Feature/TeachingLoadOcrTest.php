@@ -93,7 +93,7 @@ class TeachingLoadOcrTest extends TestCase
 
     public function test_guests_other_roles_and_inactive_faculty_cannot_access_any_ocr_endpoint(): void
     {
-        $this->mock(TrOcrReader::class, fn (MockInterface $mock) => $mock->shouldNotReceive('read'));
+        $this->mock(TrOcrReader::class, fn (MockInterface $mock) => $mock->shouldNotReceive('readTeachingLoad'));
         $endpoints = ['parse' => ['raw_text' => $this->sampleText()], 'draft' => $this->draftPayload(), 'recognize' => ['image' => $this->sampleImage()]];
         $this->get(route('faculty.teaching-load.ocr'))->assertRedirect(route('login'));
         foreach ($endpoints as $action => $payload) {
@@ -153,7 +153,7 @@ class TeachingLoadOcrTest extends TestCase
     public function test_recognition_uses_shared_reader_and_returns_faculty_fields_without_saving(): void
     {
         $this->mock(TrOcrReader::class, function (MockInterface $mock) {
-            $mock->shouldReceive('read')->once()->withArgs(fn ($image) => $image instanceof UploadedFile)
+            $mock->shouldReceive('readTeachingLoad')->once()->withArgs(fn ($image) => $image instanceof UploadedFile)
                 ->andReturn(['text' => $this->sampleText(), 'engine' => 'trocr', 'model' => TrOcrReader::MODEL, 'revision' => TrOcrReader::REVISION]);
         });
         $faculty = $this->faculty();
@@ -172,7 +172,7 @@ class TeachingLoadOcrTest extends TestCase
         $path = 'ocr/teaching-load/'.$faculty->id.'/draft.json';
         $saved = Storage::disk('local')->get($path);
         $this->mock(TrOcrReader::class, function (MockInterface $mock) {
-            $mock->shouldReceive('read')->once()->andThrow(new HttpException(503, 'TrOCR is unavailable. Choose Standard or try again later.'));
+            $mock->shouldReceive('readTeachingLoad')->once()->andThrow(new HttpException(503, 'TrOCR is unavailable. Choose Standard or try again later.'));
         });
         $huge = file_get_contents(base_path('public/samples/study-load-sample.png'));
         $huge = substr_replace($huge, pack('NN', 12000, 12000), 16, 8);

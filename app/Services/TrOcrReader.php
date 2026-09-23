@@ -39,6 +39,17 @@ class TrOcrReader
     /** Read temporary private image bytes; never promote the result to enrollment. */
     public function read(UploadedFile $image): array
     {
+        return $this->readUsingProfile($image, false);
+    }
+
+    /** Selected only by the authorized Faculty teaching-load endpoints. */
+    public function readTeachingLoad(UploadedFile $image): array
+    {
+        return $this->readUsingProfile($image, true);
+    }
+
+    private function readUsingProfile(UploadedFile $image, bool $teachingLoad): array
+    {
         if (! $this->available()) {
             throw new HttpException(503, 'TrOCR is unavailable. Choose Standard or try again later.');
         }
@@ -75,16 +86,18 @@ class TrOcrReader
             if ($bytes === false || ! $disk->put($path, $bytes, ['visibility' => 'private'])) {
                 throw new HttpException(503, 'The image could not be opened. Please try again.');
             }
+            $arguments = [
+                (string) config('ocr.trocr.python'), base_path('tools/trocr/worker.py'),
+                '--image', $disk->path($path), '--model-dir', (string) config('ocr.trocr.model_directory'),
+                '--threads', (string) config('ocr.trocr.threads', 2),
+            ];
+            if ($teachingLoad) array_push($arguments, '--profile', 'teaching-load');
             $result = Process::path(base_path())->timeout($timeout)->env([
                 'HF_HUB_OFFLINE' => '1', 'TRANSFORMERS_OFFLINE' => '1',
                 'HF_HUB_DISABLE_TELEMETRY' => '1', 'HF_HUB_DISABLE_IMPLICIT_TOKEN' => '1',
                 'HF_TOKEN' => false, 'HUGGING_FACE_HUB_TOKEN' => false,
                 'PYTHONDONTWRITEBYTECODE' => '1', 'TOKENIZERS_PARALLELISM' => 'false',
-            ])->run([
-                (string) config('ocr.trocr.python'), base_path('tools/trocr/worker.py'),
-                '--image', $disk->path($path), '--model-dir', (string) config('ocr.trocr.model_directory'),
-                '--threads', (string) config('ocr.trocr.threads', 2),
-            ]);
+            ])->run($arguments);
             $output = $result->output();
             $payload = strlen($output) <= 1000000 ? json_decode($output, true) : null;
             if (! $result->successful() || ! is_array($payload) || ($payload['ok'] ?? false) !== true) {

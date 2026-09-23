@@ -1,5 +1,11 @@
 # Version 2.0 milestone and 3.0 development
 
+## September24 Faculty TrOCR profile
+
+The optional Faculty owner/import reader now uses dedicated printed-table preprocessing; Student preprocessing stays unchanged. Focused70/1,090 and full945/7,182 PHP checks plus18 Python tests pass. Six real browser groups preserve all non-login records/drafts and clean temporary images. Tested Faculty tables contain24/24 or32/32 literal correct cells; metadata remains3/5 or4/5 after case/whitespace normalization, with name/ID errors still requiring review. Standard remains the default. See [TROCR_HANDOFF.md](TROCR_HANDOFF.md). Working8002 Faculty sample also passed with matching model text/fields/rows, no non-login record or draft changes, complete upload cleanup and no browser errors. This change adds no schema or environment changes; publication verification follows.
+
+Faculty intake000090 is published and verified at245e0dadea576f0f413cdb9c75dce6d0f2306a1d. Scheduling000100 and recorded transcription remain private preparation. Overall90% readiness is unverified; earlier checkpoints retain their original evidence.
+
 ## September 24 Faculty-initiation checkpoint
 
 Faculty can initiate a consultation for an eligible current class student or explicitly assigned advisee, with actual author tracking and Student-visible concern text. Requests retain human review, private clarification and Student appointment confirmation. Faculty-authored AI previews omit sentiment and its priority factor.

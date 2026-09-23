@@ -1,5 +1,17 @@
 # TrOCR integration checkpoint — September 21, 2026
 
+## September24 Faculty preprocessing improvement
+
+Faculty owner OCR and Admin teaching-load import now select a server-controlled teaching-load profile. It retains the existing segmentation and applies luminance threshold160 without the extra crop border. Student owner OCR and Student Admin import retain the original default image preparation and exact process command. Clients cannot choose the profile. Standard remains the default; existing model pin, offline execution, process limits, temporary cleanup, permissions and review/import boundaries are unchanged.
+
+The original fictional Faculty image improved from no parsed rows to3/5 normalized metadata fields and24/24 literal table cells. A separate fictional Faculty PNG produced4/5 normalized fields and32/32 literal cells; its actual browser-rendered PDF page2 improved from3/5 to4/5 normalized fields with32/32 literal cells. Normalization ignores case and whitespace only. The Faculty ID label still has a recognition error; the original Faculty name also needs correction. No expected values, aliases or text substitutions enter inference.
+
+A global preprocessing change was rejected because a previously correct Student subject code acquired an error. The final default Student rerun has byte-identical complete model text and per-region output to its original baseline, including the existing unresolved sample-ID error. Authorized real Student evidence remains private.
+
+Active focused PHP regression passes70 tests/1,090 assertions and full regression passes945 tests/7,182 assertions; all18 Python boundary/profile tests pass. The first sandbox Python attempt failed on temporary-directory permissions; a workspace-contained run with normal permissions passed. Six actual integrated browser groups pass on isolated8380: Faculty original/independent PNG, Admin independent PNG/PDF page2, unchanged Student sample, role rejection and no-save preservation. Actual worker arguments confirm Faculty profile selection and unchanged Student defaults. All model text matches the frozen evidence, all non-login records/private drafts are preserved, temporary uploads are cleaned and there are no JavaScript/server/external errors. Private evidence: workspace `.tmp/faculty-trocr-20260924/browser-active/results/result.json`.
+
+Working8002 Faculty Try the sample → TrOCR also passed against the same frozen model text and parsed values:1/5 literal metadata,3/5 normalized metadata,24/24 literal cells. All non-login table counts/hashes and private OCR draft bytes were preserved; no save/import/preview endpoint was called, the uploaded image was removed and no browser/server/external error occurred. Working settings, schema and processes were unchanged. Evidence: adjacent `working-result.json`. Source publication verification follows. The profile source patch excludes evaluation scripts, expected text, real documents and model weights. Earlier sections below retain their historical status.
+
 ## Current result
 
 The optional local TrOCR reader is implemented and enabled in the working version3.0 app on port8002. Standard/Tesseract remains selected by default. Student → Study-load OCR → Reader → TrOCR runs the pinned model; review, correction, private draft save/reload/export and cancellation protections work. This is a student draft reader, not verified enrollment import or the full manuscript scheduling pipeline.

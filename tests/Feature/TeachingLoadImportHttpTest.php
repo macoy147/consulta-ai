@@ -114,7 +114,7 @@ class TeachingLoadImportHttpTest extends TestCase
     {
         $before = $this->snapshot(); $raw = "Faculty Name: Example, Avery B.\nFaculty ID: 000Fac-01\nSemester: 1st Semester\nSchool Year: 2026-2027";
         $this->postJson($this->url('parse'), ['raw_text' => $raw])->assertOk()->assertJsonPath('fields.faculty_id', '000Fac-01')->assertHeader('Cache-Control', 'no-store, private');
-        $this->mock(TrOcrReader::class, fn ($mock) => $mock->shouldReceive('read')->once()->andReturn(['engine' => 'trocr', 'text' => $raw]));
+        $this->mock(TrOcrReader::class, fn ($mock) => $mock->shouldReceive('readTeachingLoad')->once()->andReturn(['engine' => 'trocr', 'text' => $raw]));
         $this->post($this->url('recognize'), ['image' => UploadedFile::fake()->image('teaching.png', 80, 80)], ['Accept' => 'application/json'])
             ->assertOk()->assertJsonPath('engine', 'trocr')->assertHeader('Cache-Control', 'no-store, private');
         $this->ready(); $this->postJson($this->url('cancel'))->assertOk()->assertJsonPath('cancelled', true);

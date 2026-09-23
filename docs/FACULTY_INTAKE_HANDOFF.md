@@ -2,7 +2,7 @@
 
 ## Current status — September 24, 2026
 
-Integrated against published teaching-import source `72fb30863e2a9e7e0f9523be5027524c1e385b99`. The final focused selection passes38 tests/231 assertions and full regression passes **940 tests / 7,118 assertions**. Active MySQL and actual whole-app browser checks passed. Working migration000090 is applied with verified preservation; working navigation passed and source publication verification remains pending. Earlier private evidence is recorded separately below; it does not establish working deployment or overall90% readiness.
+Published and verified on origin/version-3.0 at `245e0dadea576f0f413cdb9c75dce6d0f2306a1d`, with frozen2.0 refs unchanged. The final focused selection passes38 tests/231 assertions and full regression passes **940 tests / 7,118 assertions**. Active MySQL and actual whole-app browser checks passed. Working migration000090 is applied with verified preservation and working navigation passed. Earlier private evidence is recorded separately below; it does not establish overall90% readiness.
 
 ## Workflow and access
 

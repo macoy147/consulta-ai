@@ -151,12 +151,23 @@ def supplied_regions(path, image):
         raise WorkerError("invalid_regions", "The text regions are invalid.") from None
 
 
-def infer(image, regions, model_dir, threads):
+def prepare_crops(crops, profile="standard"):
+    from PIL import ImageOps
+    if profile == "standard":
+        # Preserve the established Student preprocessing exactly.
+        return [ImageOps.expand(crop, border=max(4, round(crop.height * .6)), fill="white") for crop in crops]
+    if profile == "teaching-load":
+        # Teaching-load crops already have segmentation margins. Binarization
+        # improves the measured printed Faculty tables without inserting text.
+        return [crop.convert("L").point(lambda value: 255 if value > 160 else 0).convert("RGB") for crop in crops]
+    raise WorkerError("invalid_arguments", "The OCR request is invalid.")
+
+
+def infer(image, regions, model_dir, threads, profile="standard"):
     # Enforce offline behavior even when inherited process settings permit networking.
     os.environ.update({"HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1",
                        "HF_HUB_DISABLE_TELEMETRY": "1", "TOKENIZERS_PARALLELISM": "false"})
     import torch
-    from PIL import ImageOps
     from transformers import TrOCRProcessor, VisionEncoderDecoderModel
     from transformers.utils import logging as transformers_logging
     transformers_logging.set_verbosity_error()
@@ -173,8 +184,7 @@ def infer(image, regions, model_dir, threads):
             chunk = regions[offset:offset + 4]
             crops = [image.crop((r["bbox"][0], r["bbox"][1], r["bbox"][0] + r["bbox"][2],
                                  r["bbox"][1] + r["bbox"][3])) for r in chunk]
-            # Breathing room prevents glyphs from filling the checkpoint's square resize.
-            crops = [ImageOps.expand(crop, border=max(4, round(crop.height * .6)), fill="white") for crop in crops]
+            crops = prepare_crops(crops, profile)
             pixels = processor(images=crops, return_tensors="pt").pixel_values
             ids = model.generate(pixels, max_new_tokens=MAX_NEW_TOKENS, num_beams=1, do_sample=False, use_cache=True)
             ensure_complete_generation(ids.tolist(), model.generation_config.eos_token_id)
@@ -213,6 +223,7 @@ def main(argv=None):
         parser.add_argument("--model-dir", required=True)
         parser.add_argument("--boxes")
         parser.add_argument("--threads", type=int, default=2)
+        parser.add_argument("--profile", choices=("standard", "teaching-load"), default="standard")
         args = parser.parse_args(argv)
         if args.threads not in (1, 2, 3, 4):
             raise WorkerError("invalid_arguments", "The OCR request is invalid.")
@@ -223,7 +234,7 @@ def main(argv=None):
         # Libraries can emit warnings; private image paths/text must never enter server logs.
         with open(os.devnull, "w") as discard, contextlib.redirect_stderr(discard), contextlib.redirect_stdout(discard):
             logging.disable(logging.CRITICAL)
-            text, lines = infer(image, regions, model_dir, args.threads)
+            text, lines = infer(image, regions, model_dir, args.threads, args.profile)
         output = {"ok": True, "engine": "trocr", "model": MODEL, "revision": REVISION,
                   "text": text, "lines": lines, "elapsed_ms": round((time.monotonic() - started) * 1000)}
         print(json.dumps(output, ensure_ascii=True), flush=True)

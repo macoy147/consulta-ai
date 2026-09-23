@@ -88,7 +88,9 @@ Standard/Tesseract processes image pixels in the browser and sends extracted tex
 
 Assigned faculty can run **AI concern review** on a pending academic request. Local mDeBERTa compares five concern categories; XLM-RoBERTa suggests negative, neutral or positive sentiment. Uncertain and truncated results require manual review. Eligible category suggestions can fill the correction form, where faculty check the original concern, record a reason and explicitly save their decision. Analysis itself leaves routing and records unchanged. Priority uses provisional rules and only case history already accessible to the reviewer; sentiment is not a diagnosis or a validated urgency measure. [Model setup and limitations](tools/concern-ai/README.md) describe the local installation and measured language errors.
 
-**LLM-generated summaries and recommendations, speech transcription and semantic retrieval remain planned capabilities.** Handwriting support, automatic merging of PDF pages, Faculty TrOCR accuracy improvements and representative institutional evaluation remain pending.
+The optional Faculty TrOCR reader uses dedicated printed-table image processing. It recovered all subject cells in the evaluated fictional teaching-load images and selected PDF page, but some names and IDs still require correction. Student TrOCR retains its existing image processing. These limited samples do not establish accuracy on official institutional forms.
+
+**LLM-generated summaries and recommendations, speech transcription and semantic retrieval remain planned capabilities.** Handwriting support, automatic merging of PDF pages and representative institutional evaluation remain pending.
 
 ## Screenshots
 

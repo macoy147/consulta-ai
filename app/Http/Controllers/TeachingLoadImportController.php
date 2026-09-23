@@ -44,7 +44,7 @@ class TeachingLoadImportController extends Controller
                 || !in_array($size[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) {
                 throw ValidationException::withMessages(['image' => 'Choose a valid image below 24 megapixels and 12,000 pixels per side.']);
             }
-            $result = $reader->read($image);
+            $result = $reader->readTeachingLoad($image);
             return $this->json($result + $parser->parse($result['text']));
         } catch (ValidationException $error) { return $this->invalid($error); }
         catch (HttpException $error) { return $this->json(['message' => $error->getMessage()], $error->getStatusCode()); }

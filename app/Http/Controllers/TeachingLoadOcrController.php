@@ -42,7 +42,7 @@ class TeachingLoadOcrController extends Controller
             return $this->validationError(['image' => ['Choose a valid image below 24 megapixels and 12,000 pixels per side.']]);
         }
         try {
-            $recognized = $reader->read($image);
+            $recognized = $reader->readTeachingLoad($image);
 
             return response()->json($recognized + $parser->parse($recognized['text']))->header('Cache-Control', 'no-store');
         } catch (HttpException $exception) {
