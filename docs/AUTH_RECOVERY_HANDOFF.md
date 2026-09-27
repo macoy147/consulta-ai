@@ -1,6 +1,6 @@
 # Account recovery and email verification
 
-September 21, 2026. Code, isolated fake-delivery tests and actual browser workflows verified. Real email delivery and working-database migration are not established by this handoff.
+September 28, 2026 update: actual local SMTP handoff now passes eight connected browser groups with seven accepted messages and two controlled delivery failures. See [SMTP_ACCEPTANCE_HANDOFF.md](SMTP_ACCEPTANCE_HANDOFF.md). External provider/inbox delivery remains unverified and working account email remains disabled. The original September 21 implementation and fake-delivery evidence below retains its historical scope; later guarded working migrations are recorded in [VERSION_HANDOFF.md](VERSION_HANDOFF.md).
 
 ## Implemented behavior
 

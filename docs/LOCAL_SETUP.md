@@ -57,7 +57,7 @@ The Windows launcher checks database/storage isolation and starts the appointmen
 
 The same reminder command also checks published action-plan tasks and office follow-up dates. Intake assignment and account recovery add two tables: `intake_routes` and `password_reset_tokens`. Existing academic/case records are preserved. Administrator → Academic routing data → Intake recipients configures new non-subject routing; Users & roles manages Student, Faculty, Dean and Guidance/SAO accounts.
 
-Account email is disabled by default. Configure a supported mail transport and sender before setting `AUTH_EMAIL_ENABLED=true`. `AUTH_REQUIRE_VERIFIED_EMAIL` independently enforces verification and defaults to false; if enabled, it continues to gate unverified accounts during mail outages. Existing users are not automatically marked verified. Test real delivery before requiring it. Local browser fixtures intercept notifications and cannot prove inbox receipt; see [account recovery](AUTH_RECOVERY_HANDOFF.md).
+Account email is disabled by default. Configure a supported mail transport and sender before setting `AUTH_EMAIL_ENABLED=true`. `AUTH_REQUIRE_VERIFIED_EMAIL` independently enforces verification and defaults to false; if enabled, it continues to gate unverified accounts during mail outages. Existing users are not automatically marked verified. Test provider delivery and inbox receipt before requiring it. A separate [local SMTP rehearsal](SMTP_ACCEPTANCE_HANDOFF.md) verified actual message handoff, delivered-link workflows and controlled delivery failure; it does not establish external inbox receipt. See [account recovery](AUTH_RECOVERY_HANDOFF.md) for behavior and configuration.
 
 ## Optional TrOCR
 

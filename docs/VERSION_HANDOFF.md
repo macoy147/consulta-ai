@@ -1,5 +1,11 @@
 # Version 2.0 milestone and 3.0 development
 
+## September 28 checkpoint: actual local email handoff verified
+
+The unchanged account implementation passed eight connected browser groups using actual loopback SMTP, seven accepted messages and two controlled delivery failures. Delivered-link resets/verification, expiry, single use, session revocation, resend cooldown, MIME and configured-origin checks passed. All 38 bound source/helper/evidence hashes were independently verified. Both fixture processes are stopped; the working app, database and account-email flags are unchanged. See [SMTP_ACCEPTANCE_HANDOFF.md](SMTP_ACCEPTANCE_HANDOFF.md). External provider delivery, inbox receipt and manuscript numeric-code/activation reconciliation remain open.
+
+Follow-up source is committed locally at `3febc2e132b8fb525a9a2e7f3293e1fa7e74b982`; recorded transcription is in its parent `d3b89843d0b4b0f053ccbca5c4ae926651b7d907`. Source publication remains pending. New private work covers actual MySQL recovery using fresh fictional source/restore schemas and a distinct frozen hybrid retrieval performance experiment. Neither is accepted yet; failed summary/retrieval candidates stay unavailable. No working database conversion or broader readiness claim is made.
+
 ## September 28 checkpoint: follow-up date selection verified
 
 Faculty follow-up choices now show the earliest conflict-free times and support a selected Philippine calendar date. Exact day/window filtering fixes valid later-day proposals being excluded by250 earlier choices. Current ownership, case/head state, policy and conflicts are rechecked; Student confirmation remains required. Availability deletion and follow-up proposals share participant-first locking. No schema, environment or working-record conversion occurred. See [FOLLOW_UP_DATES_HANDOFF.md](FOLLOW_UP_DATES_HANDOFF.md).
