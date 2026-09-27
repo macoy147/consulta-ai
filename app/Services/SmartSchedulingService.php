@@ -9,11 +9,13 @@ use App\Models\ConsultationRequest;
 use App\Models\FacultyAssignment;
 use App\Models\FacultyAvailability;
 use App\Models\StudyLoadItem;
+use App\Models\SchedulingPolicy;
 use App\Models\User;
 use App\Support\CaseAccess;
 use App\Support\SchoolTime;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 
 class SmartSchedulingService
 {
@@ -54,28 +56,31 @@ class SmartSchedulingService
         return $this->candidates($request, $limit, false);
     }
 
-    public function recommendFollowUpSlots(ConsultationRequest $request, int $limit = 8): Collection
+    public function recommendFollowUpSlots(ConsultationRequest $request, int $limit = 8, ?string $followUpDate = null): Collection
     {
-        return $this->candidates($request, $limit, true);
+        return $this->candidates($request, $limit, true, false, $followUpDate);
     }
 
-    private function candidates(ConsultationRequest $request, int $limit, bool $followUp, bool $forWrite = false): Collection
+    private function candidates(ConsultationRequest $request, int $limit, bool $followUp, bool $forWrite = false,
+        ?string $followUpDate = null, ?int $followUpAvailabilityId = null): Collection
     {
         if (! $request->assigned_faculty_id) return collect();
 
         $policies = app(SchedulingPolicyService::class);
         $policy = $policies->current($forWrite);
+        $selectedDay = $followUp && $followUpDate !== null ? $this->followUpDate($followUpDate, $policy) : null;
         $candidates = collect();
         $head = $request->appointmentSchedule;
         $reschedule = !$followUp && $head?->status === 'reschedule_requested' ? $head : null;
         $preferredDate = $followUp ? null : ($reschedule ? $reschedule->requested_date : $request->preferred_date);
         $preferredTime = $followUp ? null : ($reschedule ? $reschedule->requested_time : $request->preferred_time);
         $windows = FacultyAvailability::where('staff_user_id', $request->assigned_faculty_id)->where('is_active', true)
+            ->when($followUp && $followUpAvailabilityId !== null, fn ($query) => $query->whereKey($followUpAvailabilityId))
             ->when($forWrite, fn ($query) => $query->sharedLock())->get();
 
         foreach ($windows as $window) {
-            for ($offset = 0; $offset <= $policy->appointment_suggestion_days; $offset++) {
-                $date = SchoolTime::today()->addDays($offset);
+            for ($offset = 0; $offset <= ($selectedDay ? 0 : $policy->appointment_suggestion_days); $offset++) {
+                $date = $selectedDay?->copy() ?? SchoolTime::today()->addDays($offset);
                 if (!$policies->allowsDay($policy, $date->format('l'))) continue;
                 if ($window->availability_type === 'specific_date' && (! $window->available_date || $window->available_date->toDateString() !== $date->toDateString())) continue;
                 if ($window->availability_type === 'recurring' && $date->format('l') !== $window->day_of_week) continue;
@@ -108,7 +113,40 @@ class SmartSchedulingService
             }
         }
 
+        if ($followUp) {
+            return $candidates->sort(fn ($first, $second) =>
+                ($first->start->getTimestamp() <=> $second->start->getTimestamp())
+                ?: ($first->end->getTimestamp() <=> $second->end->getTimestamp())
+                ?: ($first->availability_id <=> $second->availability_id))->take($limit)->values();
+        }
+
         return $candidates->sortByDesc('score')->take($limit)->values();
+    }
+
+    private function followUpDate(string $date, SchedulingPolicy $policy): Carbon
+    {
+        if (!preg_match('/\A([0-9]{4})-([0-9]{2})-([0-9]{2})\z/', $date, $parts)
+            || !checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])) {
+            throw ValidationException::withMessages(['follow_up_date' => 'Choose a valid follow-up date.']);
+        }
+        $day = SchoolTime::at($date);
+        $today = SchoolTime::today();
+        if ($day->lt($today) || $day->gt($today->copy()->addDays($policy->appointment_suggestion_days))) {
+            throw ValidationException::withMessages(['follow_up_date' => 'Choose a date within the available scheduling period.']);
+        }
+        return $day;
+    }
+
+    /** A key identifies a saved availability window and an exact local start. */
+    private function followUpKey(string $key): array
+    {
+        $valid = preg_match('/\Aph1\|([1-9][0-9]*)\|([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})\z/', $key, $parts);
+        $availabilityId = $valid ? filter_var($parts[1], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : false;
+        if (!$valid || $availabilityId === false || !checkdate((int) $parts[3], (int) $parts[4], (int) $parts[2])
+            || (int) $parts[5] > 23 || (int) $parts[6] > 59) {
+            abort(422, 'That schedule is no longer available. Choose another recommendation.');
+        }
+        return ['availability_id' => $availabilityId, 'date' => $parts[2].'-'.$parts[3].'-'.$parts[4]];
     }
 
     public function propose(ConsultationRequest $request, string $candidateKey, User $faculty, ?string $note, int $expectedRevision, int $expectedHeadId): AppointmentSchedule
@@ -162,9 +200,10 @@ class SmartSchedulingService
         \Illuminate\Support\Facades\Validator::make(['follow_up_reason' => $reason], [
             'follow_up_reason' => ['required', 'string', 'min:5', 'max:2000'],
         ])->validate();
-        return $this->lifecycle->withLockedCase($case, function ($request, $case, $head) use ($candidateKey, $faculty, $reason, $expectedRevision, $expectedHeadId) {
-            $faculty = User::whereKey($faculty->id)->where('account_status', 'active')->lockForUpdate()->firstOrFail();
-            abort_unless($faculty->isFaculty() && $case->assigned_role === User::ROLE_FACULTY
+        return $this->lifecycle->withLockedCase($case, function ($request, $case, $head, $participants) use ($candidateKey, $faculty, $reason, $expectedRevision, $expectedHeadId) {
+            $faculty = $participants->get($faculty->id);
+            abort_unless($faculty && !$faculty->trashed() && $faculty->account_status === 'active'
+                && $faculty->isFaculty() && $case->assigned_role === User::ROLE_FACULTY
                 && $case->assigned_user_id === $faculty->id && $request->assigned_faculty_id === $faculty->id
                 && CaseAccess::canManage($case, $faculty), 403);
             $this->lifecycle->assertAppointmentHead($head, $expectedHeadId, $expectedRevision);
@@ -174,7 +213,13 @@ class SmartSchedulingService
                 && $head->provider_user_id === $faculty->id, 422, 'Finish the current meeting before proposing a follow-up.');
             abort_if($case->appointments->contains(fn ($meeting) => in_array($meeting->status, self::ACTIVE, true)), 422,
                 'Finish the active meeting before proposing a follow-up.');
-            $candidate = $this->candidates($request, 250, true, true)->firstWhere('key', $candidateKey);
+            $selected = $this->followUpKey($candidateKey);
+            try {
+                $candidate = $this->candidates($request, 250, true, true, $selected['date'], $selected['availability_id'])->firstWhere('key', $candidateKey);
+            } catch (ValidationException $error) {
+                // A previously displayed key can expire when the day or policy changes.
+                abort(422, 'That schedule is no longer available. Choose another recommendation.');
+            }
             abort_unless($candidate, 422, 'That schedule is no longer available. Choose another recommendation.');
             $before = $this->lifecycle->snapshot($request, $case, $head);
             $appointment = AppointmentSchedule::create([

@@ -1,5 +1,9 @@
 # MySQL-compatible database validation
 
+## Follow-up date selection — September 28, 2026
+
+The active follow-up increment passed108 focused tests/515 assertions on actual MySQL8.0.46 with the current000100 schema. Eight independent-process scenarios verified current policy, competing/duplicate proposals, closure and availability deletion in both transaction orders. Two real audit-trigger refusals rolled back complete proposal/deletion changes. The isolated31-table/13-guard baseline, original rows and migration/source hashes were preserved. These checks supplement the dated selections below; they do not convert working SQLite or establish MySQL backup/restore or production capacity. See [FOLLOW_UP_DATES_HANDOFF.md](FOLLOW_UP_DATES_HANDOFF.md).
+
 ## Actual MySQL 8 baseline — September 24, 2026
 
 Actual **MySQL Community Server 8.0.46** passed the selected baseline checks through migration 000060 in a wholly separate Windows instance on **127.0.0.1:3318**. The source was adviser commit `48e19472df03de7291100b61cef1e416c5696c37` plus the minimal compatibility correction and test portability changes. `ONLY_FULL_GROUP_BY`, strict date/value modes and `REPEATABLE-READ` remained enabled. The fixture used a random restricted schema/account, private storage and array mail. The existing MySQL80 service/data on 3306, historical baseline and working SQLite configuration were unchanged.

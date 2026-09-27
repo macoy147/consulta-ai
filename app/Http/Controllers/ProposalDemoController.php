@@ -416,11 +416,14 @@ class ProposalDemoController extends Controller
 
     public function deleteAvailability(FacultyAvailability $availability)
     {
-        abort_unless($availability->staff_user_id===Auth::id(),403);
         DB::transaction(function () use ($availability) {
-            $availability->delete();
-            app(\App\Services\AuditService::class)->log('availability.deleted', Auth::user(), $availability);
-        });
+            $faculty = User::whereKey(Auth::id())->lockForUpdate()->first();
+            abort_unless($faculty?->isFaculty() && $faculty->account_status === 'active', 403);
+            $current = FacultyAvailability::whereKey($availability->id)->where('staff_user_id', $faculty->id)
+                ->lockForUpdate()->firstOrFail();
+            $current->delete();
+            app(\App\Services\AuditService::class)->log('availability.deleted', $faculty, $current);
+        }, 5);
         return back()->with('success','Availability removed.');
     }
 

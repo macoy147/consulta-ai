@@ -87,7 +87,7 @@ An automated database-only snapshot/restore check passed on September 20 in sepa
 
 ## Repeated-meeting rehearsal
 
-- [ ] After recording attendance for the fictional first meeting, open its case and Schedule follow-up. Select a valid slot and enter the reason.
+- [ ] After recording attendance for the fictional first meeting, open its case and Schedule follow-up. Check that the earliest times appear first. Choose a later date and Show times; only that day's conflict-free choices should appear. A day without availability must stay empty. Select a valid time, enter the reason and propose it.
 - [ ] Confirm the second meeting as Student, request rescheduling, then replace the slot as Faculty and reconfirm as Student. The first meeting must remain unchanged.
 - [ ] Submit a case form opened before the follow-up. It must fail even if the two meetings share a revision number.
 - [ ] Check student/faculty history, unrelated-faculty denial and limited referral privacy. Finish outstanding tasks before closing; only the future current meeting is cancelled.

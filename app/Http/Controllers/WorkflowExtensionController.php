@@ -76,12 +76,39 @@ class WorkflowExtensionController extends Controller
             });
         }
         $canProposeFollowUp = $canViewFull && $user->isFaculty() && CaseAccess::canManage($consultationCase, $user)
+            && $consultationCase->assigned_role === User::ROLE_FACULTY
             && (int) $consultationCase->assigned_user_id === (int) $user->id
             && (int) $consultationCase->request?->assigned_faculty_id === (int) $user->id
             && $consultationCase->request?->reviewed_at
             && !in_array($consultationCase->case_status, CaseLifecycleService::TERMINAL_CASES, true)
             && in_array($consultationCase->appointment?->status, ['completed', 'no_show', 'cancelled'], true)
+            && (int) $consultationCase->appointment?->provider_user_id === (int) $user->id
+            && !$consultationCase->request->clarificationRounds()->where('status', 'awaiting_response')->exists()
             && !$consultationCase->appointments->contains(fn ($meeting) => in_array($meeting->status, CaseLifecycleService::ACTIVE_APPOINTMENTS, true));
+
+        $followUpCandidates = collect();
+        $followUpDate = null;
+        $followUpDateError = null;
+        $followUpMinimumDate = null;
+        $followUpMaximumDate = null;
+        if ($canProposeFollowUp) {
+            $policy = app(\App\Services\SchedulingPolicyService::class)->current();
+            $followUpMinimumDate = \App\Support\SchoolTime::today()->toDateString();
+            $followUpMaximumDate = \App\Support\SchoolTime::today()->addDays($policy->appointment_suggestion_days)->toDateString();
+            $selectedDate = request()->query('follow_up_date');
+            if ($selectedDate !== null && !is_string($selectedDate)) {
+                $followUpDateError = 'Choose a valid follow-up date.';
+            } else {
+                $followUpDate = $selectedDate === '' ? null : $selectedDate;
+                try {
+                    // An exact day is selected before the service applies its visible limit.
+                    $followUpCandidates = app(\App\Services\SmartSchedulingService::class)
+                        ->recommendFollowUpSlots($consultationCase->request, $followUpDate === null ? 8 : 96, $followUpDate);
+                } catch (ValidationException $exception) {
+                    $followUpDateError = $exception->errors()['follow_up_date'][0] ?? 'Choose a valid follow-up date.';
+                }
+            }
+        }
 
         $transcriptionAppointments = config('session_transcription.enabled') && $user->isFaculty()
             ? app(\App\Services\SessionTranscriptionAccess::class)->appointments($consultationCase, $user) : collect();
@@ -98,8 +125,11 @@ class WorkflowExtensionController extends Controller
             'canProposeFollowUp' => (bool) $canProposeFollowUp,
             'transcriptionAppointments' => $transcriptionAppointments,
             'transcriptionAvailable' => $transcriptionAppointments->isNotEmpty() && app(\App\Services\SessionTranscriptionReader::class)->available(),
-            'followUpCandidates' => $canProposeFollowUp
-                ? app(\App\Services\SmartSchedulingService::class)->recommendFollowUpSlots($consultationCase->request, 8) : collect(),
+            'followUpCandidates' => $followUpCandidates,
+            'followUpDate' => is_string($followUpDate) && preg_match('/^\d{4}-\d{2}-\d{2}$/D', $followUpDate) ? $followUpDate : null,
+            'followUpDateError' => $followUpDateError,
+            'followUpMinimumDate' => $followUpMinimumDate,
+            'followUpMaximumDate' => $followUpMaximumDate,
             'recipients' => User::whereIn('role', [User::ROLE_DEAN, User::ROLE_GUIDANCE_SAO])->where('account_status', 'active')->orderBy('role')->orderBy('name')->get(),
         ]);
     }

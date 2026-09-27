@@ -97,6 +97,13 @@
             @if($canProposeFollowUp ?? false)
                 <section class="app-card" id="follow-up">
                     <div class="section-title"><h2>Schedule follow-up</h2></div>
+                    <form method="GET" action="{{ route('faculty.cases.show', $case) }}#follow-up" class="mb-3">
+                        <label for="follow-up-date" class="form-label">Choose date</label>
+                        <input id="follow-up-date" name="follow_up_date" type="date" class="form-control" min="{{ $followUpMinimumDate }}" max="{{ $followUpMaximumDate }}" value="{{ $followUpDate }}" required @if($followUpDateError) aria-invalid="true" aria-describedby="follow-up-date-error" @endif>
+                        <div class="d-flex flex-wrap gap-2 mt-2"><button class="btn btn-outline-charcoal">Show times</button><a class="btn btn-outline-charcoal" href="{{ route('faculty.cases.show', $case) }}#follow-up">Earliest times</a></div>
+                    </form>
+                    @if($followUpDateError)<div id="follow-up-date-error" class="alert alert-warning" role="alert">{{ $followUpDateError }}</div>
+                    @elseif($followUpCandidates->isEmpty())<div class="alert alert-info" role="status">{{ $followUpDate ? 'No conflict-free times on this date.' : 'No conflict-free times are available.' }}</div>@endif
                     <form method="POST" action="{{ route('faculty.cases.appointments.store', $case) }}">
                         @csrf
                         <input type="hidden" name="form_context" value="follow-up-appointment">
@@ -107,7 +114,6 @@
                             <option value="">Select a time</option>
                             @foreach($followUpCandidates as $slot)<option value="{{ $slot->key }}">{{ $slot->start->format('D, M d · g:i A') }}–{{ $slot->end->format('g:i A') }} · {{ $slot->mode }}</option>@endforeach
                         </select>
-                        @if($followUpCandidates->isEmpty())<p class="text-muted">No conflict-free times available.</p>@endif
                         <label for="follow-up-reason" class="form-label">Reason for follow-up</label>
                         <textarea id="follow-up-reason" name="reason" class="form-control" rows="3" minlength="5" maxlength="500" required>{{ old('form_context') === 'follow-up-appointment' && is_string(old('reason')) ? old('reason') : '' }}</textarea>
                         <button class="btn btn-charcoal mt-3" @disabled($followUpCandidates->isEmpty())>Propose follow-up</button>
