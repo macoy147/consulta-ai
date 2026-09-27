@@ -1,6 +1,6 @@
 # Account recovery and email verification
 
-Numeric-code source update: optional eight-digit verification is integrated with a signed-link default. Expiry, persistent rolling send limits, generation-bound attempts and Admin revocation are covered by79 focused tests/1,160 assertions; native/browser acceptance and working migration are pending. [EMAIL_CODE_HANDOFF.md](EMAIL_CODE_HANDOFF.md) records the current status and exact boundaries. Historical signed-link evidence below remains valid for its original scope.
+Numeric-code update: optional eight-digit verification is committed locally with a signed-link default. Expiry, persistent rolling send limits, generation-bound attempts and Admin revocation passed isolated tests and10 actual browser/local SMTP groups. The backed-up working migration and five-role preservation checks passed; native code acceptance remains pending approval. [EMAIL_CODE_HANDOFF.md](EMAIL_CODE_HANDOFF.md) records the current status and exact boundaries. Historical signed-link evidence below remains valid for its original scope.
 
 September 28, 2026 update: actual local SMTP handoff now passes eight connected browser groups with seven accepted messages and two controlled delivery failures. See [SMTP_ACCEPTANCE_HANDOFF.md](SMTP_ACCEPTANCE_HANDOFF.md). External provider/inbox delivery remains unverified and working account email remains disabled. The original September 21 implementation and fake-delivery evidence below retains its historical scope; later guarded working migrations are recorded in [VERSION_HANDOFF.md](VERSION_HANDOFF.md).
 
@@ -29,7 +29,7 @@ Mail delivery requires a valid configured sender and a recognized SMTP, sendmail
 
 When delivery is unavailable, recovery/verification pages say so and their send controls are disabled. Verification enforcement defaults to false, preserving existing local access without a configuration change. Once explicitly enabled, the policy remains enforced during an email outage: unverified accounts can access profile, verification and logout controls, while other protected workflows redirect to verification. Already verified accounts continue normally. Verification is never assumed or backfilled for existing or fictional accounts.
 
-No local environment values were changed, no provider was enabled, no live message was sent and no working migration was applied for this slice. Enabling real email requires valid delivery configuration and a separate delivery test. Existing local workflow access remains available under the default switches.
+The original September21 signed-link slice changed no local environment values, enabled no provider, sent no live message and applied no working migration. Later local SMTP and numeric-code deployment evidence is recorded in the linked handoffs. Enabling real email requires valid delivery configuration and a separate delivery test. Existing local workflow access remains available under the default switches.
 
 The account remains `active` in the existing two-state account schema while verification gates workflow access when enabled. Signed links remain supported, with optional numeric codes implemented separately. The manuscript's before-activation policy still needs institutional reconciliation; the entire registration requirement is not claimed complete.
 

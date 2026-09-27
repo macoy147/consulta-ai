@@ -1,6 +1,6 @@
 # Schema relationships
 
-These diagrams describe the implemented foreign-key relationships through migration000110. The source schema contains29application tables and three infrastructure tables. The working database remains at000100 until the additive email-code migration is verified and deployed; see [EMAIL_CODE_HANDOFF.md](EMAIL_CODE_HANDOFF.md). Each arrow points from a record to its referenced parent; arrows do not imply record access or permission to delete. The [table inventory](DATA_MODEL.md) describes each table's purpose.
+These diagrams describe the implemented foreign-key relationships through migration000110. The source and local working schema contain29application tables and three infrastructure tables. The additive email-code migration preserved all earlier records; native MySQL acceptance of that increment remains pending. See [EMAIL_CODE_HANDOFF.md](EMAIL_CODE_HANDOFF.md). Each arrow points from a record to its referenced parent; arrows do not imply record access or permission to delete. The [table inventory](DATA_MODEL.md) describes each table's purpose.
 
 ## Academic records and routing
 
