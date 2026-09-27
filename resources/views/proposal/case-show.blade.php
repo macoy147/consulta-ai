@@ -54,6 +54,9 @@
                         <div class="col-12"><label for="note-title" class="form-label">Title (optional)</label><input id="note-title" name="title" class="form-control" maxlength="255" value="{{ $noteOld && is_string(old('title')) ? old('title') : '' }}"></div>
                         <div class="col-12"><label for="note-content" class="form-label">Documentation</label><textarea id="note-content" name="content" class="form-control" rows="4" minlength="5" maxlength="5000" required>{{ $noteOld && is_string(old('content')) ? old('content') : '' }}</textarea></div>
                     </div>
+                    @if($transcriptionAppointments->isNotEmpty())
+                        @include('proposal.partials.session-transcription')
+                    @endif
                     @if(config('session_summary.enabled'))
                         @include('proposal.partials.session-summary')
                     @endif
@@ -179,4 +182,5 @@
 @push('scripts')
 <script src="{{ asset('js/office-records.js') }}" defer></script>
 @if($canDocument && config('session_summary.enabled'))<script src="{{ asset('js/session-summary.js') }}" defer></script>@endif
+@if($canDocument && $transcriptionAppointments->isNotEmpty())<script src="{{ asset('js/session-transcription.js') }}" defer></script>@endif
 @endpush

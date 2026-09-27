@@ -22,6 +22,7 @@ Version 3.0 includes student and faculty document OCR, local concern-analysis pr
 | Appointment scheduling | Supports faculty proposals, student confirmation, rescheduling and numbered follow-up meetings while retaining previous schedules and attendance. Availability and schedule conflicts are checked for each proposal. |
 | Scheduling settings | Lets administrators set allowed weekdays, suggestion windows, the initial duration for new availability and reminder timing. Audited revisions protect competing edits, existing bookings retain their schedules, and conflict checks stay enabled. |
 | Case documentation | Keeps consultation notes, attendance, case status and activity history within the authorized case workspace. |
+| Recorded transcription | Produces a local, editable English transcript from a supported WAV recording of a completed Faculty consultation. Recording permission, transcript review and a separate documentation save are required. |
 | Referrals | Shares the necessary case context with the designated Dean or Guidance/SAO recipient and tracks acceptance, progress and resolution. |
 | Action plans | Lets authorized staff publish dated tasks, obtain student acknowledgment and record completion or cancellation outcomes. |
 | Dean decisions | Records a private reason and decision, with optional messages published separately to the student and eligible case staff. |
@@ -55,7 +56,7 @@ Non-subject intake can use a designated active recipient or the sole eligible ac
 2. **Consultation initiation:** a student submits a concern and selects a verified subject when relevant; the system identifies the responsible instructor or office. Faculty can initiate an academic consultation for a student in their current verified class or explicit adviser roster. The student can read the Faculty-authored concern and see who initiated it.
 3. **Faculty review:** the assigned faculty member can request clarification from the student, then review the suggested category and priority, accept the assessment or record an override. Each question must be answered or cancelled before review continues.
 4. **Appointment agreement:** faculty propose an available time. The student confirms, requests a different schedule or cancels.
-5. **Consultation documentation:** the provider records attendance after the meeting and maintains permitted case notes.
+5. **Consultation documentation:** the provider records attendance after the meeting and maintains permitted case notes. For an eligible completed meeting, Faculty can transcribe a supported recording locally, correct the preview and append reviewed text before saving documentation.
 6. **Referral and follow-up:** staff refer the case when another office is needed or publish an action plan for student acknowledgment and subsequent task updates. Assigned faculty can propose another meeting in the same open case after the previous meeting finishes; each meeting requires its own student confirmation.
 7. **Case resolution:** authorized staff record a closure reason after outstanding work is addressed. Reopening retains the earlier case history.
 
@@ -91,11 +92,15 @@ Assigned faculty can run **AI concern review** on a pending academic request. Lo
 
 The optional Faculty TrOCR reader uses dedicated printed-table image processing. It recovered all subject cells in the evaluated fictional teaching-load images and selected PDF page, but some names and IDs still require correction. Student TrOCR retains its existing image processing. These limited samples do not establish accuracy on official institutional forms.
 
-**LLM-generated summaries and recommendations, speech transcription and semantic retrieval remain planned capabilities.** Handwriting support, automatic merging of PDF pages and representative institutional evaluation remain pending.
+**Recorded transcription** uses local Whisper for an English WAV recording from a completed consultation. The current academic case owner must also be that meeting’s Faculty provider and confirm permission from everyone recorded. The transcript remains an editable preview; review, append and documentation save are separate actions. Audio is temporary and deleted after processing. The reader accepts 16 kHz, 16-bit PCM WAV up to 8 MB and three minutes. It does not provide live capture or speaker identification. [Setup and measured limitations](tools/transcription/README.md) cover supported input and recognition errors.
+
+**LLM-generated summaries and recommendations, live transcription, speaker identification and semantic retrieval remain planned capabilities.** Handwriting support, automatic merging of PDF pages and representative institutional evaluation remain pending.
+
+![Faculty reviews a fictional recorded transcript before appending it to documentation](public/images/page-tour/faculty-transcription-preview.png)
 
 ## Screenshots
 
-The following screens use fictional demonstration records. The landing page includes a 64-screen walkthrough.
+The following screens use fictional demonstration records. The landing page includes a 65-screen walkthrough.
 
 ### Intake assignments and account administration
 

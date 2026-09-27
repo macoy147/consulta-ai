@@ -33,6 +33,7 @@ Route::middleware(['auth', 'active', 'auth.session', \App\Http\Middleware\Ensure
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password.update');
 
     Route::post('/workflow/cases/{consultationCase}/notes', [WorkflowExtensionController::class, 'storeNote'])->name('workflow.cases.notes.store');
+    Route::post('/workflow/cases/{consultationCase}/transcription-preview', \App\Http\Controllers\SessionTranscriptionController::class)->middleware('throttle:6,1')->name('workflow.cases.transcription.preview');
     Route::post('/workflow/cases/{consultationCase}/summary-preview', \App\Http\Controllers\SessionSummaryController::class)->middleware('throttle:6,1')->name('workflow.cases.summary.preview');
     Route::post('/workflow/cases/{consultationCase}/action-plans', [ActionPlanController::class, 'store'])->name('workflow.action-plans.store');
     Route::patch('/workflow/action-plans/{caseActionPlan}', [ActionPlanController::class, 'update'])->name('workflow.action-plans.update');

@@ -1,5 +1,15 @@
 # Session-note organization experiment — 2026-09-21
 
+## September 24 whole-note summary evaluation
+
+A separate local Qwen3-4B candidate read complete notes and drafted short English event/state bullets with links to exact source sentences. Four development notes and six held-out notes, including cancellation, uncertainty, disputed attribution and quoted instructions, were frozen before inference. Source IDs were treated as structural links only. The installed model/runtime/pins were unchanged, with no download or dependency change.
+
+The initial candidate produced **0/4 usable development results**. One predeclared development-only correction generated evidence IDs first, required every source unit to be accounted for and bounded each bullet's length. That correction produced **2/4 usable results**, despite4/4 valid structures and complete source-ID coverage. It still reversed the asker/recipient in a Cebuano receipt question, changed pending agreement into refusal and attributed an attendance-screen report incorrectly. It also invented a causal link and omitted material qualifications/outcomes. A second root review of the full notes and outputs confirmed these failures; both reviews are assistant evaluations, not independent bilingual human validation.
+
+The predeclared gate required at least3/4 usable results with no invented commitments or actor/negation reversal. It failed, so all six held-out cases remain unchanged and unrun. No second correction or active integration followed. Both initial and corrected outputs remain failed evidence under their original criteria. Corrected-case timings were76.11,81.43,77.85 and75.75seconds. All eight temporary jobs were removed.
+
+The summary feature remains disabled. The new candidate is distinct from the earlier verbatim organizer described below; neither establishes a usable summarization feature. Private reproducible evidence, fixture/candidate hashes and both reviews are under workspace `.tmp/summary-revision-20260924`, including `FINAL_STATUS.json`, `HANDOFF.md` and `ROOT_REVIEW.md`. No working record, schema, model flag or interface was changed by the experiment.
+
 ## Current status
 
 **Disabled and experimental. Do not count this as a completed AI summarization feature.** The local model preserves source wording, but actual checks found that it can separate a cancellation or qualification from the action or meeting it modifies. Manual case documentation remains the supported workflow.

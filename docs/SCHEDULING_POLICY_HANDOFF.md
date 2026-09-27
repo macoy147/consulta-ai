@@ -2,7 +2,7 @@
 
 ## Status — September24,2026
 
-Integrated, verified and working-deployed after source `6cc9e36bbada5c112a2e9df2b9f5d81b3e76a18b`. Active full regression passes **999 tests / 7,364 assertions**; focused scheduling/reminder regression passes136/644. Active populated SQLite/MySQL probes preserve all30 original tables and15/13 existing guards and add exactly one table. Actual MySQL53/179, native guards11/129 and five native races pass. Seven real browser workflow groups plus a final view-only correction check pass. Working000100, five-role no-save navigation and all64 landing images are verified. Source publication verification remains pending; no overall90% claim follows from these counts.
+Integrated, verified and working-deployed after source `6cc9e36bbada5c112a2e9df2b9f5d81b3e76a18b`. Active full regression passes **999 tests / 7,364 assertions**; focused scheduling/reminder regression passes136/644. Active populated SQLite/MySQL probes preserve all30 original tables and15/13 existing guards and add exactly one table. Actual MySQL53/179, native guards11/129 and five native races pass. Seven real browser workflow groups plus a final view-only correction check pass. Working000100, five-role no-save navigation and all64 landing images are verified. Published and verified at `f6126825a08cb09c9b6046217434f28ff6a9a09e`, with frozen2.0 references unchanged; no overall90% claim follows from these counts.
 
 ## Controls and behavior
 

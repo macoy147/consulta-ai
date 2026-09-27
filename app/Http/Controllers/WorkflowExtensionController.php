@@ -83,6 +83,9 @@ class WorkflowExtensionController extends Controller
             && in_array($consultationCase->appointment?->status, ['completed', 'no_show', 'cancelled'], true)
             && !$consultationCase->appointments->contains(fn ($meeting) => in_array($meeting->status, CaseLifecycleService::ACTIVE_APPOINTMENTS, true));
 
+        $transcriptionAppointments = config('session_transcription.enabled') && $user->isFaculty()
+            ? app(\App\Services\SessionTranscriptionAccess::class)->appointments($consultationCase, $user) : collect();
+
         return view('proposal.case-show', [
             'case' => $consultationCase,
             'caseEvents' => $events,
@@ -93,6 +96,8 @@ class WorkflowExtensionController extends Controller
             'canWrite' => CaseAccess::canManage($consultationCase, $user),
             'canDocument' => CaseAccess::canDocument($consultationCase, $user),
             'canProposeFollowUp' => (bool) $canProposeFollowUp,
+            'transcriptionAppointments' => $transcriptionAppointments,
+            'transcriptionAvailable' => $transcriptionAppointments->isNotEmpty() && app(\App\Services\SessionTranscriptionReader::class)->available(),
             'followUpCandidates' => $canProposeFollowUp
                 ? app(\App\Services\SmartSchedulingService::class)->recommendFollowUpSlots($consultationCase->request, 8) : collect(),
             'recipients' => User::whereIn('role', [User::ROLE_DEAN, User::ROLE_GUIDANCE_SAO])->where('account_status', 'active')->orderBy('role')->orderBy('name')->get(),

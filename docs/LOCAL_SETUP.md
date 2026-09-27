@@ -8,7 +8,7 @@ This guide describes the supplied version 3.0 development configuration.
 
 The supplied `.env.example` selects **SQLite** for the isolated local development copy. Its records are stored in `database/database.sqlite`. The earlier **MySQL/MariaDB** installation was preserved separately; it was not converted or replaced by this copy.
 
-The separate configuration keeps development and test activity away from the original database. It is a local environment choice. The current milestone's database checks and record-protection triggers were verified on SQLite; MySQL compatibility for these additions requires separate validation before changing the connection.
+The separate configuration keeps development and test activity away from the original database. It is a local environment choice. Named regression, preservation and concurrency checks have also passed on a separate MySQL 8.0.46 fixture; see [MYSQL_COMPATIBILITY_HANDOFF.md](MYSQL_COMPATIBILITY_HANDOFF.md). These results do not convert the working database or establish production deployment readiness.
 
 | Setting | Version 3.0 development value |
 | --- | --- |
@@ -53,7 +53,7 @@ Use these steps for a new, empty checkout:
 
 On other platforms, start the application with `php artisan serve --host=127.0.0.1 --port=8002`. The local reminder worker requires a separate scheduler.
 
-The Windows launcher checks database/storage isolation and starts the appointment reminder worker. Its local PHP server uses app-specific 8 MB upload / 10 MB request limits and a 240-second request budget for optional TrOCR. It does not change global PHP settings or reset/reseed records. For an existing installation, retain the database and encryption key, back up records, and apply only the required migrations.
+The Windows launcher checks database/storage isolation and starts the appointment reminder worker. Its local PHP server uses app-specific 8 MB upload / 10 MB request limits and a 240-second request budget for optional TrOCR and recorded transcription. It does not change global PHP settings or reset/reseed records. For an existing installation, retain the database and encryption key, back up records, and apply only the required migrations.
 
 The same reminder command also checks published action-plan tasks and office follow-up dates. Intake assignment and account recovery add two tables: `intake_routes` and `password_reset_tokens`. Existing academic/case records are preserved. Administrator → Academic routing data → Intake recipients configures new non-subject routing; Users & roles manages Student, Faculty, Dean and Guidance/SAO accounts.
 

@@ -64,6 +64,8 @@ Scheduling policy is independent of an individual Faculty availability window or
 
 Student and faculty OCR review drafts are private account-owned files rather than additional relational tables. They do not create verified enrollment, instructor assignments or availability. The local concern-analysis preview is transient and requires a separate staff-reviewed decision before any official change.
 
+Recorded transcription adds no table: audio and the preview are temporary. Explicitly saved reviewed text uses the existing case_notes record and selected visibility. Ordinary case-note content is stored as database text, not an encrypted model attribute; restricted visibility controls application access. No separate transcript history or consent record is retained.
+
 Office records, action-plan private fields and clarification bodies use application encryption. Recovering them requires the corresponding application keys as well as the database; private OCR files require their own backup. Access restrictions still apply to every record and file.
 
 ## Current boundaries

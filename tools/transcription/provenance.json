@@ -1,0 +1,32 @@
+{
+  "model_id": "openai/whisper-base",
+  "revision": "e37978b90ca9030d5170a5c07aadb050351a65bb",
+  "upstream_files": "https://huggingface.co/openai/whisper-base/tree/e37978b90ca9030d5170a5c07aadb050351a65bb",
+  "manifest": "model-manifest.json",
+  "files": 11,
+  "bytes": 294776748,
+  "weights_redistributed": false,
+  "runtime": {
+    "python": "3.13",
+    "torch": "2.8.0+cpu",
+    "transformers": "4.57.1",
+    "numpy": "2.3.3",
+    "cpu_threads": 2,
+    "model_downloads_during_inference": false,
+    "additional_decoder_or_resampler": false
+  },
+  "evaluation": {
+    "sources": "Original fictional Windows synthetic speech and generated noise only",
+    "cases": 16,
+    "language": "English",
+    "voices": 1,
+    "actual_institutional_recordings_evaluated": false,
+    "speaker_attribution_or_diarization": false,
+    "known_limits": [
+      "Date and number formatting differs from spoken-word reference text",
+      "Very quiet speech can be rejected",
+      "Unfiltered model output can hallucinate on nonspeech",
+      "No general accuracy claim for real accents, overlap, Cebuano or Filipino"
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 # Five-role demonstration checklist
 
-Updated September 24, 2026. Dean checking is September 21–26, 2026.
+Updated September 28, 2026. The supplied schedule lists Dean checking on September 21–26 and the first adviser check on September 28–30, 2026.
 
 This is an internal rehearsal record. Unchecked items are not accepted or verified by a demonstrator. Automated evidence is recorded separately in the feature handoffs; it does not establish institutional acceptance.
 
@@ -38,6 +38,7 @@ Start with Administrator enrollment verification, then Student request, Faculty 
 | [ ] | **Faculty:** Pending assigned request → AI concern review → Analyze. Compare the category/sentiment and provisional priority with the original text. | Analysis saves nothing. Uncertain output needs manual category selection; eligible suggestions require a reason and explicit reviewed save. The model does not change routing or make an urgency decision. |
 | [ ] | **Student:** My requests & cases → request, or Appointments. Confirm the proposal. | Request, appointment and case states agree. The displayed time is Philippine time. The relevant inbox contains a generic update. |
 | [ ] | **Faculty:** Appointment schedule → prepared past confirmed appointment → Save attendance. Then Case documentation → its case. | Completed/no-show attendance is retained. Recording attendance alone does not close the case. |
+| [ ] | **Faculty:** Case documentation → an owned open academic case → Transcribe recording. Select a prepared completed meeting provided by that Faculty member, confirm recording permission, upload a supported fictional WAV and Transcribe. Edit the preview, confirm review, Append to documentation, then separately Save documentation. | Previewing writes no note; edits clear review, cancel/source changes discard late text, and only the separate save persists the chosen visibility. Wrong providers, closed cases and meetings without completed attendance have no transcription control. |
 | [ ] | **Faculty:** Case documentation → open case → Action plans → New action plan. Save a draft, edit it and Publish to student. | The student cannot see the draft. After publication, the student sees the plan and tasks; private staff outcomes remain restricted. |
 | [ ] | **Student:** Case history → published plan → Acknowledge plan. | Acknowledgment is retained for the published revision. Task dates and pending/completed states remain visible as permitted. |
 | [ ] | **Faculty:** Case documentation → open case → send a minimal referral to a named Dean or Guidance recipient. | Only eligible recipients can act. A referral does not expose unrelated private notes or grant full access to the originating case. |
@@ -76,8 +77,8 @@ An automated database-only snapshot/restore check passed on September 20 in sepa
 
 ## Claims and known limits
 
-- Standard **Tesseract.js** reads student/faculty images and selected PDF pages. Optional local **TrOCR** has measured errors, including unresolved faculty sample quality. Two supplied student images matched8fields/35cells each with Standard. Broader institutional accuracy remains unverified.
-- Local **mDeBERTa/XLM-RoBERTa** runs a transient faculty concern preview; initial routing remains rule-based. Staff review is mandatory and multilingual errors are documented. Transcription, semantic retrieval and approved generated recommendations remain unfinished. The local note organizer failed semantic evaluation and remains disabled.
+- Standard **Tesseract.js** reads student/faculty images and selected PDF pages. Optional local **TrOCR** has measured errors; the Faculty profile improves tested table cells while names and IDs still need correction. Two supplied student images matched8fields/35cells each with Standard. Broader institutional accuracy remains unverified.
+- Local **mDeBERTa/XLM-RoBERTa** runs a transient faculty concern preview; initial routing remains rule-based. Staff review is mandatory and multilingual errors are documented. Bounded local English WAV transcription has actual model and application evidence; live capture, speaker identification and representative language quality remain open. Semantic retrieval and approved generated recommendations remain unfinished. Local summary candidates failed semantic evaluation and remain disabled.
 - Official institutional forms and representative authorized evaluation sets remain pending. Use labeled fictional materials for public screenshots and demos; follow SAMPLE_DOCUMENT_POLICY.md.
 - Appointment, published task and office follow-up reminders operate in-app with current-access and deduplication checks. External consultation email/SMS/push and production scheduling remain unverified.
 - Cases retain multiple numbered appointments and an explicit current meeting. Faculty propose follow-ups after a terminal meeting; students confirm each separately. Six controlled MariaDB process races passed; production load capacity remains unverified.
