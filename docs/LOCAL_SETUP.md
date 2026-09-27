@@ -79,7 +79,7 @@ These credentials are for local demonstrations. Working passwords, application k
 
 ## Automated checks
 
-The current application suite passed 364 automated tests with 3,284 assertions on isolated SQLite data. Feature handoffs record the separate browser checks for OCR, PDF handling, office workflows and the public walkthrough. These results do not establish MySQL compatibility for the new database guards or general recognition accuracy.
+The latest full isolated application suite passed 1,083 tests with 7,871 assertions after the follow-up scheduling changes. Feature handoffs record the separate browser, OCR, native MySQL compatibility and concurrency checks. A separate [MySQL recovery rehearsal](MYSQL_RECOVERY_HANDOFF.md) restored the current31-table schema, private files and generated encryption keys, then verified role access across restart. These results do not establish production capacity, offsite recovery or general recognition accuracy.
 
 Run `php artisan test` with the testing configuration. Tests use SQLite in memory or an explicitly guarded disposable fixture. Use separate test storage and never point a test reset or seed operation at working records.
 

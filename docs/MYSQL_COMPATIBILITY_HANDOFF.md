@@ -1,5 +1,9 @@
 # MySQL-compatible database validation
 
+## Logical recovery — September 28, 2026
+
+A separate native MySQL8.0.46 rehearsal restored173 rows across31 tables and13 guards from an unmodified dump into an empty fictional database. It passed23 actual protection refusals, current/previous-key decryption, private-file restoration, failure controls, five-role sessions across restart and reminder deduplication. The original compatibility baseline and working application were preserved. See [MYSQL_RECOVERY_HANDOFF.md](MYSQL_RECOVERY_HANDOFF.md) for exact comparison scope and deployment limits. This supplements the earlier compatibility checks; it does not convert the working SQLite database.
+
 ## Follow-up date selection — September 28, 2026
 
 The active follow-up increment passed108 focused tests/515 assertions on actual MySQL8.0.46 with the current000100 schema. Eight independent-process scenarios verified current policy, competing/duplicate proposals, closure and availability deletion in both transaction orders. Two real audit-trigger refusals rolled back complete proposal/deletion changes. The isolated31-table/13-guard baseline, original rows and migration/source hashes were preserved. These checks supplement the dated selections below; they do not convert working SQLite or establish MySQL backup/restore or production capacity. See [FOLLOW_UP_DATES_HANDOFF.md](FOLLOW_UP_DATES_HANDOFF.md).
