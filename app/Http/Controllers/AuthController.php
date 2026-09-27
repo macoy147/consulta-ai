@@ -76,7 +76,7 @@ class AuthController extends Controller
         $request->session()->put('password_hash_web', $user->getAuthPassword());
 
         $email = app(\App\Services\AccountEmailService::class);
-        if ($email->available()) {
+        if ($email->verificationAvailable()) {
             $result = $email->sendVerification($user);
             $request->session()->flash('status', $result === 'sent'
                 ? 'Verification email sent.'

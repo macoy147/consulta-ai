@@ -28,7 +28,7 @@ Version 3.0 includes student and faculty document OCR, local concern-analysis pr
 | Dean decisions | Records a private reason and decision, with optional messages published separately to the student and eligible case staff. |
 | Guidance interventions | Records private intervention notes, planned follow-up dates and outcomes within an assigned case or accepted referral. |
 | Notifications | Provides private inboxes, unread filters, read timestamps and reminders for upcoming appointments, published action-plan tasks and office follow-up dates. |
-| Account access | Supports password changes, expiring password-reset links and signed email verification when email delivery is configured. |
+| Account access | Supports password changes, expiring password-reset links and email verification through a signed link or an eight-digit code when delivery is configured. |
 | Reports | Provides Philippine-date filters, activity charts and aggregate Excel downloads for authorized staff and administrators. |
 | Audit logs | Records the actor, time and action for supported account, academic and consultation operations, with administrator filtering. |
 
@@ -114,9 +114,11 @@ Designate the recipients for new non-subject concerns and maintain staff account
 
 ### Account recovery
 
-Request a reset link when email delivery is configured. Signed verification links confirm the address of the authenticated account.
+Request a reset link when email delivery is configured. Email verification confirms the signed-in account's address through a link or an expiring eight-digit code. Resend and attempt limits protect the code form; changing an account's email or status invalidates outstanding codes.
 
 ![Password recovery request](public/images/page-tour/guest-forgot-password.png)
+
+![Blank email-code verification form for a fictional account](public/images/page-tour/guest-email-code.png)
 
 ### Request clarification
 

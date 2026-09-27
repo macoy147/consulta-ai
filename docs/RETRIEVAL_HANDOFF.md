@@ -2,6 +2,23 @@
 
 Updated September 28, 2026. Related-concern retrieval is **not integrated or enabled**. The first local MiniLM candidate failed its predetermined quality and latency requirements. Existing authorized case browsing and text search remain available.
 
+A separate MiniLM/BM25 hybrid candidate also stopped before quality evaluation because its neutral performance checks exceeded the fixed limit. No development or heldout query ran for that candidate. Its result is separate from the earlier dense model's relevance failure.
+
+## Hybrid performance result
+
+The fixed alternative combined complete MiniLM chunk scores and BM25 ranks with equal-weight reciprocal-rank fusion at60. It retained the same model, full64-concern/512-chunk maximum workload and15-second warm-query gate. All measured profiles exceeded that limit:
+
+| CPU threads / batch | Complete timed query seconds |
+| --- | --- |
+| 2 /16 | 28.887,28.879,29.116 |
+| 2 /32 | 27.624,28.005,30.746 |
+| 4 /16 | 21.884; interrupted during the next sample |
+| 4 /32 | 20.159,20.957,22.048 |
+
+The original monitor observed the Windows virtual-environment launcher instead of the actual interpreter. That supervision defect was corrected and tested before measuring only the remaining4/32 profile; the seven earlier failed timings were not rerun. The corrected run verified full source ranges and numerical parity, observed a763,826,176-byte actual-worker peak, and closed all owned processes with no cleanup errors. These checks establish execution scope, not relevance quality.
+
+The candidate failed advancement. No20-warm/5-fresh verification or new30-second cold-gate result exists. No threshold was selected, heldout queries remain unused, and no source/schema/feature flag was enabled. The final private manifest binds13 result/source manifests, independently rehashed, at `df8ed914fd2935f3d3dc3315c3fab8c0279f21a95d58c6c32a6801f279242be9`. Evidence remains under workspace-root `.tmp/retrieval-hybrid-20260928/`, including the initial monitoring and setup failures. A future indexing design requires separate review and measurements, including its initial-build cost.
+
 ## Scope and model
 
 The partial 2 manuscript proposes embeddings for related-concern search at paragraph anchors 19350–19399. The private design uses only concern titles and descriptions already accessible to the current Faculty or Dean account. It excludes notes, office records, referrals, transcripts and profile information. No working database, schema, index or feature setting changed.

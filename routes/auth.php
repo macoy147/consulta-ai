@@ -14,5 +14,6 @@ Route::middleware('guest')->group(function () {
 Route::middleware(['auth', 'active', 'auth.session'])->group(function () {
     Route::get('/verify-email', [EmailVerificationController::class, 'notice'])->name('verification.notice');
     Route::post('/email/verification-notification', [EmailVerificationController::class, 'send'])->middleware('throttle:6,1')->name('verification.send');
+    Route::post('/email/verification-code', [EmailVerificationController::class, 'verifyCode'])->middleware('throttle:10,1')->name('verification.code');
     Route::get('/verify-email/{id}/{hash}', [EmailVerificationController::class, 'verify'])->middleware(['signed:relative', 'throttle:6,1'])->name('verification.verify');
 });

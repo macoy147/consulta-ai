@@ -85,6 +85,17 @@ An automated database-only snapshot/restore check passed on September 20 in sepa
 - Recovery and signed verification workflows passed isolated tests, browser workflows and actual local SMTP acceptance. External inbox delivery and numeric-code/activation reconciliation remain open. Four-role account administration and global intake assignments are implemented. Per-student adviser assignments and the Faculty/Student request clarification exchange are implemented. Faculty-originated intake is integrated, with working acceptance tracked in FACULTY_INTAKE_HANDOFF.md; an approved urgency protocol remains a gap. A Dean's Clarification requested decision remains separate from the academic request exchange.
 - Manuscript model claims, teaching-load ingestion and the appointment-selection workflow still require reconciliation with the implementation. No adviser acceptance is implied by this checklist.
 
+## Optional email-code rehearsal
+
+Use a separate fictional fixture with migration000110, configured local delivery, `AUTH_EMAIL_VERIFICATION_METHOD=code` and explicitly required verification. This source increment's native/browser/deployment status is recorded in [EMAIL_CODE_HANDOFF.md](EMAIL_CODE_HANDOFF.md); the working app's current defaults are unchanged.
+
+- [ ] Register a fictional Student. Confirm that the verification page opens, a code arrives through the test mail service and protected workflows stay unavailable before verification.
+- [ ] Enter one incorrect code. The page must show an error, keep the code field blank and reduce the remaining attempts. Enter the actual unexpired code and confirm access opens without changing the account's role.
+- [ ] On another fictional account, request a replacement after the resend interval. The original form/code must not verify the replacement challenge. Check expiry and five incorrect attempts using the isolated test controls.
+- [ ] As Administrator, change the account email away and back, or deactivate and reactivate it. The earlier code must remain invalid; issuance limits must remain in place.
+- [ ] With a valid code already delivered, temporarily disable sending in the fixture. Send must be unavailable while the valid code remains usable and unverified workflows stay gated.
+- [ ] Record the tested settings and results. Local SMTP capture does not establish external inbox delivery or institutional account-activation approval.
+
 ## Repeated-meeting rehearsal
 
 - [ ] After recording attendance for the fictional first meeting, open its case and Schedule follow-up. Check that the earliest times appear first. Choose a later date and Show times; only that day's conflict-free choices should appear. A day without availability must stay empty. Select a valid time, enter the reason and propose it.

@@ -1,5 +1,7 @@
 # Account recovery and email verification
 
+Numeric-code source update: optional eight-digit verification is integrated with a signed-link default. Expiry, persistent rolling send limits, generation-bound attempts and Admin revocation are covered by79 focused tests/1,160 assertions; native/browser acceptance and working migration are pending. [EMAIL_CODE_HANDOFF.md](EMAIL_CODE_HANDOFF.md) records the current status and exact boundaries. Historical signed-link evidence below remains valid for its original scope.
+
 September 28, 2026 update: actual local SMTP handoff now passes eight connected browser groups with seven accepted messages and two controlled delivery failures. See [SMTP_ACCEPTANCE_HANDOFF.md](SMTP_ACCEPTANCE_HANDOFF.md). External provider/inbox delivery remains unverified and working account email remains disabled. The original September 21 implementation and fake-delivery evidence below retains its historical scope; later guarded working migrations are recorded in [VERSION_HANDOFF.md](VERSION_HANDOFF.md).
 
 ## Implemented behavior
@@ -15,11 +17,12 @@ September 28, 2026 update: actual local SMTP handoff now passes eight connected 
 
 ## Configuration and availability
 
-[config/authentication.php](../config/authentication.php) adds two independent switches:
+[config/authentication.php](../config/authentication.php) defines the delivery policy and verification method:
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `AUTH_EMAIL_ENABLED` | `false` | Permit account-recovery/verification email through a configured delivery transport. |
+| `AUTH_EMAIL_VERIFICATION_METHOD` | `link` | Select signed-link or numeric-code delivery (`link` or `code`). Code mode requires migration000110. |
 | `AUTH_REQUIRE_VERIFIED_EMAIL` | `false` | Require verification before protected workflows, including during a delivery outage. |
 
 Mail delivery requires a valid configured sender and a recognized SMTP, sendmail, SES, Postmark or Resend transport with the minimum relevant configuration. Log, array, unrecognized and composite/failover transports are intentionally treated as unavailable by this bounded implementation. This preflight checks configuration, not live credentials or successful inbox receipt.
@@ -28,7 +31,7 @@ When delivery is unavailable, recovery/verification pages say so and their send 
 
 No local environment values were changed, no provider was enabled, no live message was sent and no working migration was applied for this slice. Enabling real email requires valid delivery configuration and a separate delivery test. Existing local workflow access remains available under the default switches.
 
-The account remains `active` in the existing two-state account schema while verification gates workflow access when enabled. This implementation uses signed email links. The manuscript's numeric-code/before-activation wording still needs explicit reconciliation; do not claim the entire registration requirement is complete.
+The account remains `active` in the existing two-state account schema while verification gates workflow access when enabled. Signed links remain supported, with optional numeric codes implemented separately. The manuscript's before-activation policy still needs institutional reconciliation; the entire registration requirement is not claimed complete.
 
 ## Data and integration
 

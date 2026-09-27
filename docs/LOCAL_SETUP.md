@@ -59,6 +59,8 @@ The same reminder command also checks published action-plan tasks and office fol
 
 Account email is disabled by default. Configure a supported mail transport and sender before setting `AUTH_EMAIL_ENABLED=true`. `AUTH_REQUIRE_VERIFIED_EMAIL` independently enforces verification and defaults to false; if enabled, it continues to gate unverified accounts during mail outages. Existing users are not automatically marked verified. Test provider delivery and inbox receipt before requiring it. A separate [local SMTP rehearsal](SMTP_ACCEPTANCE_HANDOFF.md) verified actual message handoff, delivered-link workflows and controlled delivery failure; it does not establish external inbox receipt. See [account recovery](AUTH_RECOVERY_HANDOFF.md) for behavior and configuration.
 
+`AUTH_EMAIL_VERIFICATION_METHOD` defaults to `link`. The optional `code` method requires migration000110 and sends an eight-digit code valid for ten minutes. Its [acceptance handoff](EMAIL_CODE_HANDOFF.md) distinguishes integrated source from pending working deployment. Signed links remain compatible in either mode, and password-reset email uses its existing separate flow. Changing this setting does not activate accounts or grant roles.
+
 ## Optional TrOCR
 
 Follow [the local TrOCR setup guide](../tools/trocr/README.md) to create the isolated Python environment, download the pinned model and enable `OCR_TROCR_ENABLED`. Model weights and Python dependencies are excluded from Git. Standard/Tesseract remains usable without that installation and stays the default. TrOCR runs on the application server, with temporary private images and required human review; it does not update verified enrollment or schedules.

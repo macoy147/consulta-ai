@@ -88,6 +88,7 @@ class AdminAccountController extends Controller
             $emailChanged = $oldEmail !== $data['email'];
             if ($emailChanged) {
                 $this->accounts->revokeResetTokens([$oldEmail, $data['email']]);
+                app(\App\Services\EmailVerificationCodeService::class)->revokeLocked($locked);
                 $locked->forceFill(['email_verified_at' => null, 'remember_token' => Str::random(60)]);
             }
             $changed = array_keys($locked->getDirty());
@@ -113,6 +114,7 @@ class AdminAccountController extends Controller
                 return $locked;
             });
             $this->accounts->revokeResetTokens([$locked->email]);
+            app(\App\Services\EmailVerificationCodeService::class)->revokeLocked($locked);
             app(AuditService::class)->log('account.status_changed', $request->user(), $locked, ['role' => $locked->role, 'account_status' => $locked->account_status]);
         }, 3);
         return back()->with('success', 'Account status updated.');
@@ -126,6 +128,7 @@ class AdminAccountController extends Controller
             $locked = $this->accounts->lockTarget($request->user(), $user, $data['account_revision']);
             $this->accounts->assertCanDelete($locked);
             $this->accounts->revokeResetTokens([$locked->email]);
+            app(\App\Services\EmailVerificationCodeService::class)->revokeLocked($locked);
             $attributes = ['account_status' => 'inactive', 'remember_token' => Str::random(60)];
             app(IntakeEligibilityService::class)->mutate($locked, $attributes, function () use ($locked, $attributes) {
                 $locked->forceFill($attributes)->save();

@@ -1,6 +1,6 @@
 # MySQL logical recovery verification
 
-September 28, 2026. A separate fictional database was exported and restored with MySQL Community Server 8.0.46 on the isolated test instance. The unmodified native dump restored **173 rows, 31 tables and 13 application guards** into an empty database. This verifies logical recovery of the current application schema; the working SQLite application was not converted or copied.
+September 28, 2026. A separate fictional database was exported and restored with MySQL Community Server 8.0.46 on the isolated test instance. The unmodified native dump restored **173 rows, 31 tables and 13 application guards** into an empty database. This verifies logical recovery through migration000100; the later optional email-code table is outside this frozen rehearsal. The working SQLite application was not converted or copied.
 
 ## Verified behavior
 

@@ -29,9 +29,26 @@ class AccountEmailService
         return (bool) config('authentication.require_verified_email');
     }
 
+    public function verificationMethod(): ?string
+    {
+        $method = config('authentication.email_verification_method', 'link');
+        return is_string($method) && in_array($method, ['link', 'code'], true) ? $method : null;
+    }
+
+    public function verificationAvailable(): bool
+    {
+        if (! $this->available()) return false;
+        return match ($this->verificationMethod()) {
+            'link' => true,
+            'code' => app(EmailVerificationCodeService::class)->ready(),
+            default => false,
+        };
+    }
+
     public function sendVerification(User $user): string
     {
-        if (! $this->available()) return 'unavailable';
+        if (! $this->verificationAvailable()) return 'unavailable';
+        if ($this->verificationMethod() === 'code') return app(EmailVerificationCodeService::class)->issue($user);
         if ($user->hasVerifiedEmail()) return 'verified';
         $key = 'email-verification:'.$user->getKey();
         if (RateLimiter::tooManyAttempts($key, 1)) return 'throttled';

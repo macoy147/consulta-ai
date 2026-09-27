@@ -7,8 +7,21 @@
     <div class="detail-item mt-3"><span>Email address</span><strong>{{ $user->email }}</strong></div>
     <div class="detail-item mt-3"><span>Status</span><strong>{{ $user->hasVerifiedEmail() ? 'Verified' : 'Not verified' }}</strong></div>
     @if(! $user->hasVerifiedEmail())
-        @unless($available)<div class="alert alert-warning mt-3" role="status">Email verification is currently unavailable. Contact administration.</div>@endunless
-        <form method="POST" action="{{ route('verification.send') }}" class="mt-4">@csrf<button class="btn btn-charcoal w-100" type="submit" @disabled(! $available)>Send verification email</button></form>
+        @unless($available)<div class="alert alert-warning mt-3" role="status">{{ $verificationMethod === 'code' ? 'Verification email is currently unavailable. Contact administration.' : 'Email verification is currently unavailable. Contact administration.' }}</div>@endunless
+        @if($verificationMethod === 'code' && $challenge)
+            <form method="POST" action="{{ route('verification.code') }}" class="mt-4">
+                @csrf
+                <input type="hidden" name="challenge_id" value="{{ $challenge['challenge_id'] }}">
+                <label for="verification_code" class="form-label">Verification code</label>
+                <input id="verification_code" name="verification_code" type="text" class="form-control @error('verification_code') is-invalid @enderror" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" minlength="8" maxlength="8" aria-describedby="verification-code-expiry" aria-invalid="{{ $errors->has('verification_code') ? 'true' : 'false' }}" required>
+                <div class="form-text" id="verification-code-expiry">Expires {{ \App\Support\SchoolTime::display(\Carbon\Carbon::createFromTimestampUTC($challenge['expires_at']), 'g:i A') }} Philippine time · {{ $challenge['attempts_remaining'] }} attempts remaining</div>
+                <button class="btn btn-charcoal w-100 mt-3" type="submit">Verify email</button>
+            </form>
+        @endif
+        <form method="POST" action="{{ route('verification.send') }}" class="mt-4">
+            @csrf
+            <button class="btn {{ $challenge ? 'btn-outline-dark' : 'btn-charcoal' }} w-100" type="submit" @disabled(! $available)>{{ $verificationMethod === 'code' ? ($challenge ? 'Send a new code' : 'Send verification code') : 'Send verification email' }}</button>
+        </form>
     @endif
     <div class="d-flex gap-3 flex-wrap mt-4">
         @if($user->hasVerifiedEmail() || ! app(\App\Services\AccountEmailService::class)->verificationRequired())<a href="{{ route('dashboard.redirect') }}">Open dashboard</a>@endif

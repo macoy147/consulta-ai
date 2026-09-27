@@ -102,6 +102,7 @@ return [
             'forgot-password' => ['title' => 'Password recovery', 'description' => 'Request an expiring reset link when account email delivery is available. The same acknowledgment protects whether an account exists; passwords and reset tokens are excluded from audit records.', 'image' => 'guest-forgot-password.png', 'height' => 1054],
             'reset-password' => ['title' => 'Choose a new password', 'description' => 'Use the account’s expiring reset link to set a new password. Successful recovery consumes the link and requires a fresh sign-in; outdated password sessions are rejected.', 'image' => 'guest-reset-password.png', 'height' => 1054],
             'email-verification' => ['title' => 'Email verification', 'description' => 'Confirm the account email through a signed, expiring link. The link must match the signed-in account. Institutions can require verification before protected workflows; availability and verification status remain visible.', 'image' => 'guest-email-verification.png', 'height' => 1054],
+            'email-code' => ['title' => 'Verify with an email code', 'description' => 'Enter the eight-digit code sent to the account email. Codes expire after ten minutes and have resend and attempt limits. Successful verification opens protected workflows when verification is required, while account roles remain unchanged.', 'image' => 'guest-email-code.png', 'height' => 1054],
         ],
     ],
 ];

@@ -1,5 +1,11 @@
 # Version 2.0 milestone and 3.0 development
 
+## September 28 checkpoint: email-code browser acceptance complete
+
+Optional numeric verification is integrated and uncommitted. Signed links remain the default; working flags and schema are unchanged. Full isolated regression passed1,137 tests/8,804 assertions, followed by16 HTTP checks/270 assertions including global no-flash behavior. Actual browser/local SMTP acceptance passed10 connected groups,21 messages,one controlled550 failure and7 protocol guards. All66 landing images passed; the private fixture processes are stopped. Native MySQL provisioning was rejected by automatic approval review pending explicit authorization, so no native code acceptance is claimed. Working migration000110 is pending. See [EMAIL_CODE_HANDOFF.md](EMAIL_CODE_HANDOFF.md).
+
+The latest local commit is `fd18e19` for verified MySQL logical recovery through000100. Publication remains pending under the recorded approval restriction. The final hybrid search profile took20.16–22.05seconds across three complete-corpus samples and failed the15-second gate. It has no quality acceptance, heldout evaluation or active integration. A document-cache proposal remains read-only because it does not remove initial/full-invalidation work. Overall90% readiness remains unverified.
+
 ## September 28 checkpoint: actual local email handoff verified
 
 The unchanged account implementation passed eight connected browser groups using actual loopback SMTP, seven accepted messages and two controlled delivery failures. Delivered-link resets/verification, expiry, single use, session revocation, resend cooldown, MIME and configured-origin checks passed. All 38 bound source/helper/evidence hashes were independently verified. Both fixture processes are stopped; the working app, database and account-email flags are unchanged. See [SMTP_ACCEPTANCE_HANDOFF.md](SMTP_ACCEPTANCE_HANDOFF.md). External provider delivery, inbox receipt and manuscript numeric-code/activation reconciliation remain open.

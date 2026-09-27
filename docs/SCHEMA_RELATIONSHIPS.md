@@ -1,6 +1,6 @@
 # Schema relationships
 
-These diagrams describe the implemented foreign-key relationships through migration000100. The schema contains29application tables and two infrastructure tables. Working000100 deployment is tracked separately in [SCHEDULING_POLICY_HANDOFF.md](SCHEDULING_POLICY_HANDOFF.md). Each arrow points from a record to its referenced parent; arrows do not imply record access or permission to delete. The [table inventory](DATA_MODEL.md) describes each table's purpose.
+These diagrams describe the implemented foreign-key relationships through migration000110. The source schema contains29application tables and three infrastructure tables. The working database remains at000100 until the additive email-code migration is verified and deployed; see [EMAIL_CODE_HANDOFF.md](EMAIL_CODE_HANDOFF.md). Each arrow points from a record to its referenced parent; arrows do not imply record access or permission to delete. The [table inventory](DATA_MODEL.md) describes each table's purpose.
 
 ## Academic records and routing
 
@@ -8,6 +8,7 @@ These diagrams describe the implemented foreign-key relationships through migrat
 flowchart LR
     student_profiles -->|user_id| users
     staff_profiles -->|user_id| users
+    email_verification_challenges -->|user_id primary key, hard-delete cascade| users
     study_loads -->|student_user_id| users
     study_loads -->|academic_term_id| academic_terms
     study_load_items -->|study_load_id| study_loads

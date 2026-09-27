@@ -1,6 +1,6 @@
 # Application data model
 
-The schema through migration000100 contains **29 application tables**, plus `password_reset_tokens` for account recovery and `migrations` for framework bookkeeping: **31 tables**, excluding internal database tables. The original18 application tables remain. Additions represent independently maintained records, history, configuration or multiple class meetings. Migration000080 adds four nullable teaching-verification fields, and000090 adds two immutable request-origin fields, without new tables or inferred historical verification. Migration000100 adds one typed scheduling-policy record and is deployed locally with verified preservation. Evidence is recorded in [SCHEDULING_POLICY_HANDOFF.md](SCHEDULING_POLICY_HANDOFF.md).
+The source schema through migration000110 contains **29 application tables**, two authentication tables (`password_reset_tokens` and `email_verification_challenges`) and `migrations` for framework bookkeeping: **32 tables**, excluding internal database tables. The original18 application tables remain. Additions represent independently maintained records, history, configuration or multiple class meetings. Migration000110 adds optional email-code challenge state without backfilling users. Its working deployment is pending; the working database remains at000100 with31 tables. See [email-code acceptance](EMAIL_CODE_HANDOFF.md) and the previously deployed [scheduling-policy evidence](SCHEDULING_POLICY_HANDOFF.md).
 
 The [relationship diagrams](SCHEMA_RELATIONSHIPS.md) map the implemented foreign keys, uniqueness rules and history boundaries.
 
@@ -59,6 +59,8 @@ Request authorship belongs to the existing request. Nullable origin and author f
 Scheduling policy is independent of an individual Faculty availability window or appointment. Its single row has explicit numeric bounds, at least one allowed weekday and optimistic revision checks. Admin changes append before/after audit facts and affect future suggestions and reminder runs; saved windows and appointments retain their values. The optional updater reference becomes null on physical account deletion without removing the policy. Rollback refuses changed configuration or retained policy audit history.
 
 ## Infrastructure and file storage
+
+`email_verification_challenges` stores one operational challenge and bounded rolling issuance history per user. Keeping expiry, attempts, generation and keyed verifier together supports atomic consumption and persistent resend limits. Raw codes are not stored. The `user_id` primary foreign key cascades on physical deletion; normal account deactivation, email editing and soft deletion invalidate the verifier while retaining limits. This authentication state is distinct from consultation history and AI models. Migration000110 has no existing-account backfill.
 
 `password_reset_tokens` holds hashed, expiring reset tokens keyed by email. It does not duplicate the account password. `migrations` records which schema changes have been applied.
 
