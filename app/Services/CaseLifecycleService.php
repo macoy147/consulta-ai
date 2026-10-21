@@ -183,12 +183,14 @@ class CaseLifecycleService
 
     public function updateCase(ConsultationCase $case, User $actor, string $status, ?string $reason, int $expectedRevision, int $expectedHeadId): void
     {
-        $this->withLockedCase($case, function ($request, $locked, $appointment) use ($actor, $status, $reason, $expectedRevision, $expectedHeadId) {
+        $this->withLockedCase($case, function ($request, $locked, $appointment, $participants) use ($actor, $status, $reason, $expectedRevision, $expectedHeadId) {
             abort_unless(CaseAccess::canManage($locked, $actor), 403);
             $this->assertAppointmentHead($appointment, $expectedHeadId, $expectedRevision);
             $this->assertOpen($locked);
             app(ClarificationService::class)->assertNoPending($request);
             $closing = in_array($status, ['resolved', 'closed', 'rejected'], true);
+            app(GuidanceIntakeReviewService::class)->assertInitialReviewComplete($request, $locked, $participants->get($actor->id), (int) $actor->id);
+            app(DeanIntakeReviewService::class)->assertInitialReviewComplete($request, $locked, $participants->get($locked->assigned_user_id));
             if ($closing && mb_strlen(trim($reason ?? '')) < 5) {
                 throw ValidationException::withMessages(['resolution_summary' => 'Enter a reason with at least 5 characters.']);
             }

@@ -124,10 +124,28 @@ class AcademicEnrollmentService
             $saved->save();
             $droppedCount = $mergeOnly ? 0 : $saved->items()->where('enrollment_status','enrolled')->whereNotIn('class_offering_id',$ids)->update(['enrollment_status'=>'dropped']);
             foreach ($ids as $id) StudyLoadItem::updateOrCreate(['study_load_id'=>$saved->id,'class_offering_id'=>$id],['enrollment_status'=>'enrolled']);
+            $this->syncAcademicProfile($saved);
             $this->audit->log('academic.enrollment_verified',$actor,$saved,['academic_term_id'=>$term->id,'item_count'=>count($finalIds),
                 'dropped_count'=>$droppedCount,'record_revision'=>$saved->enrollment_revision,'source_kind'=>$mergeOnly ? 'ocr_review' : 'authorized_manual_entry']);
             return $saved->fresh(['items','student','term']);
         },3);
+    }
+
+    private function syncAcademicProfile(StudyLoad $enrollment): void
+    {
+        // The Student and current verified load are already locked in this transaction.
+        // This is the last approved academic snapshot; current-term eligibility still comes from StudyLoad.
+        $query = DB::table('student_profiles')->where('user_id', $enrollment->student_user_id);
+        $profile = $query->lockForUpdate()->first();
+        $academic = $enrollment->only(['program_code', 'program_name', 'year_level', 'section_code']);
+        if (! $profile) {
+            DB::table('student_profiles')->insert($academic + ['user_id' => $enrollment->student_user_id,
+                'created_at' => now(), 'updated_at' => now()]);
+            return;
+        }
+        $changed = array_filter($academic, fn ($value, $key) => $profile->{$key} !== $value, ARRAY_FILTER_USE_BOTH);
+        if ($changed) $query->update($changed + ['updated_at' => now()]);
+        // Existing standing, identity and creation timestamp are not inferred from an enrollment document.
     }
 
     private function assertValidMeetings(Collection $meetings): void

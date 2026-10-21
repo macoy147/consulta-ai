@@ -3,7 +3,7 @@
 namespace App\Services;
 
 use App\Models\{ConsultationCase, Referral, User};
-use App\Support\{CaseAccess, SchoolTime};
+use App\Support\{CaseAccess, PriorityLabel, SchoolTime};
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -66,7 +66,7 @@ class ReportService
                 'referrals'=>$referralRows->count(),
             ],
             'byStatus'=>$this->groupCounts($caseRows,'case_status',self::STATUS_LABELS),
-            'byPriority'=>$this->groupCounts($caseRows,'priority',self::PRIORITY_LABELS),
+            'byPriority'=>$this->groupCounts($caseRows,'priority',array_map(PriorityLabel::display(...),self::PRIORITY_LABELS)),
             'daily'=>array_values($daily),
             'roleLabel'=>$user->roleLabel(),
             'from'=>$from,'to'=>$to,'generatedAt'=>SchoolTime::now(),

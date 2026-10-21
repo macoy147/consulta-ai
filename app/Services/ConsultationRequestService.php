@@ -22,8 +22,15 @@ class ConsultationRequestService
             'preferred_date' => ['nullable', 'date', 'after_or_equal:'.SchoolTime::today()->toDateString()],
             'preferred_time' => ['nullable', 'date_format:H:i'],
             'preferred_mode' => ['required', Rule::in(['Face-to-face', 'Online', 'Either'])],
+            'preferred_slot_selection' => ['nullable', 'string', 'max:8192'],
             'privacy_acknowledgment' => ['accepted'],
         ])->validate();
+        $selection = $data['preferred_slot_selection'] ?? null;
+        if ($selection !== null && $selection !== '') {
+            $claims = app(StudentSlotPreferenceService::class)->decode($selection);
+            if ($claims['student_id']!==(int)$student->id || $claims['item_id']!==(int)($data['study_load_item_id']??0)
+                || empty($data['preferred_date']) || empty($data['preferred_time'])) app(StudentSlotPreferenceService::class)->stale();
+        }
 
         // Reads here choose lock participants only. All academic authority is read again under locks.
         $observedTerm = $this->currentTerm(AcademicTerm::orderBy('id')->get());
@@ -35,16 +42,18 @@ class ConsultationRequestService
         $snapshot = $officeRole || ! $observedItem
             ? $this->routing->snapshotForStudent($student, $observedTerm, $officeRole ?? User::ROLE_FACULTY,
                 in_array($assessment['request_type'], ['general', 'advising'], true)) : null;
-        $teacherIds = $observedItem && ! $officeRole
+        $teacherIds = $observedItem && (! $officeRole || $selection)
             ? FacultyAssignment::where('class_offering_id', $observedItem->class_offering_id)->where('is_active', true)->pluck('faculty_user_id')->all() : [];
         $participantIds = array_values(array_unique(array_merge([$student->id], $snapshot['participant_ids'] ?? [], $teacherIds)));
         sort($participantIds, SORT_NUMERIC);
 
-        return DB::transaction(function () use ($student, $data, $observedTerm, $observedItem, $assessment, $officeRole, $snapshot, $participantIds) {
+        try {
+        return DB::transaction(function () use ($student, $data, $selection, $observedTerm, $observedItem, $assessment, $officeRole, $snapshot, $participantIds) {
             $users = User::withTrashed()->whereKey($participantIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             $student = $users->get($student->id);
             abort_unless($student && ! $student->trashed() && $student->isStudent() && $student->account_status === 'active', 403);
-            $term = $this->currentTerm(AcademicTerm::orderBy('id')->sharedLock()->get());
+            $terms = AcademicTerm::orderBy('id')->sharedLock()->get();
+            $term = $this->currentTerm($terms);
             if ($term->id !== $observedTerm->id) $this->invalidSubject('The academic term changed. Refresh the page and try again.');
             if (! empty($data['preferred_date']) && SchoolTime::at($data['preferred_date'])->lt(SchoolTime::today())) {
                 throw ValidationException::withMessages(['preferred_date' => 'Choose today or a future date.']);
@@ -52,7 +61,13 @@ class ConsultationRequestService
 
             $item = null;
             $faculty = null;
-            if ($observedItem) {
+            $slotContext = null;
+            if ($selection && $observedItem) {
+                try {
+                    $slotContext = app(StudentSlotPreferenceService::class)->contextLocked($student,(int)$observedItem->id,$users,$terms,$data['preferred_date']);
+                } catch (ValidationException) { app(StudentSlotPreferenceService::class)->stale(); }
+                $faculty = $users->get($slotContext->facultyId);
+            } elseif ($observedItem) {
                 $load = StudyLoad::whereKey($observedItem->study_load_id)->lockForUpdate()->first();
                 if (! $load) $this->invalidSubject();
                 abort_unless((int) $load->student_user_id === $student->id, 403);
@@ -77,10 +92,14 @@ class ConsultationRequestService
             $decision = $snapshot ? $this->routing->resolveForStudentLocked($snapshot, $student, $term, $users) : null;
             if ($decision) $faculty = $decision['recipient'];
             $category = ConcernCategory::where('category_code', $assessment['category_code'])->sharedLock()->firstOrFail();
+            if ($slotContext) {
+                $data = array_replace($data, app(StudentSlotPreferenceService::class)->validateLocked($slotContext,$selection,$data,$faculty,$terms));
+            }
+            $itemId = $slotContext?->itemId ?? $item?->id;
             // Use the database-assigned ID, not max(id)+1. The temporary reference never leaves this transaction.
             $consultation = ConsultationRequest::create([
                 'request_number' => 'PENDING-'.Str::ulid(), 'initiation_source' => 'student', 'initiated_by' => $student->id, 'student_id' => $student->id, 'academic_term_id' => $term->id,
-                'study_load_item_id' => $item?->id, 'concern_category_id' => $category->id, 'assigned_faculty_id' => $faculty->id,
+                'study_load_item_id' => $itemId, 'concern_category_id' => $category->id, 'assigned_faculty_id' => $faculty->id,
                 'request_type' => $assessment['request_type'], 'concern_title' => $data['concern_title'],
                 'concern_description' => $data['concern_description'], 'priority' => $assessment['priority'],
                 'preferred_date' => $data['preferred_date'] ?? null, 'preferred_time' => $data['preferred_time'] ?? null,
@@ -91,12 +110,12 @@ class ConsultationRequestService
             $reason = match (true) {
                 $faculty->isGuidanceSao() => 'Directed to Guidance / SAO for human review of the support concern.',
                 $faculty->isDean() => 'Directed to the Dean for human review of the policy concern.',
-                (bool) $item => 'Matched through the current verified study load, EDP code, and active faculty assignment.',
+                $itemId !== null => 'Matched through the current verified study load, EDP code, and active faculty assignment.',
                 ($decision['source'] ?? null) === 'student_adviser' => 'Directed to the student\'s designated adviser for the current academic term.',
                 default => 'Directed to the configured Faculty Adviser intake recipient for general review.',
             };
             RoutingDecision::create(['consultation_request_id' => $consultation->id, 'target_role' => $faculty->role,
-                'target_user_id' => $faculty->id, 'routing_reason' => $reason, 'confidence_score' => $item && $faculty->isFaculty() ? 100 : null]);
+                'target_user_id' => $faculty->id, 'routing_reason' => $reason, 'confidence_score' => $itemId !== null && $faculty->isFaculty() ? 100 : null]);
             AiTriageLog::create(['consultation_request_id' => $consultation->id, 'assessment_method' => $assessment['rule'],
                 'suggested_category_id' => $category->id, 'suggested_priority' => $assessment['priority'], 'explanation' => $assessment['reason']]);
             $case = ConsultationCase::create(['case_number' => 'CASE-'.$reference, 'consultation_request_id' => $consultation->id,
@@ -107,6 +126,10 @@ class ConsultationRequestService
                 ['assigned_user_id' => $faculty->id, 'assigned_role' => $faculty->role, 'academic_term_id' => $term->id, 'initiation_source' => 'student', 'initiated_by' => $student->id]);
             return $consultation;
         }, 3);
+        } catch (\Illuminate\Database\QueryException $error) {
+            if ($selection) app(StudentSlotPreferenceService::class)->rethrowContention($error);
+            throw $error;
+        }
     }
 
     private function currentTerm(\Illuminate\Support\Collection $terms): AcademicTerm

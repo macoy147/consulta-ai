@@ -6,6 +6,8 @@
     let preview = null;
     let committing = false;
     let expiryTimer = null;
+    let serverReview = false;
+    let pendingCancel = Promise.resolve();
     const text = (tag, value, className = '') => {
         const node = document.createElement(tag); node.textContent = value; node.className = className; return node;
     };
@@ -15,6 +17,8 @@
     function invalidate() {
         clearTimeout(expiryTimer); preview = null; el('preview').hidden = true; el('form').hidden = true;
         el('verified').checked = false;
+        el('program-name').value = ''; el('source').value = '';
+        el('rows').querySelectorAll('[data-ocr-restore-id]').forEach(input => { input.checked = false; });
     }
     async function post(url, body) {
         const response = await fetch(url, {
@@ -31,7 +35,17 @@
         }
         return result;
     }
-    root.addEventListener('ocr:import-changed', invalidate);
+    root.addEventListener('ocr:import-changed', () => {
+        invalidate();
+        if (serverReview) {
+            serverReview = false;
+            pendingCancel = pendingCancel.catch(() => {}).then(() => post(root.dataset.cancelUrl, {}));
+            pendingCancel.catch(() => {});
+        }
+    });
+    root.addEventListener('ocr:import-barrier', event => {
+        event.detail.promise = pendingCancel.catch(() => post(root.dataset.cancelUrl, {}));
+    });
     root.addEventListener('ocr:reader-busy', event => {
         el('form').querySelectorAll('input,button').forEach(node => { node.disabled = Boolean(event.detail); });
         el('rows').querySelectorAll('input').forEach(node => { node.disabled = Boolean(event.detail); });
@@ -40,6 +54,7 @@
     root.addEventListener('ocr:import-preview', event => {
         invalidate();
         const data = event.detail;
+        serverReview = Boolean(data.ready && data.preview_token);
         el('preview').hidden = false;
         el('state').textContent = data.ready ? 'Ready for verification' : 'Review required';
         issue((data.issues || []).join(' '));
@@ -79,7 +94,11 @@
     el('cancel').addEventListener('click', async () => {
         if (committing) return;
         committing = true; root.dispatchEvent(new CustomEvent('ocr:import-busy',{detail:true}));
-        try { await post(root.dataset.cancelUrl, {}); invalidate(); }
+        try {
+            await pendingCancel.catch(() => {});
+            await post(root.dataset.cancelUrl, {});
+            serverReview = false; invalidate();
+        }
         catch (error) { issue(error.message); }
         finally { committing = false; root.dispatchEvent(new CustomEvent('ocr:import-busy',{detail:false})); }
     });

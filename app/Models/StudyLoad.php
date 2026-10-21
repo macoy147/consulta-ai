@@ -8,6 +8,17 @@ class StudyLoad extends Model
     public function term() { return $this->belongsTo(AcademicTerm::class, 'academic_term_id'); }
     public function student() { return $this->belongsTo(User::class, 'student_user_id'); }
     public function items() { return $this->hasMany(StudyLoadItem::class); }
+    public static function currentVerifiedForStudent(User $student): ?self
+    {
+        if (! $student->isStudent()) return null;
+        $today = \App\Support\SchoolTime::today()->toDateString();
+        $terms = AcademicTerm::where('is_active', true)
+            ->whereDate('start_date', '<=', $today)->whereDate('end_date', '>=', $today)
+            ->limit(2)->pluck('id');
+        if ($terms->count() !== 1) return null;
+        return static::where('student_user_id', $student->id)->where('academic_term_id', $terms->first())
+            ->currentVerified()->with('term')->first();
+    }
     public function scopeCurrentVerified($query)
     {
         return $query->where('enrollment_status', 'officially_enrolled')->whereNotNull('verified_at')

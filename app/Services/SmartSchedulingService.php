@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\AppointmentSchedule;
 use App\Models\ClassOffering;
+use App\Models\ClassOfferingMeeting;
 use App\Models\ConsultationCase;
 use App\Models\ConsultationRequest;
 use App\Models\FacultyAssignment;
@@ -61,6 +62,73 @@ class SmartSchedulingService
         return $this->candidates($request, $limit, true, false, $followUpDate);
     }
 
+    public static function preferenceWindow(FacultyAvailability $window): array
+    {
+        $duration=$window->getRawOriginal('slot_duration_minutes');
+        $valid=(is_int($duration) || (is_string($duration) && preg_match('/\A(?:0|[1-9][0-9]*)\z/',$duration)))
+            && filter_var($duration,FILTER_VALIDATE_INT,['options'=>['min_range'=>15,'max_range'=>120]])!==false;
+        $dates=[];
+        foreach (['available_date','effective_from','effective_until'] as $field) {
+            $raw=$window->getRawOriginal($field);
+            if ($raw===null) { $dates[$field]=null; continue; }
+            if (!is_string($raw) || !preg_match('/\A([0-9]{4})-([0-9]{2})-([0-9]{2})(?: 00:00:00)?\z/',$raw,$parts)
+                || !checkdate((int)$parts[2],(int)$parts[3],(int)$parts[1])) { $valid=false;$dates[$field]=null;continue; }
+            $dates[$field]=$parts[1].'-'.$parts[2].'-'.$parts[3];
+        }
+        return ['id'=>(int)$window->id,'staff_user_id'=>(int)$window->staff_user_id,'is_active'=>(bool)$window->is_active,'valid'=>(bool)$valid,
+            'availability_type'=>$window->availability_type,'day_of_week'=>$window->day_of_week,
+            'available_date'=>$dates['available_date'],'effective_from'=>$dates['effective_from'],
+            'effective_until'=>$dates['effective_until'],'start_time'=>$window->start_time,'end_time'=>$window->end_time,
+            'slot_duration_minutes'=>$valid?(int)$duration:0,'mode'=>$window->mode,'location_or_link'=>$window->location_or_link];
+    }
+
+    /** All input is already current and locked; enumeration performs no database reads. */
+    public function availablePreferenceSlots(StudentSchedulingContext $context, Carbon $now, ?int $windowId = null): Collection
+    {
+        $date = SchoolTime::at($context->date);
+        $slots = collect();
+        foreach ($context->windows as $window) {
+            if ($windowId!==null && $window['id']!==$windowId) continue;
+            foreach ($this->windowIntervals($window,$date,$context->policy['weekday_mask'],true) as [$start,$end]) {
+                if (!$start->gt($now)) continue;
+                $busy = false;
+                foreach ($context->appointments as $appointment) {
+                    if ($appointment['start']<$end->timestamp && $appointment['end']>$start->timestamp) { $busy=true; break; }
+                }
+                if ($busy) continue;
+                foreach ($context->classes as $meetings) if ($this->meetingConflict($meetings,$start,$end)) { $busy=true; break; }
+                if (!$busy) $slots->push(['availability_id'=>$window['id'],'start'=>$start->format('Y-m-d\TH:i'),
+                    'end'=>$end->format('Y-m-d\TH:i'),'mode'=>$window['mode']]);
+            }
+        }
+        return $slots->sort(fn ($a,$b) => strcmp($a['start'],$b['start']) ?: strcmp($a['end'],$b['end'])
+            ?: strcmp($a['mode'],$b['mode']) ?: ($a['availability_id']<=>$b['availability_id']))->values();
+    }
+
+    /** Shared calendar/window interpretation; new minute-precision selections do not round legacy seconds. */
+    private function windowIntervals(array $window, Carbon $date, int $weekdayMask, bool $minuteOnly = false): iterable
+    {
+        $weekday = array_search($date->format('l'),SchedulingPolicyService::DAYS,true);
+        if ($weekday===false || ($weekdayMask & (1<<$weekday))===0 || !$window['is_active'] || !$window['valid']
+            || !in_array($window['mode'],['Face-to-face','Online'],true)
+            || !in_array($window['availability_type'],['recurring','specific_date'],true)
+            || $window['slot_duration_minutes']<15 || $window['slot_duration_minutes']>120
+            || !$this->validClassClock($window['start_time']) || !$this->validClassClock($window['end_time'])) return;
+        if ($minuteOnly && ((strlen($window['start_time'])===8 && substr($window['start_time'],-2)!=='00')
+            || (strlen($window['end_time'])===8 && substr($window['end_time'],-2)!=='00'))) return;
+        if ($window['availability_type']==='specific_date' && $window['available_date']!==$date->toDateString()) return;
+        if ($window['availability_type']==='recurring' && $window['day_of_week']!==$date->format('l')) return;
+        if ($window['effective_from'] && $date->toDateString()<$window['effective_from']) return;
+        if ($window['effective_until'] && $date->toDateString()>$window['effective_until']) return;
+        $cursor=SchoolTime::at($date->toDateString(),$window['start_time']);
+        $endWindow=SchoolTime::at($date->toDateString(),$window['end_time']);
+        while ($cursor->copy()->addMinutes($window['slot_duration_minutes'])->lte($endWindow)) {
+            $end=$cursor->copy()->addMinutes($window['slot_duration_minutes']);
+            yield [$cursor->copy(),$end];
+            $cursor=$end;
+        }
+    }
+
     private function candidates(ConsultationRequest $request, int $limit, bool $followUp, bool $forWrite = false,
         ?string $followUpDate = null, ?int $followUpAvailabilityId = null): Collection
     {
@@ -81,16 +149,7 @@ class SmartSchedulingService
         foreach ($windows as $window) {
             for ($offset = 0; $offset <= ($selectedDay ? 0 : $policy->appointment_suggestion_days); $offset++) {
                 $date = $selectedDay?->copy() ?? SchoolTime::today()->addDays($offset);
-                if (!$policies->allowsDay($policy, $date->format('l'))) continue;
-                if ($window->availability_type === 'specific_date' && (! $window->available_date || $window->available_date->toDateString() !== $date->toDateString())) continue;
-                if ($window->availability_type === 'recurring' && $date->format('l') !== $window->day_of_week) continue;
-                if ($window->effective_from && $date->toDateString() < $window->effective_from->toDateString()) continue;
-                if ($window->effective_until && $date->toDateString() > $window->effective_until->toDateString()) continue;
-
-                $cursor = SchoolTime::at($date->toDateString(), $window->start_time);
-                $windowEnd = SchoolTime::at($date->toDateString(), $window->end_time);
-                while ($cursor->copy()->addMinutes($window->slot_duration_minutes)->lte($windowEnd)) {
-                    $end = $cursor->copy()->addMinutes($window->slot_duration_minutes);
+                foreach ($this->windowIntervals(self::preferenceWindow($window),$date,(int)$policy->allowed_weekday_mask) as [$cursor,$end]) {
                     if ($cursor->isFuture() && ! $this->hasConflict($request, $cursor, $end, $reschedule, $forWrite)) {
                         $score = 100;
                         $reasons = ['No class or appointment conflict'];
@@ -108,7 +167,6 @@ class SmartSchedulingService
                             'reason' => implode(' · ', $reasons),
                         ]);
                     }
-                    $cursor = $end;
                 }
             }
         }
@@ -285,18 +343,34 @@ class SmartSchedulingService
             ->with(['meetings' => fn ($query) => $query->when($forWrite, fn ($meeting) => $meeting->sharedLock())])
             ->when($forWrite, fn ($query) => $query->sharedLock())->get();
         foreach ($offerings as $offering) {
-            // An incomplete or malformed verified schedule cannot mean that the participant is free.
-            if ($offering->meetings->isEmpty()) return true;
-            foreach ($offering->meetings as $meeting) {
-                if ($meeting->position < 1 || !in_array($meeting->day_of_week, AcademicOfferingService::DAYS, true)
-                    || !$this->validClassClock($meeting->start_time) || !$this->validClassClock($meeting->end_time)) return true;
-                $blockStart = strlen($meeting->start_time) === 5 ? $meeting->start_time.':00' : $meeting->start_time;
-                $blockEnd = strlen($meeting->end_time) === 5 ? $meeting->end_time.':00' : $meeting->end_time;
-                if ($blockEnd <= $blockStart) return true;
-                if ($meeting->day_of_week === $start->format('l') && $blockStart < $end->format('H:i:s') && $blockEnd > $start->format('H:i:s')) return true;
-            }
+            if ($this->meetingConflict($offering->meetings->map(fn ($meeting) => self::schedulingMeeting($meeting))->all(),$start,$end)) return true;
         }
         return false;
+    }
+
+    private function meetingConflict(array $meetings, Carbon $start, Carbon $end): bool
+    {
+            // An incomplete or malformed verified schedule cannot mean that the participant is free.
+            if ($meetings===[] || count($meetings)>AcademicOfferingService::MAX_MEETINGS
+                || array_column($meetings,'position')!==range(1,count($meetings))) return true;
+            foreach ($meetings as $meeting) {
+                if ($meeting['position'] < 1 || !in_array($meeting['day_of_week'], AcademicOfferingService::DAYS, true)
+                    || !$this->validClassClock($meeting['start_time']) || !$this->validClassClock($meeting['end_time'])) return true;
+                $blockStart = strlen($meeting['start_time']) === 5 ? $meeting['start_time'].':00' : $meeting['start_time'];
+                $blockEnd = strlen($meeting['end_time']) === 5 ? $meeting['end_time'].':00' : $meeting['end_time'];
+                if ($blockEnd <= $blockStart) return true;
+                if ($meeting['day_of_week'] === $start->format('l') && $blockStart < $end->format('H:i:s') && $blockEnd > $start->format('H:i:s')) return true;
+            }
+        return false;
+    }
+
+    public static function schedulingMeeting(ClassOfferingMeeting $meeting): array
+    {
+        $raw=$meeting->getRawOriginal('position');
+        $position=(is_int($raw) || (is_string($raw) && preg_match('/\A[1-9][0-9]*\z/',$raw)))
+            ? filter_var($raw,FILTER_VALIDATE_INT,['options'=>['min_range'=>1,'max_range'=>AcademicOfferingService::MAX_MEETINGS]]) : false;
+        return ['position'=>$position===false?0:$position,'day_of_week'=>$meeting->day_of_week,
+            'start_time'=>$meeting->start_time,'end_time'=>$meeting->end_time];
     }
 
     private function validClassClock(mixed $value): bool

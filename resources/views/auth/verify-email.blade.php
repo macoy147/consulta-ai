@@ -5,7 +5,7 @@
     <h1>Email verification</h1>
     @if(session('status'))<div class="alert alert-{{ session('status_type') === 'warning' ? 'warning' : 'success' }} mt-3" role="status">{{ session('status') }}</div>@endif
     <div class="detail-item mt-3"><span>Email address</span><strong>{{ $user->email }}</strong></div>
-    <div class="detail-item mt-3"><span>Status</span><strong>{{ $user->hasVerifiedEmail() ? 'Verified' : 'Not verified' }}</strong></div>
+    <div class="detail-item mt-3"><span>Status</span><strong>{{ $user->hasVerifiedEmail() ? 'Verified' : 'Pending email verification' }}</strong></div>
     @if(! $user->hasVerifiedEmail())
         @unless($available)<div class="alert alert-warning mt-3" role="status">{{ $verificationMethod === 'code' ? 'Verification email is currently unavailable. Contact administration.' : 'Email verification is currently unavailable. Contact administration.' }}</div>@endunless
         @if($verificationMethod === 'code' && $challenge)
@@ -22,6 +22,9 @@
             @csrf
             <button class="btn {{ $challenge ? 'btn-outline-dark' : 'btn-charcoal' }} w-100" type="submit" @disabled(! $available)>{{ $verificationMethod === 'code' ? ($challenge ? 'Send a new code' : 'Send verification code') : 'Send verification email' }}</button>
         </form>
+    @endif
+    @if($user->hasVerifiedEmail() && $user->isStudent())
+        <a class="btn btn-charcoal w-100 mt-4" href="{{ route($academicStudyLoad ? 'student.study-load' : 'student.study-load.ocr') }}">{{ $academicStudyLoad ? 'View verified study load' : 'Upload study load' }}</a>
     @endif
     <div class="d-flex gap-3 flex-wrap mt-4">
         @if($user->hasVerifiedEmail() || ! app(\App\Services\AccountEmailService::class)->verificationRequired())<a href="{{ route('dashboard.redirect') }}">Open dashboard</a>@endif

@@ -161,7 +161,7 @@ class AccountRecoveryTest extends TestCase
             $this->assertFalse(app(AccountEmailService::class)->verificationRequired());
         }
         $this->actingAs($user)->get(route('profile.edit'))->assertOk();
-        $this->get(route('verification.notice'))->assertOk()->assertSee('Not verified')->assertSee('currently unavailable');
+        $this->get(route('verification.notice'))->assertOk()->assertSee('Pending email verification')->assertSee('currently unavailable');
         $this->post(route('verification.send'))->assertSessionHas('status', 'Email verification is currently unavailable. Contact administration.');
         Notification::assertNothingSent();
         $this->assertDatabaseCount('password_reset_tokens', 0);

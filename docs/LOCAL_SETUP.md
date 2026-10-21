@@ -49,7 +49,8 @@ Use these steps for a new, empty checkout:
 2. Copy `.env.example` to a new `.env` and run `php artisan key:generate`.
 3. Create an empty `database/database.sqlite` file.
 4. Run `php artisan migrate --seed` to create the demonstration schema and fictional accounts.
-5. On Windows, run `start-consulta-development.bat` and open `http://127.0.0.1:8002`.
+5. Configure account-email delivery before using required verification with real accounts, as described below. The example log transport does not send verification codes.
+6. On Windows, run `start-consulta-development.bat` and open `http://127.0.0.1:8002`.
 
 On other platforms, start the application with `php artisan serve --host=127.0.0.1 --port=8002`. The local reminder worker requires a separate scheduler.
 
@@ -57,9 +58,23 @@ The Windows launcher checks database/storage isolation and starts the appointmen
 
 The same reminder command also checks published action-plan tasks and office follow-up dates. Intake assignment and account recovery add two tables: `intake_routes` and `password_reset_tokens`. Existing academic/case records are preserved. Administrator → Academic routing data → Intake recipients configures new non-subject routing; Users & roles manages Student, Faculty, Dean and Guidance/SAO accounts.
 
-Account email is disabled by default. Configure a supported mail transport and sender before setting `AUTH_EMAIL_ENABLED=true`. `AUTH_REQUIRE_VERIFIED_EMAIL` independently enforces verification and defaults to false; if enabled, it continues to gate unverified accounts during mail outages. Existing users are not automatically marked verified. Test provider delivery and inbox receipt before requiring it. A separate [local SMTP rehearsal](SMTP_ACCEPTANCE_HANDOFF.md) verified actual message handoff, delivered-link workflows and controlled delivery failure; it does not establish external inbox receipt. See [account recovery](AUTH_RECOVERY_HANDOFF.md) for behavior and configuration.
+## Account email and verified access
 
-`AUTH_EMAIL_VERIFICATION_METHOD` defaults to `link`. The optional `code` method requires migration000110 and sends an eight-digit code valid for ten minutes. Its [acceptance handoff](EMAIL_CODE_HANDOFF.md) records tested behavior, the guarded local deployment and pending native MySQL acceptance. Signed links remain compatible in either mode, and password-reset email uses its existing separate flow. Changing this setting does not activate accounts or grant roles.
+As of October 20, source configuration and `.env.example` use the following defaults:
+
+```dotenv
+AUTH_EMAIL_ENABLED=true
+AUTH_EMAIL_VERIFICATION_METHOD=code
+AUTH_REQUIRE_VERIFIED_EMAIL=true
+```
+
+Configure a supported mail transport and valid sender, then verify delivery to an address you control. The example `MAIL_MAILER=log` and placeholder sender are unavailable for account email. Without working delivery, new unverified accounts remain at verification; a mail outage never disables the access requirement. Existing users are not automatically marked verified.
+
+The existing local development copy explicitly preserves its prior email-disabled, verification-optional, signed-link configuration until sender setup and rollout are completed. Those local overrides do not describe the new-install defaults. For a deliberately offline fictional demonstration, explicit `AUTH_EMAIL_ENABLED=false` and `AUTH_REQUIRE_VERIFIED_EMAIL=false` overrides allow access without asserting that the accounts were verified. Keep that demonstration profile separate from a deployment requiring verified accounts, and do not send messages to the seeded fictional addresses.
+
+The default `code` method requires the existing migration000110 and sends an eight-digit code valid for ten minutes. Explicit `AUTH_EMAIL_VERIFICATION_METHOD=link` retains signed-link delivery; existing signed links remain compatible in either mode. Password-reset email uses its separate flow. Neither method grants a role or changes administrative account status; verified email is an additional workflow-access condition.
+
+Email verification and recovery have passed local SMTP and connected browser checks across all five roles, including a controlled delivery failure. External provider authentication, TLS, real inbox receipt and native MySQL email-code acceptance require separate validation. See [account recovery](AUTH_RECOVERY_HANDOFF.md) for configuration and behavior.
 
 ## Optional TrOCR
 
@@ -81,7 +96,7 @@ These credentials are for local demonstrations. Working passwords, application k
 
 ## Automated checks
 
-The latest full isolated application suite passed 1,083 tests with 7,871 assertions after the follow-up scheduling changes. Feature handoffs record the separate browser, OCR, native MySQL compatibility and concurrency checks. A separate [MySQL recovery rehearsal](MYSQL_RECOVERY_HANDOFF.md) restored the current31-table schema, private files and generated encryption keys, then verified role access across restart. These results do not establish production capacity, offsite recovery or general recognition accuracy.
+Application checks use isolated in-memory records and private temporary storage. OCR and office workflows also have separate feature-level checks; the [latest patch notes](PATCH_NOTES_3.0_2026-10-21.txt) identify outstanding validation. A separate [MySQL recovery rehearsal](MYSQL_RECOVERY_HANDOFF.md) restored the then 31-table schema, private files and generated encryption keys, then verified role access across restart. These checks do not establish production capacity, offsite recovery or general recognition accuracy.
 
 Run `php artisan test` with the testing configuration. Tests use SQLite in memory or an explicitly guarded disposable fixture. Use separate test storage and never point a test reset or seed operation at working records.
 

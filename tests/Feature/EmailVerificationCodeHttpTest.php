@@ -58,7 +58,7 @@ class EmailVerificationCodeHttpTest extends TestCase
         return app(ManagedAccountService::class)->revision($user->fresh());
     }
 
-    public function test_configured_method_dispatches_code_and_preserves_link_default(): void
+    public function test_configured_method_dispatches_code_and_preserves_explicit_link_mode(): void
     {
         $codeUser = $this->account();
         $this->actingAs($codeUser)->from(route('verification.notice'))->post(route('verification.send'))
@@ -73,8 +73,8 @@ class EmailVerificationCodeHttpTest extends TestCase
         $this->assertDatabaseCount('email_verification_challenges', 1);
         $this->get(route('verification.notice'))->assertOk()->assertSee('Send verification email')
             ->assertDontSee('name="verification_code"', false);
-        $defaults = require base_path('config/authentication.php');
-        $this->assertSame('link', $defaults['email_verification_method']);
+        $fixturePolicy = require base_path('config/authentication.php');
+        $this->assertSame('link', $fixturePolicy['email_verification_method']);
     }
 
     public function test_form_is_private_blank_and_generation_bound_without_storage_secrets(): void

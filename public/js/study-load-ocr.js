@@ -33,6 +33,8 @@
     let sourceName = '';
     let activePreparation = null;
     let truncated = false;
+    let accountRevision = 0;
+    let loadingDraft = false;
 
     function invalidateImport() {
         if (isImport) root.dispatchEvent(new CustomEvent('ocr:import-changed'));
@@ -47,6 +49,7 @@
     function updateButtons() {
         el('read').disabled = busy || saving || !sourceCanvas;
         el('file').disabled = busy || saving;
+        if (el('draft-file')) el('draft-file').disabled = busy || saving;
         el('sample').disabled = busy || saving;
         el('reader').disabled = busy || saving;
         el('pdf-page').disabled = busy || saving;
@@ -58,6 +61,7 @@
         el('review-form').querySelectorAll('input, .ocr-remove').forEach((input) => { input.disabled = busy || saving; });
         root.setAttribute('aria-busy', String(busy || saving));
         el('progress-area').hidden = !busy;
+        el('cancel').disabled = loadingDraft;
         if (isImport) root.dispatchEvent(new CustomEvent('ocr:reader-busy',{detail:busy || saving}));
     }
 
@@ -253,6 +257,7 @@
     }
 
     function cancelReading(text = 'Reading cancelled.') {
+        if (loadingDraft) return;
         operation++;
         const worker = activeWorker;
         activeWorker = null;
@@ -266,6 +271,39 @@
         if (worker) Promise.resolve(worker.terminate()).catch(() => {});
         updateButtons();
         message(text, 'warning');
+    }
+
+    async function retryStudyTableLayout(worker, current, original) {
+        try {
+            el('progress-label').textContent = 'Checking the subject table…';
+            await worker.setParameters({ tessedit_pageseg_mode: '4', preserve_interword_spaces: '1' });
+            if (current !== operation) return null;
+            const result = await worker.recognize(sourceCanvas, {}, { text: true, blocks: true });
+            if (current !== operation) return null;
+            const refined = window.ConsultaOcrQuality
+                ? await ConsultaOcrQuality.enhance(worker, sourceCanvas, result, () => current === operation)
+                : { text: result.data.text, warnings: [] };
+            if (current !== operation) return null;
+            const text = refined.text.trim();
+            if (!text || text.length > 40000) return null;
+            const parsed = await post(root.dataset.parseUrl, { raw_text: text });
+            if (current !== operation) return null;
+            const bounded = (value, limit) => typeof value === 'string' && Array.from(value).length <= limit;
+            const normalize = value => value.replace(/\s+/gu, ' ').trim();
+            const validFields = parsed.fields && fieldNames.every(name =>
+                bounded(parsed.fields[name], el(name).maxLength)
+                && (!original.fields?.[name]?.trim()
+                    || normalize(parsed.fields[name]) === normalize(original.fields[name])));
+            const validRows = Array.isArray(parsed.subjects) && parsed.subjects.length > 0 && parsed.subjects.length <= 40
+                && parsed.subjects.every(row => row && subjectNames.every((name, index) => bounded(row[name], subjectLimits[index]))
+                    && row.edp_code.trim() && row.subject_code.trim());
+            if (!validFields || !validRows) return null;
+            parsed.warnings = [...new Set([...(parsed.warnings || []), ...refined.warnings])];
+            return { text, parsed };
+        } catch {
+            // A failed optional layout pass must not discard the completed first read.
+            return null;
+        }
     }
 
     async function readImage() {
@@ -318,17 +356,25 @@
                 ? await ConsultaOcrQuality.enhance(worker, sourceCanvas, result, () => current === operation)
                 : { text: result.data.text, warnings: [] };
             if (current !== operation) return;
-            const extracted = refined.text.trim();
+            let extracted = refined.text.trim();
+            const recognizedSample = isSample || /FICTIONAL SAMPLE|SAMPLE STUDY LOAD/i.test(extracted);
             if (!extracted) throw new Error('No readable text was found. Try a clearer, upright photo with the whole page visible.');
             if (extracted.length > 40000) throw new Error(`There is too much text in this image. Choose only the ${documentSlug} page.`);
             el('progress').value = 95;
             el('progress-label').textContent = isTeachingLoad ? 'Organizing faculty details and classes…' : 'Organizing student details and subjects…';
-            const parsed = await post(root.dataset.parseUrl, { raw_text: extracted });
+            let parsed = await post(root.dataset.parseUrl, { raw_text: extracted });
             if (current !== operation) return;
             parsed.warnings = [...new Set([...(parsed.warnings || []), ...refined.warnings])];
+            // Ruled tables can disappear in the uniform-block pass. Try one alternate
+            // layout only when no rows were parsed, retaining a whole consistent result.
+            if (!isTeachingLoad && Array.isArray(parsed.subjects) && parsed.subjects.length === 0) {
+                const alternate = await retryStudyTableLayout(worker, current, parsed);
+                if (current !== operation) return;
+                if (alternate) { extracted = alternate.text; parsed = alternate.parsed; }
+            }
             rawText = extracted;
             resultReader = 'tesseract';
-            isSample = isSample || /FICTIONAL SAMPLE|SAMPLE STUDY LOAD/i.test(extracted);
+            isSample = recognizedSample || /FICTIONAL SAMPLE|SAMPLE STUDY LOAD/i.test(extracted);
             showResult(parsed);
             el('progress').value = 100;
             message(`Text read. ${parsed.subjects.length} subject${parsed.subjects.length === 1 ? '' : 's'} detected.`, 'success');
@@ -400,10 +446,25 @@
         return draft;
     }
 
+    function validImportedDraft(draft) {
+        const object = value => value && typeof value === 'object' && !Array.isArray(value);
+        const bounded = (value, limit) => typeof value === 'string' && Array.from(value).length <= limit;
+        return object(draft) && draft.verified === false && draft.status === 'unverified_review_draft'
+            && object(draft.fields) && Object.keys(draft.fields).length === fieldNames.length
+            && fieldNames.every(name => bounded(draft.fields[name], el(name).maxLength))
+            && Array.isArray(draft.subjects) && draft.subjects.length >= 1 && draft.subjects.length <= 40
+            && draft.subjects.every(row => object(row) && Object.keys(row).length === subjectNames.length
+                && subjectNames.every((name, index) => bounded(row[name], subjectLimits[index])))
+            && bounded(draft.raw_text, 40000) && ['tesseract', 'trocr', 'unknown'].includes(draft.reader)
+            && typeof draft.is_sample === 'boolean' && typeof draft.truncated === 'boolean'
+            && Array.isArray(draft.warnings) && draft.warnings.length <= 10
+            && draft.warnings.every(warning => bounded(warning, 1000));
+    }
+
     el('file').addEventListener('change', async (event) => {
         const file = event.target.files[0];
         event.target.value = '';
-        if (!file || !confirmReplacement()) return;
+        if (!file || busy || saving || !confirmReplacement()) return;
         invalidateImport();
         const current = ++operation;
         busy = true; updateButtons();
@@ -413,6 +474,60 @@
         catch (error) { if (current === operation) message(error.message || 'This image could not be opened. Choose another file.', 'danger'); }
         finally { if (current === operation) { busy = false; updateButtons(); } }
     });
+    if (isImport && !isTeachingLoad && el('draft-file')) {
+        el('draft-file').addEventListener('change', async event => {
+            const file = event.target.files[0];
+            event.target.value = '';
+            if (!file || busy || saving || !confirmReplacement()) return;
+            invalidateImport();
+            const current = ++operation;
+            const selectedAccount = importAccount().value;
+            const revision = accountRevision;
+            busy = true; loadingDraft = true; updateButtons();
+            el('progress-label').textContent = 'Opening reviewed draft…';
+            el('progress').removeAttribute('value');
+            try {
+                const barrier = { promise: Promise.resolve() };
+                root.dispatchEvent(new CustomEvent('ocr:import-barrier', { detail: barrier }));
+                await barrier.promise;
+                if (current !== operation || revision !== accountRevision || selectedAccount !== importAccount().value) return;
+                // Also revoke a retained review from a prior page load before uploading any bytes.
+                await post(root.dataset.cancelUrl, {});
+                if (current !== operation || revision !== accountRevision || selectedAccount !== importAccount().value) return;
+                // The server checks size and content before returning any editable fields.
+                const body = new FormData(); body.append('draft', file);
+                const response = await fetch(root.dataset.loadDraftUrl, { method: 'POST', credentials: 'same-origin',
+                    headers: { Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
+                    body, signal: AbortSignal.timeout(30000) });
+                const result = response.headers.get('content-type')?.includes('application/json') ? await response.json() : null;
+                if (!response.ok || response.redirected || !result?.draft) {
+                    throw new Error(result?.errors ? Object.values(result.errors).flat().join(' ') : result?.message
+                        || 'The reviewed draft could not be loaded. Refresh and try again.');
+                }
+                if (current !== operation || revision !== accountRevision || selectedAccount !== importAccount().value) return;
+                const draft = result.draft;
+                if (!validImportedDraft(draft)) {
+                    throw new Error('The server returned an invalid reviewed draft.');
+                }
+                if (sourceUrl) URL.revokeObjectURL(sourceUrl);
+                selectedPdf?.destroy(); selectedPdf = null; selectedPdfPage = 1;
+                sourceUrl = null; sourceCanvas = null; sourceName = '';
+                el('preview').removeAttribute('src'); el('open-image').removeAttribute('href');
+                el('preview-container').hidden = true; el('file-name').textContent = '';
+                el('pdf-controls').hidden = true; el('pdf-page').replaceChildren();
+                rawText = draft.raw_text; resultReader = draft.reader; isSample = draft.is_sample;
+                showResult(draft);
+                el('result-reader').textContent = `Draft reader: ${resultReader === 'trocr' ? 'TrOCR' : resultReader === 'tesseract' ? 'Standard (Tesseract)' : 'Not recorded'}`;
+                el('save-status').textContent = 'Unverified draft loaded. Original document not included.';
+                message('Unverified draft loaded. Original document not included.', 'success');
+            } catch (error) {
+                if (current === operation) message(error.message || 'The reviewed draft could not be loaded.', 'danger');
+            } finally {
+                loadingDraft = false;
+                if (current === operation) { busy = false; updateButtons(); }
+            }
+        });
+    }
     el('pdf-page').addEventListener('change', async (event) => {
         const nextPage = Number(event.target.value);
         if (!selectedPdf || busy || saving || !confirmReplacement()) { event.target.value = String(selectedPdfPage); return; }
@@ -484,7 +599,7 @@
         const draft = reviewedData();
         if (!draft) return;
         delete draft.review_confirmed;
-        const exportData = { ...draft, verified: false, status: 'unverified_review_draft', exported_at: new Date().toISOString() };
+        const exportData = { ...draft, truncated, verified: false, status: 'unverified_review_draft', exported_at: new Date().toISOString() };
         const url = URL.createObjectURL(new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' }));
         const link = document.createElement('a');
         link.href = url; link.download = `${documentSlug}-review-draft.json`; link.click();
@@ -492,7 +607,7 @@
     });
     window.addEventListener('beforeunload', (event) => { if (dirty) { event.preventDefault(); event.returnValue = ''; } });
     if (isImport) {
-        importAccount().addEventListener('change', markChanged);
+        importAccount().addEventListener('change', () => { accountRevision++; markChanged(); });
         el('reviewed').addEventListener('change', () => { if (!el('reviewed').checked) invalidateImport(); });
         root.addEventListener('ocr:import-busy', event => { saving = Boolean(event.detail); updateButtons(); });
         root.addEventListener('ocr:import-saved', () => { dirty = false; });

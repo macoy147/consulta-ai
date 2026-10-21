@@ -34,7 +34,7 @@
 <div class="table-responsive"><table class="table"><thead><tr><th>User</th><th>Institutional ID</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody>
 @forelse($users as $account)<tr>
 <td><strong>{{ $account->name }}</strong><br><small>{{ $account->email }}</small></td><td>{{ $account->institutional_id }}</td><td>{{ $account->roleLabel() }}</td>
-<td><span class="status-badge status-{{ $account->account_status==='active'?'active':'inactive' }}">{{ ucfirst($account->account_status) }}</span></td>
+<td><span class="status-badge status-{{ $account->account_status==='active'?'active':'inactive' }}">{{ ucfirst($account->account_status) }}</span><br><small>{{ $account->hasVerifiedEmail() ? 'Email verified' : 'Email not verified' }}</small></td>
 <td><div class="action-row">
 <a class="btn btn-sm btn-outline-charcoal" href="{{ route('admin.users.edit',$account) }}">Edit</a>
 <form method="POST" action="{{ route('admin.users.toggle',$account) }}">@csrf<input type="hidden" name="account_revision" value="{{ $accounts->revision($account) }}"><button class="btn btn-sm btn-outline-charcoal">{{ $account->account_status==='active'?'Deactivate':'Activate' }}</button></form>

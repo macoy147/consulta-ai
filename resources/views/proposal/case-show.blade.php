@@ -22,7 +22,7 @@
             <div class="section-title"><h2>{{ $canViewFull ? 'Consultation case' : 'Referred case' }}</h2></div>
             <div class="detail-grid">
                 <div class="detail-item"><span>Student</span><strong>{{ $case->student?->name }}</strong></div>
-                <div class="detail-item"><span>Priority</span><strong>{{ $case->priority }}</strong></div>
+                <div class="detail-item"><span>Priority</span><strong>{{ \App\Support\PriorityLabel::display($case->priority) }}</strong></div>
                 <div class="detail-item"><span>Opened</span><strong>{{ \App\Support\SchoolTime::display($case->opened_at, 'M d, Y g:i A') }}</strong></div>
                 @if($canViewFull)
                     <div class="detail-item"><span>Request</span><strong>{{ $case->request?->request_number }}</strong></div>
@@ -32,6 +32,8 @@
             </div>
             @if($canViewFull)<div class="form-section mt-3"><div class="form-section-title">Concern</div><p class="mb-0">{{ $case->request?->concern_description }}</p></div>@endif
         </section>
+        @include('proposal.partials.guidance-intake-review')
+        @include('proposal.partials.dean-intake-review')
         @if($canViewFull && $case->appointments->isNotEmpty())
             @include('proposal.partials.appointment-history')
         @endif

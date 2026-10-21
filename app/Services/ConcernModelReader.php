@@ -16,6 +16,13 @@ class ConcernModelReader
     ];
 
     public const CATEGORIES = ['subject_consultation', 'academic_advising', 'policy_exception', 'student_welfare', 'general_consultation'];
+    public const SEMANTIC_CATEGORIES = [
+        'academic' => 'Academic concern', 'attendance' => 'Attendance concern',
+        'behavioral' => 'Behavioral concern', 'advising' => 'Advising concern',
+        'performance' => 'Performance concern', 'welfare' => 'Welfare concern',
+        'referral' => 'Referral concern', 'other' => 'Other concern',
+    ];
+    public const PROFILES = ['routing-v1', 'semantic-v1'];
     public const UNAVAILABLE = 'AI analysis is unavailable. You can continue with manual review.';
 
     public function available(): bool
@@ -30,7 +37,7 @@ class ConcernModelReader
     private function hasModels(): bool
     {
         $root = (string) config('concern_ai.model_directory');
-        if (! config('concern_ai.enabled') || ! is_file((string) config('concern_ai.python')) || ! is_file($root.'/manifest.json')) {
+        if ($this->profile() === null || ! config('concern_ai.enabled') || ! is_file((string) config('concern_ai.python')) || ! is_file($root.'/manifest.json')) {
             return false;
         }
         $manifest = json_decode(file_get_contents($root.'/manifest.json'), true);
@@ -50,7 +57,8 @@ class ConcernModelReader
             || mb_strlen($description) > 5000 || trim($description) === '') {
             throw new HttpException(422, 'This concern cannot be analyzed. Continue with manual review.');
         }
-        if (! $this->available()) throw new HttpException(503, self::UNAVAILABLE);
+        $profile = $this->profile();
+        if ($profile === null || ! $this->available()) throw new HttpException(503, self::UNAVAILABLE);
 
         try {
             $disk = Storage::disk('local');
@@ -78,15 +86,19 @@ class ConcernModelReader
                 (string) config('concern_ai.python'), base_path('tools/concern-ai/worker.py'),
                 '--model-directory', (string) config('concern_ai.model_directory'),
                 '--threads', (string) max(1, min(4, (int) config('concern_ai.threads', 2))),
+                '--profile', $profile,
             ]);
             $output = $process->output();
             $result = strlen($output) <= 16000 ? json_decode($output, true) : null;
-            if (! $process->successful() || ! $this->validResult($result)) {
+            if (! $process->successful() || ! $this->validResult($result, $profile)) {
                 throw new HttpException(503, self::UNAVAILABLE);
             }
             // Reconstruct an allow-listed response; never echo worker diagnostics or arbitrary text.
             return [
-                'classification' => array_intersect_key($result['classification'], array_flip(['category_code', 'score', 'scores'])),
+                'profile' => $profile,
+                'classification' => array_intersect_key($result['classification'], array_flip([
+                    $profile === 'semantic-v1' ? 'semantic_label' : 'category_code', 'score', 'scores',
+                ])),
                 'sentiment' => array_intersect_key($result['sentiment'], array_flip(['label', 'score', 'scores'])),
                 'truncated' => $result['truncated'], 'models' => self::MODELS,
             ];
@@ -103,13 +115,26 @@ class ConcernModelReader
         }
     }
 
-    private function validResult(mixed $result): bool
+    private function profile(): ?string
+    {
+        $profile = config('concern_ai.profile', 'routing-v1');
+        return is_string($profile) && in_array($profile, self::PROFILES, true) ? $profile : null;
+    }
+
+    private function validResult(mixed $result, string $profile): bool
     {
         if (! is_array($result) || ($result['engine'] ?? null) !== 'local_transformers' || ! is_bool($result['truncated'] ?? null)) return false;
+        // Unversioned output is accepted only for the existing five-category worker.
+        if ((array_key_exists('profile', $result) ? $result['profile'] : 'routing-v1') !== $profile) return false;
         foreach (self::MODELS as $task => $model) {
             foreach ($model as $key => $value) if (($result['models'][$task][$key] ?? null) !== $value) return false;
         }
-        return $this->validScores($result['classification'] ?? null, self::CATEGORIES, 'category_code')
+        $semantic = $profile === 'semantic-v1';
+        if ($semantic && (! is_array($result['classification'] ?? null)
+            || array_diff(array_keys($result['classification']), ['semantic_label', 'score', 'scores']))) return false;
+        return $this->validScores($result['classification'] ?? null,
+                $semantic ? array_keys(self::SEMANTIC_CATEGORIES) : self::CATEGORIES,
+                $semantic ? 'semantic_label' : 'category_code')
             && $this->validScores($result['sentiment'] ?? null, ['negative', 'neutral', 'positive'], 'label');
     }
 

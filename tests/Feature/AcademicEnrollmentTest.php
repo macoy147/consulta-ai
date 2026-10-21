@@ -271,16 +271,132 @@ class AcademicEnrollmentTest extends TestCase
         try { $this->save([$a->id],[],$new); $this->fail('Expected audit failure.'); } catch (RuntimeException $e) { $this->assertSame('Fictional audit outage',$e->getMessage()); }
         $this->assertFalse($new->exists);
         $this->assertDatabaseCount('study_loads',0);$this->assertDatabaseCount('study_load_items',0);
+        $this->assertDatabaseMissing('student_profiles',['user_id'=>$this->student->id]);
     }
     public function test_failed_update_keeps_revision_source_and_every_item_state(): void
     {
         $a=$this->offering();$b=$this->offering();$load=$this->save([$a->id]);$before=$load->getAttributes();$items=$load->items->map->getAttributes()->all();
+        $profile = (array) DB::table('student_profiles')->where('user_id', $this->student->id)->sole();
         $audit=Mockery::mock(AuditService::class);$audit->shouldReceive('log')->once()->andThrow(new RuntimeException('Fictional update audit outage'));
         $this->app->instance(AuditService::class,$audit);
-        try { $this->save([$b->id],['enrollment_revision'=>1,'source_reference'=>'FICTIONAL-OTHER'],$load);$this->fail('Expected rollback.'); }
+        try { $this->save([$b->id],['enrollment_revision'=>1,'source_reference'=>'FICTIONAL-OTHER','program_code'=>'BSCS','year_level'=>'2'],$load);$this->fail('Expected rollback.'); }
         catch (RuntimeException $e) { $this->assertSame('Fictional update audit outage',$e->getMessage()); }
         $this->assertSame($before,$load->fresh()->getAttributes());$this->assertSame($items,$load->items()->get()->map->getAttributes()->all());
+        $this->assertSame($profile, (array) DB::table('student_profiles')->where('user_id', $this->student->id)->sole());
         $this->assertSame(1,AuditLog::where('action','academic.enrollment_verified')->count());
+    }
+    public function test_verified_enrollment_creates_only_the_students_academic_profile(): void
+    {
+        $class = $this->offering();
+        $this->student->update(['contact_number' => '09170000000', 'display_name' => 'Chosen display name']);
+        $identity = $this->student->fresh()->getAttributes();
+        $load = $this->save([$class->id], ['section_code' => null, 'student_status' => 'graduated',
+            'role' => 'admin', 'contact_number' => 'untrusted']);
+
+        $profile = DB::table('student_profiles')->sole();
+        $this->assertSame($this->student->id, $profile->user_id);
+        foreach (['program_code', 'program_name', 'year_level', 'section_code'] as $field) {
+            $this->assertSame($load->{$field}, $profile->{$field}, $field);
+        }
+        $this->assertSame('enrolled', $profile->student_status);
+        $this->assertSame($identity, $this->student->fresh()->getAttributes());
+        $this->assertDatabaseCount('staff_profiles', 0);
+        $this->assertDatabaseCount('audit_logs', 1);
+    }
+
+    public function test_reviewed_merge_updates_academic_snapshot_and_preserves_existing_standing_and_creation(): void
+    {
+        $created = '2025-01-01 00:00:00';
+        $profileId = DB::table('student_profiles')->insertGetId(['user_id' => $this->student->id,
+            'program_code' => 'OLD', 'program_name' => 'Prior program', 'year_level' => 'Old year',
+            'section_code' => 'Old section', 'student_status' => 'withdrawn',
+            'created_at' => $created, 'updated_at' => $created]);
+        $identity = $this->student->fresh()->getAttributes();
+        $class = $this->offering();
+        $load = $this->save([$class->id], ['program_code' => 'BSCS', 'program_name' => 'Verified program',
+            'year_level' => '4', 'section_code' => null], null, true, fn () => null);
+
+        $profile = DB::table('student_profiles')->where('user_id', $this->student->id)->sole();
+        $this->assertSame($profileId, $profile->id);
+        $this->assertSame($created, $profile->created_at);
+        $this->assertSame('withdrawn', $profile->student_status);
+        foreach (['program_code', 'program_name', 'year_level', 'section_code'] as $field) {
+            $this->assertSame($load->{$field}, $profile->{$field}, $field);
+        }
+        $this->assertSame($identity, $this->student->fresh()->getAttributes());
+        $this->assertSame('ocr_review', AuditLog::sole()->facts['source_kind']);
+    }
+
+    public function test_unchanged_snapshot_keeps_its_timestamp_and_repeated_verification_does_not_duplicate_profile(): void
+    {
+        $class = $this->offering();
+        $load = $this->save([$class->id]);
+        $profile = (array) DB::table('student_profiles')->sole();
+        $this->travel(5)->minutes();
+        $this->save([$class->id], ['enrollment_revision' => 1, 'source_reference' => 'Verified second source'], $load);
+
+        $this->assertSame($profile, (array) DB::table('student_profiles')->sole());
+        $this->assertSame(2, $load->fresh()->enrollment_revision);
+    }
+
+    public function test_expired_term_cannot_change_snapshot_and_next_current_term_can_refresh_it(): void
+    {
+        $oldClass = $this->offering();
+        $oldLoad = $this->save([$oldClass->id]);
+        $profile = (array) DB::table('student_profiles')->sole();
+        $this->travelTo(Carbon::parse('2027-01-05 00:00:00', 'UTC'));
+        $this->invalid(fn () => $this->save([$oldClass->id], ['enrollment_revision' => 1, 'year_level' => '2'], $oldLoad), 'academic_term_id');
+        $this->assertSame($profile, (array) DB::table('student_profiles')->sole());
+
+        $this->term->update(['is_active' => false]);
+        $this->term = AcademicTerm::create(['term_name' => 'Next fictional term', 'academic_year' => '2026-2027',
+            'semester' => 'Second Semester', 'start_date' => '2027-01-01', 'end_date' => '2027-05-31', 'is_active' => true]);
+        $newClass = $this->offering();
+        $this->save([$newClass->id], ['year_level' => '2', 'section_code' => '2B']);
+        $next = DB::table('student_profiles')->sole();
+
+        $this->assertSame($profile['id'], $next->id);
+        $this->assertSame($profile['created_at'], $next->created_at);
+        $this->assertSame('2', $next->year_level);
+        $this->assertSame('2B', $next->section_code);
+        $this->assertSame('1', $oldLoad->fresh()->year_level);
+        $this->assertDatabaseCount('study_loads', 2);
+    }
+
+    public function test_rejected_review_or_revoked_account_never_creates_an_academic_profile(): void
+    {
+        $class = $this->offering();
+        $this->invalid(fn () => $this->save([$class->id], [], null, true,
+            fn () => throw ValidationException::withMessages(['preview' => 'References changed.'])), 'preview');
+        $this->assertDatabaseCount('student_profiles', 0);
+        $this->student->update(['account_status' => 'inactive']);
+        $this->invalid(fn () => $this->save([$class->id]), 'student_user_id');
+        $this->assertDatabaseCount('student_profiles', 0);
+        $this->student->update(['account_status' => 'active']);
+        $this->admin->update(['account_status' => 'inactive']);
+        try { $this->save([$class->id]); $this->fail('Revoked administrator must be refused.'); }
+        catch (HttpException $exception) { $this->assertSame(403, $exception->getStatusCode()); }
+        $this->assertDatabaseCount('student_profiles', 0);
+        $this->assertDatabaseCount('study_loads', 0);
+        $this->assertDatabaseCount('study_load_items', 0);
+        $this->assertDatabaseCount('audit_logs', 0);
+    }
+
+    public function test_profile_insert_failure_rolls_back_verified_enrollment_and_items(): void
+    {
+        if (DB::getDriverName() !== 'sqlite') $this->markTestSkipped('Fault injection uses an isolated SQLite temporary trigger.');
+        $class = $this->offering();
+        DB::statement("CREATE TEMP TRIGGER reject_academic_profile BEFORE INSERT ON student_profiles BEGIN SELECT RAISE(ABORT, 'Fictional profile write failure'); END");
+        try { $this->save([$class->id]); $this->fail('Expected profile write failure.'); }
+        catch (\Illuminate\Database\QueryException $exception) {
+            $this->assertStringContainsString('Fictional profile write failure', $exception->getMessage());
+        } finally {
+            DB::statement('DROP TRIGGER reject_academic_profile');
+        }
+        $this->assertDatabaseCount('student_profiles', 0);
+        $this->assertDatabaseCount('study_loads', 0);
+        $this->assertDatabaseCount('study_load_items', 0);
+        $this->assertDatabaseCount('audit_logs', 0);
     }
     public function test_restoring_dropped_class_is_a_new_booking_conflict_check(): void
     {

@@ -81,6 +81,7 @@ class AuthController extends Controller
             $request->session()->flash('status', $result === 'sent'
                 ? 'Verification email sent.'
                 : 'The verification email could not be sent. Try again from your profile.');
+            $request->session()->flash('status_type', $result === 'sent' ? 'success' : 'warning');
         }
         if ($email->verificationRequired()) return redirect()->route('verification.notice');
 

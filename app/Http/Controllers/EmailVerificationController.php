@@ -23,6 +23,9 @@ class EmailVerificationController extends Controller
             'user' => $request->user(),
             'available' => $email->verificationAvailable(),
             'verificationMethod' => $method,
+            'academicStudyLoad' => $request->user()->isStudent() && $request->user()->hasVerifiedEmail()
+                ? \App\Models\StudyLoad::currentVerifiedForStudent($request->user())
+                : null,
             // An already delivered code remains usable during a mail outage.
             'challenge' => $method === 'code'
                 ? app(EmailVerificationCodeService::class)->challengeFor($request->user())

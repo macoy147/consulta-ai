@@ -84,9 +84,43 @@ class ProbabilityTests(unittest.TestCase):
                 worker.probabilities(values, ["label"])
 
 
+class ProfileTests(unittest.TestCase):
+    def test_routing_profile_preserves_existing_hypotheses(self):
+        self.assertEqual(worker.PROFILES["routing-v1"], {
+            "subject_consultation": "help with a course assignment or lesson",
+            "academic_advising": "choosing courses and planning graduation",
+            "policy_exception": "requesting an exception to school policy",
+            "student_welfare": "personal welfare or emotional support",
+            "general_consultation": "general campus information",
+        })
+
+    def test_semantic_profile_has_exact_eight_labels_separate_from_routing_codes(self):
+        self.assertEqual(list(worker.PROFILES["semantic-v1"]),
+                         ["academic", "attendance", "behavioral", "advising", "performance", "welfare", "referral", "other"])
+        self.assertFalse(set(worker.CATEGORIES) & set(worker.SEMANTIC_CATEGORIES))
+        self.assertEqual(len(set(worker.SEMANTIC_CATEGORIES.values())), 8)
+
+    def test_invalid_profile_is_rejected_before_model_import(self):
+        with self.assertRaises(worker.InvalidInput):
+            worker.analyze({"title": "", "description": "Fictional text"}, Path("."), {}, profile="latest")
+
+    def test_cli_defaults_to_routing_and_passes_explicit_semantic_profile(self):
+        for arguments, expected in (([], "routing-v1"), (["--profile", "semantic-v1"], "semantic-v1")):
+            with self.subTest(profile=expected):
+                with patch.object(sys, "argv", ["worker.py", "--model-directory", "fixture", *arguments]), \
+                     patch.object(worker, "read_input", return_value={"title": "", "description": "Fictional text"}), \
+                     patch.object(worker, "verify_models", return_value=(Path("fixture"), {})), \
+                     patch.object(worker, "analyze", return_value={"profile": expected}) as analyze, \
+                     patch.object(sys, "stdout", new_callable=io.StringIO) as output:
+                    self.assertEqual(worker.main(), 0)
+                    self.assertEqual(analyze.call_args.args[-1], expected)
+                    self.assertEqual(json.loads(output.getvalue()), {"profile": expected})
+
+
 class ModelTests(unittest.TestCase):
     def setUp(self):
-        scratch = Path(__file__).resolve().parents[2] / "storage" / "ai" / "concern" / "test-tmp"
+        configured = os.environ.get("CONCERN_TEST_TMP")
+        scratch = Path(configured).resolve() if configured else Path(__file__).resolve().parents[2] / "storage" / "ai" / "concern" / "test-tmp"
         scratch.mkdir(parents=True, exist_ok=True)
         self.temporary = tempfile.TemporaryDirectory(dir=scratch)
         self.root = Path(self.temporary.name)

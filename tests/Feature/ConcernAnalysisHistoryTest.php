@@ -96,7 +96,7 @@ class ConcernAnalysisHistoryTest extends TestCase
         $this->history($this->faculty, 'open', 3);
         $response = $this->analyze()->assertJsonPath('priority.score', 35)->assertJsonPath('priority.label', 'Normal');
         $this->assertSame([
-            'Current priority: Normal (20 points).',
+            'Current priority: Moderate (20 points).',
             'Another accessible case is unresolved (+15).',
         ], $response->json('priority.factors'));
     }
@@ -106,7 +106,7 @@ class ConcernAnalysisHistoryTest extends TestCase
         $this->history($this->faculty, 'closed', 4, 'no_show');
         $response = $this->analyze()->assertJsonPath('priority.score', 40)->assertJsonPath('priority.label', 'Normal');
         $this->assertSame([
-            'Current priority: Normal (20 points).',
+            'Current priority: Moderate (20 points).',
             'A recent accessible appointment was missed (+20).',
         ], $response->json('priority.factors'));
     }
@@ -117,7 +117,7 @@ class ConcernAnalysisHistoryTest extends TestCase
         $this->history($this->faculty, 'resolved', 6, 'completed');
         $response = $this->analyze()->assertJsonPath('priority.score', 30)->assertJsonPath('priority.label', 'Normal');
         $this->assertSame([
-            'Current priority: Normal (20 points).',
+            'Current priority: Moderate (20 points).',
             'Two or more recent accessible cases (+10).',
         ], $response->json('priority.factors'));
     }
@@ -167,7 +167,7 @@ class ConcernAnalysisHistoryTest extends TestCase
             ->assertJsonPath('priority.label', 'Normal')->assertJsonPath('usable_category', false)
             ->assertJsonPath('category.uncertain', true)->assertJsonPath('truncated', true);
         $this->assertSame([
-            'Current priority: Normal (20 points).',
+            'Current priority: Moderate (20 points).',
             'Another accessible case is unresolved (+15).',
         ], $response->json('priority.factors'));
     }

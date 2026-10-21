@@ -10,6 +10,7 @@ Route::get('/student-advisers', [StudentAdviserController::class, 'index'])->nam
 Route::post('/student-advisers/{student}/{term}', [StudentAdviserController::class, 'save'])->whereNumber('student')->whereNumber('term')->name('advisers.save');
 Route::get('/academic-routing', [AcademicRoutingController::class, 'index'])->name('academic.index');
 Route::get('/academic-routing/import', [StudyLoadImportController::class, 'index'])->name('academic.import');
+Route::post('/academic-routing/import/draft', [StudyLoadImportController::class, 'loadReviewedDraft'])->middleware('throttle:10,1')->block(20,20)->name('academic.import.draft');
 Route::post('/academic-routing/import/parse', [StudyLoadImportController::class, 'parse'])->middleware('throttle:30,1')->name('academic.import.parse');
 Route::post('/academic-routing/import/recognize', [StudyLoadImportController::class, 'recognize'])->middleware('throttle:10,1')->name('academic.import.recognize');
 Route::post('/academic-routing/import/preview', [StudyLoadImportController::class, 'preview'])->block(20,20)->name('academic.import.preview');

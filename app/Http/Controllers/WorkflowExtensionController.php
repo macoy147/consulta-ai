@@ -39,8 +39,16 @@ class WorkflowExtensionController extends Controller
             });
         }
 
+        if ($user->isStudent()) {
+            $query->latest('opened_at');
+        } else {
+            $query->orderByRaw("CASE WHEN case_status IN ('resolved', 'closed', 'rejected', 'cancelled') THEN 1 ELSE 0 END")
+                ->orderByRaw("CASE priority WHEN 'Urgent' THEN 0 WHEN 'High' THEN 1 WHEN 'Normal' THEN 2 ELSE 3 END")
+                ->oldest('opened_at')->orderBy('id');
+        }
+
         return view('proposal.cases', [
-            'cases' => $query->latest('opened_at')->get(),
+            'cases' => $query->get(),
             'roleLabel' => $user->roleLabel(),
         ]);
     }
@@ -120,6 +128,8 @@ class WorkflowExtensionController extends Controller
             'officeWork' => app(\App\Services\OfficeRecordService::class)->forCase($consultationCase, $user),
             'roleLabel' => $user->roleLabel(),
             'canViewFull' => $canViewFull,
+            'guidanceIntakeReview' => $canViewFull ? app(\App\Services\GuidanceIntakeReviewService::class)->forCase($consultationCase, $user) : null,
+            'deanIntakeReview' => $canViewFull ? app(\App\Services\DeanIntakeReviewService::class)->forCase($consultationCase, $user) : null,
             'canWrite' => CaseAccess::canManage($consultationCase, $user),
             'canDocument' => CaseAccess::canDocument($consultationCase, $user),
             'canProposeFollowUp' => (bool) $canProposeFollowUp,

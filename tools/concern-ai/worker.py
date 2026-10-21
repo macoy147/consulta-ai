@@ -21,6 +21,17 @@ CATEGORIES = {
     "student_welfare": "personal welfare or emotional support",
     "general_consultation": "general campus information",
 }
+SEMANTIC_CATEGORIES = {
+    "academic": "understanding course content or completing coursework",
+    "attendance": "absence, lateness, or attending classes",
+    "behavioral": "student conduct, disruptive behavior, or discipline",
+    "advising": "choosing courses, enrollment planning, or graduation requirements",
+    "performance": "low grades, failed assessments, or improving academic performance",
+    "welfare": "personal wellbeing, bullying, harassment, or emotional support",
+    "referral": "requesting or arranging a referral to another support professional or office",
+    "other": "general campus information or services",
+}
+PROFILES = {"routing-v1": CATEGORIES, "semantic-v1": SEMANTIC_CATEGORIES}
 SENTIMENTS = ("negative", "neutral", "positive")
 
 
@@ -140,7 +151,10 @@ def encoded_batch(tokenizer, texts, pairs=None):
     return encoded, truncated
 
 
-def analyze(payload, root, identities, threads=2):
+def analyze(payload, root, identities, threads=2, profile="routing-v1"):
+    if profile not in PROFILES:
+        raise InvalidInput("Invalid classification profile.")
+    categories = PROFILES[profile]
     configure_offline(threads)
     import torch
     from transformers import AutoModelForSequenceClassification, AutoTokenizer
@@ -156,11 +170,11 @@ def analyze(payload, root, identities, threads=2):
     labels = {str(name).lower(): int(index) for index, name in model.config.id2label.items()}
     if set(labels) != {"entailment", "neutral", "contradiction"}:
         raise InvalidModel("Unexpected NLI labels.")
-    encoded, truncated_classification = encoded_batch(tokenizer, [text] * len(CATEGORIES),
-        [f"This text is about {description}." for description in CATEGORIES.values()])
+    encoded, truncated_classification = encoded_batch(tokenizer, [text] * len(categories),
+        [f"This text is about {description}." for description in categories.values()])
     with torch.inference_mode():
         logits = model(**encoded).logits[:, labels["entailment"]]
-        category_scores = probabilities(torch.softmax(logits, dim=0).tolist(), CATEGORIES)
+        category_scores = probabilities(torch.softmax(logits, dim=0).tolist(), categories)
     del model, tokenizer, encoded, logits
     gc.collect()
     directory = root / "sentiment"
@@ -177,7 +191,8 @@ def analyze(payload, root, identities, threads=2):
         sentiment_scores = probabilities(scores, labels)
     category = max(category_scores, key=category_scores.get)
     sentiment = max(sentiment_scores, key=sentiment_scores.get)
-    return {"engine": "local_transformers", "classification": {"category_code": category,
+    label_key = "semantic_label" if profile == "semantic-v1" else "category_code"
+    return {"engine": "local_transformers", "profile": profile, "classification": {label_key: category,
         "score": category_scores[category], "scores": category_scores},
         "sentiment": {"label": sentiment, "score": sentiment_scores[sentiment], "scores": sentiment_scores},
         "truncated": truncated_classification or truncated_sentiment, "models": identities}
@@ -187,11 +202,12 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model-directory", required=True)
     parser.add_argument("--threads", type=int, choices=range(1, 5), default=2)
+    parser.add_argument("--profile", choices=tuple(PROFILES), default="routing-v1")
     args = parser.parse_args()
     try:
         payload = read_input(sys.stdin.buffer)
         root, identities = verify_models(args.model_directory)
-        result = analyze(payload, root, identities, args.threads)
+        result = analyze(payload, root, identities, args.threads, args.profile)
         print(json.dumps(result, ensure_ascii=True, allow_nan=False))
         return 0
     except InvalidInput:

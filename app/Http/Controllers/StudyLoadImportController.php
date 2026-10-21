@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\{StudyLoad, User};
-use App\Services\{AcademicEnrollmentService, StudyLoadImportMatcher, StudyLoadOcrParser, TrOcrReader};
+use App\Services\{AcademicEnrollmentService, ReviewedStudyLoadDraft, StudyLoadImportMatcher, StudyLoadOcrParser, TrOcrReader};
 use Illuminate\Http\{JsonResponse, Request, Response};
 use Illuminate\Support\Facades\{Crypt, Validator};
 use Illuminate\Support\Str;
@@ -29,6 +29,21 @@ class StudyLoadImportController extends Controller
         try {
             $data = Validator::make($request->all(), ['raw_text'=>['required','string','max:40000']])->validate();
             return $this->json($parser->parse($data['raw_text']));
+        } catch (ValidationException $exception) { return $this->invalid($exception); }
+    }
+
+    public function loadReviewedDraft(Request $request, ReviewedStudyLoadDraft $drafts): JsonResponse
+    {
+        $actor = User::find($request->user()?->id);
+        abort_unless($actor?->isAdmin() && $actor->account_status === 'active', 403);
+        $request->session()->forget(self::SESSION_KEY);
+        try {
+            $this->onlyKeys($request, ['draft', '_token']);
+            $data = Validator::make($request->all(), ['draft' => ['required', 'file', 'max:256']])->validate();
+            $contents = $data['draft']->get();
+            if (! is_string($contents)) throw ValidationException::withMessages(['draft' => 'The reviewed draft could not be read.']);
+            $draft = $drafts->decode($contents);
+            return $this->json(['draft' => $draft]);
         } catch (ValidationException $exception) { return $this->invalid($exception); }
     }
 

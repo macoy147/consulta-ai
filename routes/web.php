@@ -61,6 +61,7 @@ Route::middleware(['auth', 'active', 'auth.session', \App\Http\Middleware\Ensure
         Route::post('/study-load/ocr/draft', [StudyLoadOcrController::class, 'saveDraft'])->middleware('throttle:20,1')->name('study-load.ocr.draft');
         Route::get('/requests', [ProposalDemoController::class, 'requests'])->name('requests.index');
         Route::get('/requests/create', [ProposalDemoController::class, 'createRequest'])->name('requests.create');
+        Route::get('/requests/open-times', \App\Http\Controllers\StudentSlotPreferenceController::class)->middleware('throttle:30,1')->name('requests.open-times');
         Route::post('/requests', [ProposalDemoController::class, 'storeRequest'])->name('requests.store');
         Route::get('/requests/{consultationRequest}', [ProposalDemoController::class, 'studentShow'])->name('requests.show');
         Route::post('/requests/{consultationRequest}/clarifications/{clarification}/reply', [ClarificationController::class, 'reply'])->middleware('throttle:20,1')->name('requests.clarifications.reply');
@@ -121,6 +122,7 @@ Route::middleware(['auth', 'active', 'auth.session', \App\Http\Middleware\Ensure
     });
 
     Route::prefix('dean')->name('dean.')->middleware('role:dean')->group(function () {
+        Route::post('/cases/{consultationCase}/assessment-review', [\App\Http\Controllers\DeanIntakeReviewController::class, 'store'])->name('cases.assessment.review');
         Route::get('/cases', [WorkflowExtensionController::class, 'cases'])->name('cases.index');
         Route::get('/cases/{consultationCase}', [WorkflowExtensionController::class, 'showCase'])->name('cases.show');
         Route::get('/referrals', [WorkflowExtensionController::class, 'referrals'])->name('referrals.index');
@@ -130,6 +132,7 @@ Route::middleware(['auth', 'active', 'auth.session', \App\Http\Middleware\Ensure
     });
 
     Route::prefix('guidance-sao')->name('guidance.')->middleware('role:guidance_sao')->group(function () {
+        Route::post('/cases/{consultationCase}/assessment-review', [\App\Http\Controllers\GuidanceIntakeReviewController::class, 'store'])->name('cases.assessment.review');
         Route::get('/cases', [WorkflowExtensionController::class, 'cases'])->name('cases.index');
         Route::get('/cases/{consultationCase}', [WorkflowExtensionController::class, 'showCase'])->name('cases.show');
         Route::get('/referrals', [WorkflowExtensionController::class, 'referrals'])->name('referrals.index');

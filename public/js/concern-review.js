@@ -24,6 +24,21 @@
     let suggestion = null;
     let busy = false;
     let applied = false;
+    const priorities = { Low: 'Low', Normal: 'Moderate', High: 'High', Urgent: 'Urgent' };
+    const semanticLabels = ['academic', 'attendance', 'behavioral', 'advising', 'performance', 'welfare', 'referral', 'other'];
+    const semanticRoutes = {
+        academic: 'subject_consultation',
+        attendance: 'subject_consultation',
+        performance: 'subject_consultation',
+        advising: 'academic_advising',
+        other: 'general_consultation',
+    };
+    const mappingMessages = {
+        subject_required: 'No current verified subject is linked. Choose the review category manually.',
+        manual_category: 'Choose the review category manually.',
+        referral_required: 'A staff referral decision is required.',
+        category_unavailable: 'The suggested review category is unavailable. Choose another category.',
+    };
 
     function updateUse() {
         const unavailable = !suggestion || !suggestion.usable_category || suggestion.category.uncertain || suggestion.truncated;
@@ -31,7 +46,8 @@
         if (suggestion) {
             const messages = [];
             if (edited() && !applied) messages.push('Your unsaved review is unchanged. Apply any further changes manually below.');
-            if (suggestion.category.uncertain || !suggestion.usable_category) messages.push('Category needs manual review.');
+            if (suggestion.category.mapping_reason) messages.push(mappingMessages[suggestion.category.mapping_reason]);
+            else if (suggestion.category.uncertain || !suggestion.usable_category) messages.push('Category needs manual review.');
             if (suggestion.sentiment?.uncertain) messages.push('Sentiment needs manual review.');
             if (suggestion.truncated) messages.push('Only part of this concern was analyzed. Review the full concern.');
             warning.textContent = messages.join(' ');
@@ -60,15 +76,26 @@
     }
 
     function validate(data) {
+        const profile = data?.profile === undefined ? 'routing-v1' : data.profile;
+        const semantic = data?.semantic_category;
+        const semanticValid = profile === 'semantic-v1'
+            ? semantic && semanticLabels.includes(semantic.code) && typeof semantic.name === 'string'
+                && validScore(semantic.score) && typeof semantic.uncertain === 'boolean'
+            : profile === 'routing-v1' && (semantic === null || semantic === undefined);
+        const mappingReason = data?.category?.mapping_reason;
+        const mappingValid = mappingReason === undefined || mappingReason === null
+            || Object.hasOwn(mappingMessages, mappingReason);
         const sourceValid = data?.input_source === undefined || ['student', 'faculty', 'unrecorded'].includes(data.input_source);
         const sentimentValid = data?.input_source === 'faculty' ? data.sentiment === null
             : data?.sentiment && validScore(data.sentiment.score) && typeof data.sentiment.label === 'string'
                 && (data.sentiment.uncertain === undefined || typeof data.sentiment.uncertain === 'boolean');
         if (!data || data.review_required !== true || typeof data.usable_category !== 'boolean'
             || typeof data.truncated !== 'boolean' || !data.category || !sourceValid || !sentimentValid || !data.priority
+            || !semanticValid || !mappingValid
             || typeof data.category.name !== 'string' || typeof data.category.uncertain !== 'boolean'
             || !validScore(data.category.score)
-            || !['Low', 'Normal', 'High', 'Urgent'].includes(data.priority.label)
+            || !Object.hasOwn(priorities, data.priority.label)
+            || (data.priority.display_label !== undefined && data.priority.display_label !== priorities[data.priority.label])
             || typeof data.priority.score !== 'number' || !Number.isFinite(data.priority.score)
             || data.priority.score < 0 || data.priority.score > 100
             || !Array.isArray(data.priority.factors) || !data.priority.factors.every(factor => typeof factor === 'string')) {
@@ -77,20 +104,30 @@
         if (data.usable_category && ![...fields.category.options].some(option => option.value === String(data.category.id))) {
             throw new Error('The available categories changed. Reload this request before reviewing.');
         }
+        if (data.usable_category && profile === 'semantic-v1'
+            && (mappingReason || semantic.uncertain || !Object.hasOwn(semanticRoutes, semantic.code)
+                || data.category.code !== semanticRoutes[semantic.code])) {
+            throw new Error('This suggestion requires manual category review.');
+        }
         return data;
     }
 
     function show(data) {
         suggestion = data;
+        const semantic = data.semantic_category;
+        find('semantic-field').hidden = !semantic;
+        find('semantic').textContent = semantic ? (semantic.uncertain ? `${semantic.name} · Needs review` : semantic.name) : '';
+        find('semantic-score').textContent = semantic ? `Model score: ${(semantic.score * 100).toFixed(1)}%` : '';
+        find('category-label').textContent = semantic ? 'Review category' : 'Suggested category';
         find('category').textContent = data.category.uncertain ? 'Uncertain' : data.category.name;
-        find('category-score').textContent = `Model score: ${(data.category.score * 100).toFixed(1)}%`;
+        find('category-score').textContent = semantic ? '' : `Model score: ${(data.category.score * 100).toFixed(1)}%`;
         const facultyInput = data.input_source === 'faculty';
         find('source').hidden = !facultyInput;
         find('source').textContent = facultyInput ? 'Faculty-authored concern' : '';
         find('sentiment-field').hidden = facultyInput;
         find('sentiment').textContent = data.sentiment ? (data.sentiment.uncertain ? 'Uncertain' : data.sentiment.label) : '';
         find('sentiment-score').textContent = data.sentiment ? `Model score: ${(data.sentiment.score * 100).toFixed(1)}%` : '';
-        find('priority').textContent = data.priority.label;
+        find('priority').textContent = priorities[data.priority.label];
         find('priority-score').textContent = `Rule score: ${data.priority.score}`;
         const factors = find('factors');
         factors.replaceChildren(...data.priority.factors.map(factor => {

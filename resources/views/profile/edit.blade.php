@@ -45,7 +45,23 @@
         </form>
     </div>
     <div class="col-xl-4">
-        <div class="app-card"><div class="section-title"><div><h2>Account access</h2></div></div><div class="detail-item"><span>Role</span><strong>{{ $user->roleLabel() }}</strong></div>@if($user->office_type)<div class="detail-item mt-3"><span>Office scope</span><strong>{{ str($user->office_type)->replace('_', ' ')->title() }}</strong></div>@endif</div>
+        <div class="app-card">
+            <div class="section-title"><div><h2>Account access</h2></div></div>
+            <div class="detail-item"><span>Role</span><strong>{{ $user->roleLabel() }}</strong></div>
+            <div class="detail-item mt-3"><span>Status</span><strong>{{ $user->account_status !== 'active' ? 'Inactive' : (app(\App\Services\AccountEmailService::class)->verificationRequired() && !$user->hasVerifiedEmail() ? 'Pending email verification' : 'Active') }}</strong></div>
+            @if($user->office_type)<div class="detail-item mt-3"><span>Office scope</span><strong>{{ str($user->office_type)->replace('_', ' ')->title() }}</strong></div>@endif
+        </div>
+        @if($user->isStudent())
+            @include('profile.academic-records')
+        @elseif($user->isFaculty())
+        <section class="app-card">
+            <div class="section-title"><h2>Academic records</h2></div>
+            <div class="d-flex flex-column gap-3">
+                <a href="{{ route('faculty.teaching-load.ocr') }}">Upload teaching load</a>
+                <a href="{{ route('faculty.availability.index') }}">Manage availability</a>
+            </div>
+        </section>
+        @endif
     </div>
 </div>
 @endsection

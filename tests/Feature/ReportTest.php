@@ -102,7 +102,7 @@ class ReportTest extends TestCase
         $report=$this->report($this->faculty);
         $this->assertSame(['requests'=>2,'openCases'=>1,'resolvedCases'=>1,'referrals'=>2],$report['counts']);
         $this->assertSame([['label'=>'Open','total'=>1],['label'=>'Closed','total'=>1]],$report['byStatus']);
-        $this->assertSame([['label'=>'Normal','total'=>1],['label'=>'High','total'=>1]],$report['byPriority']);
+        $this->assertSame([['label'=>'Moderate','total'=>1],['label'=>'High','total'=>1]],$report['byPriority']);
         $this->assertSame([['date'=>'2026-09-18','cases'=>2,'referrals'=>2]],$report['daily']);
         $this->assertSame([$this->last->id,$this->first->id],$report['recentCases']->pluck('id')->all());
         $this->assertSame('Asia/Manila',$report['generatedAt']->timezoneName);

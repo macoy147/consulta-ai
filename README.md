@@ -2,22 +2,25 @@
 
 CONSULTA.AI is a web-based consultation management system for students, faculty, the Dean, Guidance / Student Affairs Office (SAO), and administrators. It brings consultation requests, academic routing, appointments, referrals, documentation and follow-up tasks into a shared workflow with role-based access.
 
-Version 3.0 includes student and faculty document OCR, local concern-analysis previews, Dean decisions and Guidance intervention records. Reviewed drafts, office-specific sharing, assigned intake recipients and dated reminders support consultation scheduling, documentation and follow-up.
+Version 3.0 includes student and faculty document OCR, verified academic profiles, email-code verification, local concern-analysis previews and recorded consultation transcription. Reviewed drafts, student time preferences, assigned office assessment review and dated reminders support consultation scheduling, documentation and follow-up.
 
 [Installation](docs/LOCAL_SETUP.md) · [Testing guide](docs/DEMONSTRATION_CHECKLIST.md) · [Version 2.0 baseline](https://github.com/TagoJustin/Capstone-Project-CONSULTA.AI/tree/v2.0.1)
+
+[Latest patch notes — October 21, 2026](docs/PATCH_NOTES_3.0_2026-10-21.txt)
 
 ## Features
 
 | Module | Description |
 | --- | --- |
 | Study-load OCR | Reads printed study loads from images or a selected PDF page, then lets students review, correct, save and export a private draft. |
-| Reviewed enrollment import | Lets administrators match a supplied study load to current academic references, verify its institutional source and save enrollment while preserving classes omitted from the selected page. |
+| Reviewed enrollment import | Lets administrators read a supplied study load or load a student's exported correction draft, match it to current academic references, verify its institutional source and save enrollment while preserving omitted classes. |
 | Teaching-load OCR | Reads faculty details and class rows from images or a selected PDF page, including sections and meeting times, for review, correction and private draft storage. |
 | Reviewed teaching assignments | Matches an independently supplied teaching load to the selected Faculty account and complete current class schedules. Administrators verify the source, review printed units and class types, and explicitly restore inactive assignments when needed. Omitted classes remain unchanged. |
 | Academic records and routing | Connects verified enrollment, academic terms, EDP offerings and instructor assignments. Each class supports multiple meeting days and times, and subject concerns route to the responsible faculty member. |
 | Intake assignments | Lets administrators designate the faculty adviser, Dean and Guidance/SAO recipients for new non-subject requests. |
 | Student advisers | Assigns a Faculty adviser to an individual student for the current academic term. General advising requests use the designated adviser while subject concerns retain their verified instructor. |
 | Consultation requests | Organizes Student submissions and Faculty-initiated academic consultations by category and priority. Requests retain their recorded author and require faculty review, with reasoned assessment overrides. |
+| Student time preferences | Shows open times for a verified subject's instructor after checking both participants' classes and appointments. A selected time becomes a preference for Faculty review; the appointment still requires a proposal and Student confirmation. |
 | Request clarification | Lets the assigned faculty member ask the student a question before review. Answers and reasoned cancellations retain their history, and unanswered questions pause review and scheduling. |
 | Appointment scheduling | Supports faculty proposals, student confirmation, rescheduling and numbered follow-up meetings. Follow-up choices show the earliest available times or a selected date. Each proposal checks current availability and conflicts while preserving earlier meetings. |
 | Scheduling settings | Lets administrators set allowed weekdays, suggestion windows, the initial duration for new availability and reminder timing. Audited revisions protect competing edits, existing bookings retain their schedules, and conflict checks stay enabled. |
@@ -27,8 +30,9 @@ Version 3.0 includes student and faculty document OCR, local concern-analysis pr
 | Action plans | Lets authorized staff publish dated tasks, obtain student acknowledgment and record completion or cancellation outcomes. |
 | Dean decisions | Records a private reason and decision, with optional messages published separately to the student and eligible case staff. |
 | Guidance interventions | Records private intervention notes, planned follow-up dates and outcomes within an assigned case or accepted referral. |
+| Office assessment review | Lets assigned Guidance/SAO and Dean staff accept initial welfare or policy assessments, or change priority with a reason. Pending owner review blocks case-status changes and records a private review history. |
 | Notifications | Provides private inboxes, unread filters, read timestamps and reminders for upcoming appointments, published action-plan tasks and office follow-up dates. |
-| Account access | Supports password changes, expiring password-reset links and email verification through a signed link or an eight-digit code when delivery is configured. |
+| Account access | Requires email verification by eight-digit code for new installations, with expiring password-reset links and password changes that invalidate older sessions. Profiles provide role-specific academic-upload links. Mail delivery and existing-installation settings are covered in the setup guide. |
 | Reports | Provides Philippine-date filters, activity charts and aggregate Excel downloads for authorized staff and administrators. |
 | Audit logs | Records the actor, time and action for supported account, academic and consultation operations, with administrator filtering. |
 
@@ -53,7 +57,7 @@ Non-subject intake can use a designated active recipient or the sole eligible ac
 ## Consultation workflow
 
 1. **Academic verification:** the administrator maintains the current term and class offerings, verifies instructor assignments manually or through a reviewed teaching load, then verifies student enrollment through manual entry or a reviewed study-load import.
-2. **Consultation initiation:** a student submits a concern and selects a verified subject when relevant; the system identifies the responsible instructor or office. Faculty can initiate an academic consultation for a student in their current verified class or explicit adviser roster. The student can read the Faculty-authored concern and see who initiated it.
+2. **Consultation initiation:** a student submits a concern and selects a verified subject when relevant. For a subject request, the student can browse the instructor's open times and choose a preference, or enter meeting preferences manually. The system identifies the responsible instructor or office. Faculty can initiate an academic consultation for a student in their current verified class or explicit adviser roster. The student can read the Faculty-authored concern and see who initiated it.
 3. **Faculty review:** the assigned faculty member can request clarification from the student, then review the suggested category and priority, accept the assessment or record an override. Each question must be answered or cancelled before review continues.
 4. **Appointment agreement:** faculty propose an available time. The student confirms, requests a different schedule or cancels.
 5. **Consultation documentation:** the provider records attendance after the meeting and maintains permitted case notes. For an eligible completed meeting, Faculty can transcribe a supported recording locally, correct the preview and append reviewed text before saving documentation.
@@ -62,7 +66,9 @@ Non-subject intake can use a designated active recipient or the sole eligible ac
 
 Faculty initiation requires an explicit acknowledgment that its concern may be shared with the student. Current academic authority limits the selection list; historical case access or a Faculty title does not create a student directory. Sentiment is omitted from AI previews of Faculty-authored concerns, and Student confirmation remains required for an appointment. Older requests without recorded author metadata are labeled accordingly.
 
-This sequence describes the academic consultation path. Office-routed concerns follow the receiving office's case and referral permissions.
+This sequence describes the academic consultation path. Office-routed concerns follow the receiving office's case and referral permissions. Assigned Guidance/SAO and Dean staff review eligible initial welfare and policy assessments before case-status changes. Request and case priorities update together; other staff cannot submit the owner's assessment review.
+
+![A fictional Student chooses an open instructor time as a consultation preference](public/images/page-tour/student-time-preference.png)
 
 Published action-plan tasks produce due-day and overdue reminders for the student and current case owner. Guidance follow-up reminders reach only the responsible authorized office account. Completed, cancelled or reassigned work is checked before delivery and before opening a notice. These reminders appear in the application; external delivery requires separate configuration.
 
@@ -80,7 +86,9 @@ Published action-plan tasks produce due-day and overdue reminders for the studen
 
 The OCR reader accepts printed English PDF, JPG, PNG and WebP files up to 8 MB, with up to 40 subject rows per draft. Images are limited to 24 megapixels. PDFs may contain 1-20 pages: choose one page and read its rendered image. Pages are reviewed individually and are not automatically merged. Students compare the extracted identity and schedule with the preview, correct the fields and save a private, unverified draft. Portal layouts support parenthesized student IDs, spaced subject codes and separate room/course columns. Extracted drafts remain separate from verified enrollment.
 
-Administrators can open **Academic routing data → Enrollments → Import a study load** with a separately supplied document. After correction, each row must match the selected student, current term, exact EDP, subject, complete meeting schedule and assigned instructor. A source reference and explicit institutional verification are required before saving. Existing classes omitted from a page stay enrolled, while dropped classes require confirmation before restoration. Changed references and outdated reviews require another check. Student and Faculty private drafts remain private; OCR does not establish document authenticity.
+Administrators can open **Academic routing data → Enrollments → Import a study load** with a separately supplied document. **Load reviewed draft** also accepts the JSON file produced by a Student's **Download draft** control, avoiding repeated entry of corrected fields. The original document must be supplied separately; the imported draft remains unverified. After correction, each row must match the selected student, current term, exact EDP, subject, complete meeting schedule and assigned instructor. A source reference and explicit institutional verification are required before saving. Successful verification updates the student’s academic profile with the approved program, year and section. The Student dashboard and Profile display current verified academic details and provide upload and study-load controls. Existing classes omitted from a page stay enrolled, while dropped classes require confirmation before restoration. Changed references and outdated reviews require another check. Student and Faculty private drafts remain private; OCR does not establish document authenticity.
+
+![Administrator reviews a fictional exported study-load draft before institutional verification](public/images/page-tour/admin-study-load-import.png)
 
 Faculty use **Teaching-load OCR** to review their name, faculty ID, department, semester and school year, together with EDP codes, subjects, lecture/laboratory types, units, sections, days, times and rooms. The workflow is **choose a file and PDF page if applicable → read → compare and correct → confirm review → save or download the draft**. A later save replaces that account's teaching-load draft. The private draft does not establish a verified teaching assignment or create consultation availability. A [fictional teaching-load sample](docs/TEACHING_LOAD_SAMPLE_SOURCES.md) is available while official institutional forms await evaluation.
 
@@ -89,6 +97,10 @@ Administrators use **Academic routing data → Classes & instructors → Import 
 Standard/Tesseract processes image pixels in the browser and sends extracted text to the application. It rereads uncertain text regions and accepts a replacement only when multiple stronger-confidence readings agree. This can improve small text but cannot guarantee accuracy. Optional TrOCR sends a prepared image to the application server, where a pinned local model reads text regions without an external inference service. The original PDF stays in the browser; TrOCR receives only the selected page's rendered image. Temporary server images are removed after processing, and saved drafts retain reviewed fields and extracted text. TrOCR requires [local model setup](tools/trocr/README.md). Both readers require human review; Standard remains the default.
 
 Assigned faculty can run **AI concern review** on a pending academic request. Local mDeBERTa compares five concern categories. For Student-authored concerns, XLM-RoBERTa suggests negative, neutral or positive sentiment; Faculty-authored concerns omit sentiment and its priority contribution. Uncertain and truncated results require manual review. Eligible category suggestions can fill the correction form, where faculty check the original concern, record a reason and explicitly save their decision. Analysis itself leaves routing and records unchanged. Priority uses provisional rules and only case history already accessible to the reviewer; sentiment is not a diagnosis or a validated urgency measure. [Model setup and limitations](tools/concern-ai/README.md) describe the local installation and measured language errors.
+
+Requests, cases, review forms and reports display **Low, Moderate, High and Urgent** priorities. Moderate corresponds to the existing Normal record value, preserving earlier records and filters. Urgent records retain their priority; changing the wording does not change the scoring rules.
+
+![A fictional Faculty request with an uncertain local category suggestion requiring manual review and a Moderate priority](public/images/page-tour/faculty-concern-review.png)
 
 The optional Faculty TrOCR reader uses dedicated printed-table image processing. It recovered all subject cells in the evaluated fictional teaching-load images and selected PDF page, but some names and IDs still require correction. Student TrOCR retains its existing image processing. These limited samples do not establish accuracy on official institutional forms.
 
@@ -100,7 +112,7 @@ The optional Faculty TrOCR reader uses dedicated printed-table image processing.
 
 ## Screenshots
 
-The following screens use fictional demonstration records. The landing page includes a 65-screen walkthrough.
+The following screens use fictional demonstration records. The landing page includes a 66-screen walkthrough.
 
 ### Intake assignments and account administration
 
@@ -119,6 +131,14 @@ Request a reset link when email delivery is configured. Email verification confi
 ![Password recovery request](public/images/page-tour/guest-forgot-password.png)
 
 ![Blank email-code verification form for a fictional account](public/images/page-tour/guest-email-code.png)
+
+### Academic profile
+
+The Student dashboard and Profile show email verification, current approved academic details, and controls for uploading or viewing a study load. Academic fields update after authorized enrollment verification.
+
+![Student dashboard with fictional verified academic details](public/images/page-tour/student-academic-dashboard.png)
+
+![Student profile with fictional account and academic records](public/images/page-tour/student-academic-profile.png)
 
 ### Request clarification
 

@@ -17,7 +17,7 @@
 <div class="page-heading">
     <div><h1>{{ $item->request_number }}</h1><span class="small text-muted">Philippine time (UTC+8)</span><p>{{ $item->concern_title }}</p></div>
     <div class="page-actions">
-        <span class="priority-badge priority-{{ strtolower($item->priority) }}">{{ $item->priority }}</span>
+        <span class="priority-badge priority-{{ strtolower($item->priority) }}">{{ \App\Support\PriorityLabel::display($item->priority) }}</span>
         <span class="status-badge status-{{ strtolower($item->request_status) }}">{{ str($item->request_status)->replace('_',' ')->title() }}</span>
         @if($case)<a class="btn btn-outline-charcoal" href="{{ route(($facultyView ? 'faculty' : 'student').'.cases.show', $case) }}">View case</a>@endif
         <a class="btn btn-outline-charcoal" href="{{ $facultyView ? route('faculty.queue.index') : route('student.requests.index') }}">Back</a>
@@ -61,7 +61,8 @@
             <div id="concern-ai-result" class="mt-3" hidden>
                 <p id="concern-ai-source" class="small text-muted" hidden></p>
                 <div class="detail-grid">
-                    <div class="detail-item"><span>Suggested category</span><strong id="concern-ai-category" class="d-block"></strong><small id="concern-ai-category-score" class="d-block mt-1 text-muted"></small></div>
+                    <div class="detail-item" id="concern-ai-semantic-field" hidden><span>Suggested concern</span><strong id="concern-ai-semantic" class="d-block"></strong><small id="concern-ai-semantic-score" class="d-block mt-1 text-muted"></small></div>
+                    <div class="detail-item"><span id="concern-ai-category-label">Suggested category</span><strong id="concern-ai-category" class="d-block"></strong><small id="concern-ai-category-score" class="d-block mt-1 text-muted"></small></div>
                     <div class="detail-item" id="concern-ai-sentiment-field"><span>Sentiment</span><strong id="concern-ai-sentiment" class="d-block"></strong><small id="concern-ai-sentiment-score" class="d-block mt-1 text-muted"></small></div>
                     <div class="detail-item"><span>Review priority</span><strong id="concern-ai-priority" class="d-block"></strong><small id="concern-ai-priority-score" class="d-block mt-1 text-muted"></small></div>
                 </div>
@@ -76,7 +77,7 @@
             <div class="section-title"><div><h2>Human review of automated suggestion</h2></div></div>
             <div class="system-note mb-3">
                 <strong>Automatically suggested category:</strong> {{ $assessment?->suggestedCategory?->category_name }}<br>
-                <strong>Automatically suggested priority:</strong> {{ $assessment?->suggested_priority }}<br>
+                <strong>Automatically suggested priority:</strong> {{ \App\Support\PriorityLabel::display($assessment?->suggested_priority) }}<br>
                 <span>{{ $assessment?->explanation }}</span>
             </div>
 
@@ -92,14 +93,14 @@
                         <input type="hidden" name="clarification_id" value="{{ $clarificationState['latest_id'] }}"><input type="hidden" name="clarification_revision" value="{{ $clarificationState['revision'] }}">
                             <div class="row g-3">
                                 <div class="col-md-6"><label for="concern-review-category" class="form-label">Correct category</label><select id="concern-review-category" name="concern_category_id" class="form-select" required>@foreach(\App\Models\ConcernCategory::where('is_active',true)->where('category_code','!=','student_welfare')->get() as $category)<option value="{{ $category->id }}" @selected($category->id===$item->concern_category_id)>{{ $category->category_name }}</option>@endforeach</select></div>
-                                <div class="col-md-6"><label for="concern-review-priority" class="form-label">Correct priority</label><select id="concern-review-priority" name="priority" class="form-select" required>@foreach(['Low','Normal','High','Urgent'] as $priority)<option @selected($priority===$item->priority)>{{ $priority }}</option>@endforeach</select></div>
+                                <div class="col-md-6"><label for="concern-review-priority" class="form-label">Correct priority</label><select id="concern-review-priority" name="priority" class="form-select" required>@foreach(['Low','Normal','High','Urgent'] as $priority)<option value="{{ $priority }}" @selected($priority===$item->priority)>{{ \App\Support\PriorityLabel::display($priority) }}</option>@endforeach</select></div>
                                 <div class="col-12"><label for="concern-review-notes" class="form-label">Reason for override</label><textarea id="concern-review-notes" name="review_notes" class="form-control" minlength="5" required></textarea></div>
                             </div><button class="btn btn-charcoal mt-3">Save modified review</button>
                         </form>
                     </details>
                 </div>
             @elseif($item->reviewed_at)
-                <div class="alert alert-success mb-0"><strong>Faculty review recorded:</strong> {{ str($assessment?->review_status)->title() }} by {{ $item->reviewer?->name ?? auth()->user()->name }}. Official priority: {{ $item->priority }}.</div>
+                <div class="alert alert-success mb-0"><strong>Faculty review recorded:</strong> {{ str($assessment?->review_status)->title() }} by {{ $item->reviewer?->name ?? auth()->user()->name }}. Official priority: {{ \App\Support\PriorityLabel::display($item->priority) }}.</div>
             @endif
         </section>
 
@@ -162,7 +163,7 @@
             @endif
         </section>
         @else
-        <section class="app-card"><div class="section-title"><div><h2>Automated assessment</h2></div></div><div class="detail-item"><span>Suggested category</span><strong>{{ $assessment?->suggestedCategory?->category_name }}</strong></div><div class="detail-item mt-3"><span>Suggested priority</span><strong>{{ $assessment?->suggested_priority }}</strong></div><div class="system-note mt-3">{{ $assessment?->explanation }}</div></section>
+        <section class="app-card"><div class="section-title"><div><h2>Automated assessment</h2></div></div><div class="detail-item"><span>Suggested category</span><strong>{{ $assessment?->suggestedCategory?->category_name }}</strong></div><div class="detail-item mt-3"><span>Suggested priority</span><strong>{{ \App\Support\PriorityLabel::display($assessment?->suggested_priority) }}</strong></div><div class="system-note mt-3">{{ $assessment?->explanation }}</div></section>
         @endif
 
         @if($item->rejection_reason)<div class="alert alert-danger mt-4"><strong>Request rejected:</strong> {{ $item->rejection_reason }}</div>@endif

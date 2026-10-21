@@ -38,6 +38,7 @@ class ProposalDemoController extends Controller
         $user = Auth::user();
         $data = ['user' => $user, 'isCoreRole' => in_array($user->role, [User::ROLE_STUDENT, User::ROLE_FACULTY], true)];
         if ($user->isStudent()) {
+            $data['academicStudyLoad'] = StudyLoad::currentVerifiedForStudent($user);
             $requests=ConsultationRequest::where('student_id',$user->id);
             $data += ['totalRequests'=>(clone $requests)->count(),'pendingRequests'=>(clone $requests)->whereIn('request_status',['submitted','faculty_review'])->count(),'scheduledRequests'=>(clone $requests)->whereIn('request_status',['schedule_proposed','reschedule_requested','appointment_confirmed'])->count(),'pendingPlans'=>0,'recentRequests'=>(clone $requests)->with(['faculty','studyLoadItem.classOffering.subject','triageLog.suggestedCategory'])->latest()->take(5)->get(),'nextAppointment'=>AppointmentSchedule::where('student_id',$user->id)->whereIn('status',['pending_student_confirmation','confirmed','reschedule_requested'])->where('scheduled_start','>=',now())->with(['faculty','consultationCase.request'])->orderBy('scheduled_start')->first()];
         } elseif ($user->isFaculty()) {

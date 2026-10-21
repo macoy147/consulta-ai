@@ -1,0 +1,84 @@
+CONSULTA.AI 3.0 Update - 10-21-2026
+
+ACCOUNT ACCESS AND VERIFICATION
+
+- Email verification: Added eight-digit verification codes with a ten-minute expiry, resend limits and bounded entry attempts.
+- New installations: Email-code verification is now required by default. Existing signed-link verification remains supported.
+- Verification screens: Added direct access to study-load upload or the current verified study load after email verification.
+- Account status: Email verification now appears separately from administrative active/inactive status in profiles and administrator account lists.
+- Password changes: Added a fresh account and password check before saving, reset-credential revocation and protection against stale account updates.
+- Session security: Password changes invalidate older sessions. Failed password updates roll back account, notification and audit changes together.
+
+ACADEMIC PROFILES AND REVIEWED ENROLLMENT
+
+- Student dashboard: Added current verified term, program, year level, section and study-load status.
+- Student profile: Added a verified academic-record summary and direct study-load controls.
+- Enrollment verification: Approved study loads now create or update the academic profile in the same transaction as enrollment and audit records.
+- Academic profile updates: Preserve the existing profile identity, creation date and academic standing.
+- Academic eligibility: Current verified enrollment determines subject access; a saved OCR draft or historical profile does not grant eligibility.
+
+STUDY-LOAD OCR
+
+- Draft export: Students can download corrected study-load details as an unverified JSON draft.
+- Administrator import: Added Load reviewed draft to reuse corrected fields alongside a separately supplied original document.
+- Import review: Loading a draft clears previous approval and document associations. Identity, current term, subjects, instructors and complete schedules must pass review before verification.
+- Enrollment preservation: Classes omitted from an imported page remain enrolled. Restoring a dropped class still requires confirmation.
+- Table recognition: Standard OCR now tries one alternate layout when the initial read finds no subject rows.
+- Recognition consistency: Conflicting identity details prevent an alternate result from replacing the original extraction.
+- Reading controls: Alternate recognition shares the existing cancellation and time limit; unsuccessful retries retain the original result and warnings.
+- Recognition checks: Both supplied study-load images, including LIT 11, and the evaluated PDF samples passed the recorded field and subject checks. Extracted results remain editable and require review.
+
+APPOINTMENTS AND FOLLOW-UP
+
+- Student requests: Added open-time selection for the instructor of a currently enrolled subject.
+- Time filters: Students can filter available choices by Philippine calendar date and meeting mode.
+- Conflict checks: Available choices account for both participants' class schedules and active appointments.
+- Preferred times: A selected time fills the request preference. Faculty review, an appointment proposal and Student confirmation remain required.
+- Selection validation: Expired selections, changed academic assignments and newly conflicting times are rechecked before submission.
+- Follow-up meetings: Available times now appear chronologically, with support for selecting a specific date.
+- Availability deletion: Rechecks the current Faculty account and locks the relevant records before removing a window.
+
+GUIDANCE AND DEAN REVIEW
+
+- Guidance/SAO: Added assessment review for initial welfare cases assigned to the reviewing staff member.
+- Dean: Added assessment review for initial policy cases assigned to the reviewing Dean.
+- Assessment decisions: Assigned reviewers can accept the suggestion or change priority with a recorded reason.
+- Priority updates: Request and case priorities update together, with private review history and audit records.
+- Case-status controls: Initial pending assessments must be reviewed before case-status changes. Another staff member cannot submit the assigned owner's review.
+- Staff case lists: Active urgent cases now appear before lower-priority work.
+- Priority labels: Normal is displayed as Moderate across requests, cases, review forms and reports. Existing stored values and Urgent behavior are preserved.
+
+RECORDED CONSULTATION TRANSCRIPTION
+
+- Faculty documentation: Added local Whisper transcription for supported English recordings of completed consultations.
+- Transcript review: Generated text stays editable until reviewed, appended and explicitly saved with the consultation documentation.
+- Recording permission: Requires confirmation that everyone recorded agreed to the recording. Temporary audio is removed after processing.
+- Audio support: Accepts 16 kHz, 16-bit PCM WAV files up to 8 MB and three minutes.
+
+INTERFACE AND DOCUMENTATION
+
+- Landing walkthrough: Added or refreshed fictional screenshots for academic profiles, reviewed draft imports, preferred-time selection and concern review.
+- Working pages: Retain concise headings, controls, forms and status messages. System explanations and the visual walkthrough remain on the landing page.
+- README: Updated feature descriptions, office-review workflow and the link to these patch notes.
+- Setup guide: Updated verification defaults, sender requirements and database-preservation instructions. MySQL remains the intended project database; the separate local development configuration is documented in the guide.
+
+CURRENT LIMITATIONS
+
+- Eight-category AI: Still under evaluation and not enabled by this update. The existing five-category concern-review profile remains the default.
+- Dean review: Automated checks passed; connected browser acceptance remains pending.
+- Office workflows: Category overrides, referral-review reconciliation and publication sequencing remain incomplete.
+- Preferred-time selection: Automated and browser checks cover the implemented workflow. Final-commit database error handling and native MySQL acceptance remain open.
+- Email delivery: Local SMTP workflows have been tested. Real inbox delivery still requires a configured sender and separate deployment checks.
+- OCR: Results on the evaluated documents do not guarantee accuracy on every institutional form.
+- Additional AI: Generated summaries, recommendations, live transcription and speaker identification are not delivered by this update.
+
+VERIFICATION
+
+- Application regression: 1,408 tests and 11,234 assertions passed using isolated records and private test storage.
+- OCR fallback: All 15 behavior checks passed. Concern-worker validation: All 27 tests passed; these tests do not establish model accuracy.
+
+INSTALLATION
+
+- Existing installations: Keep the database and application encryption key, back up records and apply pending migrations for email-code storage. Do not reset or reseed existing records.
+- Mail: Configure a working sender before requiring verification for real accounts. The example log transport does not deliver email.
+- Local models: Follow the separate setup instructions. Model weights, private records and training experiments are excluded from the repository.
