@@ -435,7 +435,7 @@
     function draftData() {
         const fields = Object.fromEntries(fieldNames.map((name) => [name, el(name).value.trim()]));
         const subjects = Array.from(el('subjects').children).map((row) => Object.fromEntries(subjectNames.map((name) => [name, row.querySelector(`[data-field="${name}"]`).value.trim()])));
-        return { fields, subjects, raw_text: rawText, reader: resultReader, is_sample: isSample, review_confirmed: el('reviewed').checked,
+        return { fields, subjects, raw_text: rawText, reader: resultReader, is_sample: isSample, truncated, review_confirmed: el('reviewed').checked,
             ...(isTeachingLoad ? { document_type: 'teaching_load' } : {}) };
     }
 
@@ -591,6 +591,7 @@
             }
             dirty = false;
             el('save-status').textContent = `Draft saved · ${new Date(result.draft.saved_at).toLocaleString()}`;
+            if (el('view-study-load')) el('view-study-load').hidden = false;
             message('Unverified draft saved.', 'success');
         } catch (error) { message(error.message || 'The draft could not be saved. Your edits are still here.', 'danger'); }
         finally { saving = false; updateButtons(); }

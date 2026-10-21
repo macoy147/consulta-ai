@@ -8,6 +8,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\StudyLoadOcrController;
+use App\Http\Controllers\StudyLoadSubmissionController;
 use App\Http\Controllers\TeachingLoadOcrController;
 use App\Http\Controllers\ProposalDemoController;
 use App\Http\Controllers\WorkflowExtensionController;
@@ -28,6 +29,7 @@ Route::middleware(['auth', 'active', 'auth.session', \App\Http\Middleware\Ensure
 
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/dashboard', [AuthController::class, 'redirectAfterLogin'])->name('dashboard.redirect');
+    Route::get('/study-load/submissions/{studyLoad}/{submissionId}/document', [StudyLoadSubmissionController::class, 'document'])->name('study-load.submissions.document');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password.update');
@@ -54,7 +56,8 @@ Route::middleware(['auth', 'active', 'auth.session', \App\Http\Middleware\Ensure
 
     Route::prefix('student')->name('student.')->middleware('role:student')->group(function () {
         Route::get('/dashboard', [ProposalDemoController::class, 'dashboard'])->name('dashboard');
-        Route::get('/study-load', [ProposalDemoController::class, 'studyLoad'])->name('study-load');
+        Route::get('/study-load', [StudyLoadSubmissionController::class, 'indexStudent'])->name('study-load');
+        Route::post('/study-load/submissions', [StudyLoadSubmissionController::class, 'storeStudent'])->middleware('throttle:10,1')->block(20,20)->name('study-load.submissions.store');
         Route::get('/study-load/ocr', [StudyLoadOcrController::class, 'index'])->name('study-load.ocr');
         Route::post('/study-load/ocr/recognize', [StudyLoadOcrController::class, 'recognize'])->middleware('throttle:6,1')->name('study-load.ocr.recognize');
         Route::post('/study-load/ocr/parse', [StudyLoadOcrController::class, 'parse'])->middleware('throttle:30,1')->name('study-load.ocr.parse');

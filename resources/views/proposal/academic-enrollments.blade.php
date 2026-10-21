@@ -4,7 +4,7 @@
     $selectedInput = old('class_offering_ids', $editing?->items->where('enrollment_status', 'enrolled')->pluck('class_offering_id')->all() ?? []);
     $selectedClasses = is_array($selectedInput) ? array_map('strval', array_filter($selectedInput, 'is_scalar')) : [];
 @endphp
-<div class="mb-3"><a class="btn btn-outline-charcoal" href="{{ route('admin.academic.import') }}">Import a study load</a></div>
+<div class="mb-3"><a class="btn btn-outline-charcoal" href="{{ route('admin.academic.import') }}">Import a study load</a> <a class="btn btn-outline-secondary" href="{{ route('admin.study-load.submissions.index') }}">Review submitted study loads</a></div>
 <div class="row g-4">
     <div class="col-xl-5">
         <form method="POST" action="{{ $editing ? route('admin.academic.enrollments.update', $editing) : route('admin.academic.enrollments.store') }}" class="app-card">

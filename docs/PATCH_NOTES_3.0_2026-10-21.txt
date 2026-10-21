@@ -1,5 +1,28 @@
 CONSULTA.AI 3.0 Update - 10-21-2026
 
+STUDY-LOAD SUBMISSION AND ADMINISTRATOR VERIFICATION
+
+- Student navigation: Renamed Verified study load to Study load so saved drafts, submission status and verified enrollment appear in one place.
+- Saved drafts: Added the reviewed OCR details and subject rows to Study load, with a direct link from the OCR save confirmation.
+- Document submission: Students can attach the original PDF, JPG, PNG or WebP file, confirm the reviewed details and select Submit for verification.
+- Identity checks: Submission requires the account's student ID and normalized full name to match the document, together with the current semester and school year.
+- Review snapshot: Submission stores a separate encrypted copy of the reviewed details. Later edits to the private OCR draft do not change the submitted version.
+- Submission status: Added Pending verification, Returned for correction and Verified states.
+- Administrator queue: Added Study-load verification with access to each submitted document, reviewed details and academic matching results.
+- Approval: Administrators verify the original document and matching academic records before confirming the study load. Successful approval updates verified enrollment and the student's academic profile together.
+- Corrections: Administrators can return a submission with a reason. Students can correct their draft and resubmit the original document for another review.
+- Existing enrollment: A pending or returned submission preserves previously verified subjects and academic details. Omitted classes remain enrolled; restoring a dropped class requires confirmation.
+- Document privacy: Original submissions are available only to the owning student and Administrators. Replaced submissions invalidate earlier review and download links.
+- Database update: Added two nullable fields to the existing study_loads table for submission status and the encrypted review snapshot. No new table is required.
+
+DOCUMENT UPLOAD FIXES
+
+- Local uploads: Fixed PDF and image uploads failing when the development server could not create a temporary file on Windows.
+- Server startup: The application server command and development launcher now use a writable private upload directory and accept files up to the application's 8 MB limit.
+- Upload messages: Added specific errors for oversized files, interrupted transfers, unavailable temporary storage and blocked uploads.
+- Draft preservation: Failed uploads retain the saved OCR draft and leave verified enrollment unchanged.
+- Temporary files: Upload files are cleaned up after request processing; submitted originals remain in private storage for review.
+
 ACCOUNT ACCESS AND VERIFICATION
 
 - Email verification: Added eight-digit verification codes with a ten-minute expiry, resend limits and bounded entry attempts.
@@ -26,7 +49,7 @@ STUDY-LOAD OCR
 - Table recognition: Standard OCR now tries one alternate layout when the initial read finds no subject rows.
 - Recognition consistency: Conflicting identity details prevent an alternate result from replacing the original extraction.
 - Reading controls: Alternate recognition shares the existing cancellation and time limit; unsuccessful retries retain the original result and warnings.
-- Recognition checks: Both supplied study-load images, including LIT 11, and the evaluated PDF samples passed the recorded field and subject checks. Extracted results remain editable and require review.
+- Recognition checks: The evaluated study-load images and PDF samples passed the recorded field and subject checks. Extracted results remain editable and require review.
 
 APPOINTMENTS AND FOLLOW-UP
 
@@ -64,6 +87,9 @@ INTERFACE AND DOCUMENTATION
 
 CURRENT LIMITATIONS
 
+- Study-load approval: The student's name and ID must match the account. The current academic term, EDP codes, subjects, complete class schedules and instructor assignments must exist and match before approval; OCR does not create these reference records or verify document authenticity.
+- Draft ownership: Saved OCR drafts belong to the signed-in account and do not transfer automatically between accounts.
+- Submission compatibility: The new submission flow has passed isolated local checks; native MySQL acceptance of this increment remains pending.
 - Eight-category AI: Still under evaluation and not enabled by this update. The existing five-category concern-review profile remains the default.
 - Dean review: Automated checks passed; connected browser acceptance remains pending.
 - Office workflows: Category overrides, referral-review reconciliation and publication sequencing remain incomplete.
@@ -74,11 +100,14 @@ CURRENT LIMITATIONS
 
 VERIFICATION
 
-- Application regression: 1,408 tests and 11,234 assertions passed using isolated records and private test storage.
-- OCR fallback: All 15 behavior checks passed. Concern-worker validation: All 27 tests passed; these tests do not establish model accuracy.
+- Study-load submission regression: 1,462 tests and 11,918 assertions passed using isolated records and private test storage, including 54 new submission cases.
+- Connected submission workflow: Seven browser groups passed with fictional accounts, covering submission, return, resubmission, approval, academic-profile updates, enrollment preservation and document access.
+- Subsequent upload fix: 353 related tests and 2,679 assertions passed, including 12 new upload cases. Real multipart checks accepted small, 3 MB and 8 MB files, rejected oversized files and verified temporary-file cleanup.
+- OCR fallback: All 15 behavior checks passed. Previously recorded concern-worker validation passed all 27 tests; this update does not change the AI models or establish new recognition accuracy.
 
 INSTALLATION
 
-- Existing installations: Keep the database and application encryption key, back up records and apply pending migrations for email-code storage. Do not reset or reseed existing records.
+- Existing installations: Keep the database, application encryption key and private storage, back up records and apply pending migrations, including 2026_10_21_000120_add_study_load_submissions. Do not reset or reseed existing records.
+- Development server: Restart the application server after updating so the private upload directory and upload limits take effect. The included development launcher uses the same application server command.
 - Mail: Configure a working sender before requiring verification for real accounts. The example log transport does not deliver email.
 - Local models: Follow the separate setup instructions. Model weights, private records and training experiments are excluded from the repository.

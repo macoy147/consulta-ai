@@ -39,7 +39,7 @@ npm run copy-pdf-assets
 
 The copy script enforces the pinned package version and records file hashes in `public/vendor/pdfjs/manifest.json`. Keep the generated runtime assets and license together when publishing the application. `npm run copy-assets` rebuilds the separately bundled Tesseract assets.
 
-The OCR pages accept PDF, JPG, PNG and WebP files up to 8 MB. Images are limited to 24 megapixels; PDFs must be unlocked and contain 1-20 pages. Select one PDF page for recognition; results are not automatically merged across pages. Standard processes the rendered page in the browser. With optional TrOCR, only its prepared image is sent to the application's local model service, never the original PDF. OCR results remain private unverified drafts and do not change academic records or scheduling permissions.
+The OCR pages accept PDF, JPG, PNG and WebP files up to 8 MB. Images are limited to 24 megapixels; PDFs must be unlocked and contain 1-20 pages. Select one PDF page for recognition; results are not automatically merged across pages. Standard processes the rendered page in the browser. During recognition with optional TrOCR, only the prepared image is sent to the application's local model service. Saved OCR results remain private unverified drafts and do not change academic records or scheduling permissions. Students can separately attach the original document in **Study load** and submit the reviewed draft for Administrator verification.
 
 ## New installation
 
@@ -54,7 +54,11 @@ Use these steps for a new, empty checkout:
 
 On other platforms, start the application with `php artisan serve --host=127.0.0.1 --port=8002`. The local reminder worker requires a separate scheduler.
 
-The Windows launcher checks database/storage isolation and starts the appointment reminder worker. Its local PHP server uses app-specific 8 MB upload / 10 MB request limits and a 240-second request budget for optional TrOCR and recorded transcription. It does not change global PHP settings or reset/reseed records. For an existing installation, retain the database and encryption key, back up records, and apply only the required migrations.
+The Windows launcher checks database/storage isolation and starts the appointment reminder worker. Both the launcher and `php artisan serve` use the application's server command, which creates a writable `storage/app/private/php-uploads` directory and applies an 8 MB upload limit, 10 MB request limit and 240-second request budget. These settings belong to the local PHP server process and do not change global PHP configuration. Restart an existing development server after updating. Other web servers require their own writable PHP upload directory and matching upload/request limits.
+
+For an existing installation, retain the database, application encryption key and private storage, back up records, and apply pending migrations with `php artisan migrate`. Do not reset or reseed existing records. Migration `2026_10_21_000120_add_study_load_submissions` adds two nullable fields to the existing `study_loads` table; it creates no new table and does not automatically submit or verify older drafts.
+
+Administrator approval requires the account's normalized full name and eight-digit student ID, the current academic term, exact class EDP codes, subjects, complete meeting schedules and instructor assignments to match. Maintain these references through **Academic routing data** before verifying submissions. The new submission workflow has passed isolated local checks; native MySQL acceptance of this increment remains pending.
 
 The same reminder command also checks published action-plan tasks and office follow-up dates. Intake assignment and account recovery add two tables: `intake_routes` and `password_reset_tokens`. Existing academic/case records are preserved. Administrator → Academic routing data → Intake recipients configures new non-subject routing; Users & roles manages Student, Faculty, Dean and Guidance/SAO accounts.
 

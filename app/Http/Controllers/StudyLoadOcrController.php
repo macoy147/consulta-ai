@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use App\Services\StudyLoadOcrParser;
 use App\Services\TrOcrReader;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
@@ -71,6 +73,7 @@ class StudyLoadOcrController extends Controller
             'subjects.*' => ['required', 'array:'.implode(',', array_keys(StudyLoadOcrParser::SUBJECT_LIMITS))],
             'raw_text' => ['required', 'string', 'max:40000'],
             'is_sample' => ['required', 'boolean'],
+            'truncated' => ['sometimes', 'boolean'],
             'reader' => ['sometimes', 'string', 'in:tesseract,trocr,unknown'],
             'review_confirmed' => ['required', 'boolean', 'accepted'],
         ];
@@ -99,21 +102,29 @@ class StudyLoadOcrController extends Controller
             return $subject;
         }, array_values($validated['subjects']));
 
+        $parsed = app(StudyLoadOcrParser::class)->parse($validated['raw_text']);
+        $overflow = collect($parsed['warnings'] ?? [])->contains(fn ($warning) => str_starts_with($warning, 'Only the first 40 subject rows'));
         $draft = [
             'fields' => $fields,
             'subjects' => $subjects,
             'raw_text' => $validated['raw_text'],
-            'is_sample' => (bool) $validated['is_sample'],
+            'is_sample' => (bool) $validated['is_sample'] || (bool) preg_match('/FICTIONAL SAMPLE|SAMPLE STUDY LOAD/i', $validated['raw_text']),
+            'truncated' => (bool) ($validated['truncated'] ?? false) || $overflow,
             'reader' => $validated['reader'] ?? 'unknown',
             'verified' => false,
             'saved_at' => now()->toIso8601String(),
         ];
-        $saved = Storage::disk('local')->put($path, json_encode($draft, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE), ['visibility' => 'private']);
+        $saved = DB::transaction(function () use ($request, $path, $draft): bool {
+            $student = User::whereKey($request->user()->getKey())->lockForUpdate()->first();
+            abort_unless($student && $student->isStudent() && $student->account_status === 'active', 403);
+
+            return Storage::disk('local')->put($path, json_encode($draft, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE), ['visibility' => 'private']);
+        });
         if (! $saved) {
             return response()->json(['message' => 'The draft could not be saved. Please try again.'], 500);
         }
 
-        return response()->json(['draft' => $draft]);
+        return response()->json(['draft' => $draft])->header('Cache-Control', 'no-store');
     }
 
     private function draftPath(Request $request): string

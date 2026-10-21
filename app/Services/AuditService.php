@@ -13,6 +13,7 @@ class AuditService
         'account.password_reset', 'account.email_verified', 'academic.intake_updated', 'academic.adviser_updated',
         'academic.term_created', 'academic.term_updated', 'academic.subject_created', 'academic.subject_updated',
         'academic.offering_created', 'academic.offering_updated', 'academic.instructor_assigned', 'academic.enrollment_verified',
+        'academic.study_load_submitted', 'academic.study_load_approved', 'academic.study_load_returned',
         'availability.created', 'availability.deleted', 'request.created', 'note.created',
         'request.clarification_requested', 'request.clarification_responded', 'request.clarification_cancelled',
         'case.appointment_proposed', 'case.appointment_replaced', 'case.appointment_confirmed', 'case.reschedule_requested',
