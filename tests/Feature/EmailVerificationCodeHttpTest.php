@@ -71,7 +71,7 @@ class EmailVerificationCodeHttpTest extends TestCase
         Notification::assertSentTo($linkUser, AccountVerifyEmail::class);
         Notification::assertNotSentTo($linkUser, AccountVerifyEmailCode::class);
         $this->assertDatabaseCount('email_verification_challenges', 1);
-        $this->get(route('verification.notice'))->assertOk()->assertSee('Send verification email')
+        $this->get(route('verification.notice'))->assertOk()->assertSee('Verify now')
             ->assertDontSee('name="verification_code"', false);
         $fixturePolicy = require base_path('config/authentication.php');
         $this->assertSame('link', $fixturePolicy['email_verification_method']);

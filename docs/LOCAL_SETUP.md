@@ -72,7 +72,37 @@ AUTH_EMAIL_VERIFICATION_METHOD=code
 AUTH_REQUIRE_VERIFIED_EMAIL=true
 ```
 
-Configure a supported mail transport and valid sender, then verify delivery to an address you control. The example `MAIL_MAILER=log` and placeholder sender are unavailable for account email. Without working delivery, new unverified accounts remain at verification; a mail outage never disables the access requirement. Existing users are not automatically marked verified.
+### Capstone exhibit: signed-link profile
+
+The approved capstone-exhibit profile uses Laravel's signed verification link and keeps verification required:
+
+```dotenv
+AUTH_EMAIL_ENABLED=true
+AUTH_EMAIL_VERIFICATION_METHOD=link
+AUTH_REQUIRE_VERIFIED_EMAIL=true
+```
+
+These are exhibit-specific overrides. They do not change the checked-in source or new-install defaults above. Link verification uses the existing `users.email_verified_at` field and does not depend on the numeric-code `email_verification_challenges` table or migration `2026_09_28_000110`. Keep the account's existing active/inactive state separate from email verification.
+
+For Mailjet SMTP, configure the exhibit's private environment or secret store (not a committed `.env` file) with the public HTTPS application URL, a verified sender, and the provider's SMTP settings:
+
+```dotenv
+APP_URL=https://<approved-exhibit-host>
+MAIL_MAILER=smtp
+MAIL_SCHEME=smtp
+MAIL_HOST=in-v3.mailjet.com
+MAIL_PORT=587
+MAIL_USERNAME=<Mailjet SMTP/API key>
+MAIL_PASSWORD=<Mailjet SMTP secret key>
+MAIL_FROM_ADDRESS=<verified-sender-address>
+MAIL_FROM_NAME="CONSULTA.AI"
+```
+
+In the Mailjet account, enable SMTP sending, obtain the SMTP/API key and secret key from the account's SMTP/API settings, and verify the sender address or domain before use. Port 587 uses SMTP with STARTTLS; confirm the current endpoint, port, authentication values, sender requirements, and account permissions in the Mailjet dashboard and its [SMTP configuration documentation](https://documentation.mailjet.com/hc/en-us/articles/360043229473-How-to-configure-your-SMTP-parameters). Do not use a personal Gmail address as the sender unless Mailjet accepts and verifies it; personal Gmail recipient addresses are acceptable for the exhibit.
+
+The application only checks that its selected mailer has an accepted transport, a nonempty SMTP host, and a valid non-placeholder sender. It does not validate SMTP credentials, STARTTLS, reachability, Mailjet acceptance, or inbox receipt. Test only with an authorized controlled inbox before judges use the exhibit. Never paste SMTP credentials into source control, logs, screenshots, or this guide.
+
+The sample `MAIL_MAILER=log` and placeholder sender are unavailable for account email. With the exhibit's required-verification setting, a mail outage leaves new accounts unverified and protected workflows blocked; it does not silently waive the access requirement. Existing users are not automatically marked verified.
 
 The existing local development copy explicitly preserves its prior email-disabled, verification-optional, signed-link configuration until sender setup and rollout are completed. Those local overrides do not describe the new-install defaults. For a deliberately offline fictional demonstration, explicit `AUTH_EMAIL_ENABLED=false` and `AUTH_REQUIRE_VERIFIED_EMAIL=false` overrides allow access without asserting that the accounts were verified. Keep that demonstration profile separate from a deployment requiring verified accounts, and do not send messages to the seeded fictional addresses.
 

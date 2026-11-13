@@ -26,7 +26,9 @@
             <a class="btn btn-outline-dark" href="{{ route('login') }}">Sign in</a>
             <a class="btn btn-charcoal" href="{{ route('register') }}">Student registration</a>
         @else
-            <a class="btn btn-charcoal" href="{{ route('dashboard.redirect') }}">Open dashboard</a>
+            @if(! request()->routeIs('verification.notice') || ! app(\App\Services\AccountEmailService::class)->verificationRequired() || auth()->user()->hasVerifiedEmail())
+                <a class="btn btn-charcoal" href="{{ route('dashboard.redirect') }}">Open dashboard</a>
+            @endif
         @endguest
     </nav>
 </header>
