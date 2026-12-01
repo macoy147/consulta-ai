@@ -4,7 +4,7 @@ CONSULTA.AI is a web-based consultation management system for students, faculty,
 
 Version 3.0 includes student and faculty document OCR, verified academic profiles, email-code verification, local concern-analysis previews and recorded consultation transcription. Reviewed drafts, student time preferences, assigned office assessment review and dated reminders support consultation scheduling, documentation and follow-up.
 
-[Installation](docs/LOCAL_SETUP.md) · [Testing guide](docs/DEMONSTRATION_CHECKLIST.md) · [Version 2.0 baseline](https://github.com/TagoJustin/Capstone-Project-CONSULTA.AI/tree/v2.0.1)
+[Installation](docs/LOCAL_SETUP.md) · [Testing guide](docs/DEMONSTRATION_CHECKLIST.md) · [Version 2.0 baseline](https://github.com/tanocarlfrance-debug/Capstone-Project-CONSULTA.AI/tree/v2.0.1)
 
 Active development uses `main` in the private [project repository](https://github.com/tanocarlfrance-debug/Capstone-Project-CONSULTA.AI). Earlier version branches, feature checkpoints and milestone tags retain the original development history. New feature work should branch from `main`.
 

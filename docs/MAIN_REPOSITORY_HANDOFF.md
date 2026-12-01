@@ -1,6 +1,6 @@
 # Main development repository
 
-December 1, 2026. Version 3.0 source is prepared for the private repository [tanocarlfrance-debug/Capstone-Project-CONSULTA.AI](https://github.com/tanocarlfrance-debug/Capstone-Project-CONSULTA.AI), with `main` as the development branch. Publication verification is recorded in the private execution evidence and Git references; this handoff does not establish deployment or production acceptance.
+December 1, 2026. Version 3.0 source is published in the private repository [tanocarlfrance-debug/Capstone-Project-CONSULTA.AI](https://github.com/tanocarlfrance-debug/Capstone-Project-CONSULTA.AI), with `main` as the development branch. GitHub confirmed private visibility and `main` as the default branch. This checkout is connected on `main`, tracking `origin/main`. This handoff does not establish deployment or production acceptance.
 
 ## Source and history
 
@@ -35,3 +35,13 @@ New clones should open the default `main` branch. Follow [local setup](LOCAL_SET
 Keep original contributors' history intact. Use new feature branches from `main`, run appropriate isolated checks, and avoid force-pushing preserved branches or tags. Review [current readiness](READINESS_PLAN.md) before claiming a deployment or broader manuscript acceptance.
 
 Private publication evidence is under `.tmp/github-main-20261201/`, including source inventories, staged privacy checks, before/after references and repository API verification. Tokens, passwords and private account records must never be printed or committed as evidence.
+
+## Publication verification
+
+The source-import commit is `5bfc71a120c85eec337116feb9e72bd8887b20ef`. GitHub API and Git checks confirmed the expected main source, seven unchanged historical branch heads and both unchanged milestone tags. The original repository's full branch/tag map and the earlier own repository's main hash remained unchanged. No force push, tag replacement or original-repository default change occurred.
+
+The explicit source inventory contains 1,179 files (approximately 49 MB), excluding runtime/private data and generated Python caches. A bounded current-source scan and a scan of 1,740 original reachable blobs found no current local secret value or checked token/private-key pattern in the published tree/history. These checks are not an exhaustive historical secret audit. The working key had been present in the local `.env.example`; it was cleared from the example before committing and was absent from the original reachable blobs checked. The working `.env`, key and encrypted records were not changed.
+
+Byte-preserving attributes retained all 200 included concern-research/priority-runtime files and the research evidence audit through commit and fresh checkout. Archived whitespace was left intact; only trailing whitespace on five test fixture lines and one test-bootstrap EOF was cleaned. The prepublication isolated regression passed **162 tests / 1,447 assertions**, with zero errors, failures or skips. Six mocked Python runtime-contract tests passed from the fresh checkout. No model inference or Final90 evaluation was performed.
+
+A prior sandbox-only local checkout attempt was blocked by Git's Windows signal-pipe permission; the successful approved retry and all execution evidence are retained privately. The earlier complete 1,559-test result remains the application baseline; counts overlap and are not summed. Browser acceptance, SMTP delivery, working migrations and production rollout remain outside this publication result.

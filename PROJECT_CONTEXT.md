@@ -1,8 +1,8 @@
 # CONSULTA.AI version checkpoint
 
-## December 1, 2026: private main-repository preparation
+## December 1, 2026: private main repository established
 
-The current version-3.0 source is prepared for `tanocarlfrance-debug/Capstone-Project-CONSULTA.AI`, a new private repository with development on `main`. Original version/feature branch histories and v2 milestone tags retain their object IDs; the original repository and earlier `Consulta-AI` repository are not overwritten. Publication state is verified separately through the Git/API execution record. New feature work should start from the current `main`, rather than an older preserved branch.
+The current version-3.0 source is published in `tanocarlfrance-debug/Capstone-Project-CONSULTA.AI`, a new private repository whose verified default branch is `main`. This working checkout tracks `origin/main`. Original version/feature branch histories and v2 milestone tags retain their object IDs; the original repository and earlier `Consulta-AI` repository are not overwritten. Git/API checks confirmed all imported references and the unchanged original repositories. Publication review passed 162 tests / 1,447 assertions and six mocked runtime checks; a fresh checkout preserved all 200 frozen-file hashes. The example application key was cleared while the working key stayed unchanged. New feature work should start from the current `main`, rather than an older preserved branch.
 
 Working credentials, keys, MySQL records, private storage, installed models and temporary email-review configuration remain local and excluded. Source defaults retain email verification; the authorized local exception remains documented. Frozen priority/Final90 content uses byte-preserving Git attributes. No model run, working database action or production-readiness claim is part of publication. See [MAIN_REPOSITORY_HANDOFF.md](docs/MAIN_REPOSITORY_HANDOFF.md).
 
