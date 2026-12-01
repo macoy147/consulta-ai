@@ -56,7 +56,7 @@ class DeanIntakeReviewTest extends TestCase
 
     public function test_actual_urgent_intake_requires_review_before_ordinary_state_progression(): void
     {
-        $this->assertSame('Urgent', $this->record->priority);
+        $this->assertNull($this->record->priority);
         $this->assertSame('Urgent', $this->record->triageLog->suggested_priority);
         $this->assertSame($this->dean->id, $this->case->assigned_user_id);
         $before = $this->snapshot();
@@ -78,7 +78,7 @@ class DeanIntakeReviewTest extends TestCase
 
     public function test_override_synchronizes_priority_and_records_old_new_facts_without_rerouting(): void
     {
-        $category = $this->record->concern_category_id;
+        $category = $this->record->triageLog->suggested_category_id;
         $this->reviews->review($this->case, $this->dean,
             $this->payload(['decision' => 'modified', 'priority' => 'High', 'review_notes' => 'Fictional owner reviewed the current urgency.']));
         $record = $this->record->fresh();
@@ -92,7 +92,7 @@ class DeanIntakeReviewTest extends TestCase
         $this->assertSame($this->dean->id, $case->assigned_user_id);
         $event = CaseEvent::where('consultation_case_id', $case->id)->where('event_type', 'assessment_modified')->sole();
         $this->assertSame('case_team', $event->visibility_scope);
-        $this->assertSame('Urgent', data_get($event->metadata, 'assessment_review.before.request_priority'));
+        $this->assertNull(data_get($event->metadata, 'assessment_review.before.request_priority'));
         $this->assertSame('High', data_get($event->metadata, 'assessment_review.after.request_priority'));
         $this->assertSame('High', data_get($event->metadata, 'assessment_review.after.case_priority'));
         $this->assertSame($this->dean->id, data_get($event->metadata, 'assessment_review.after.reviewed_by'));
@@ -240,7 +240,12 @@ class DeanIntakeReviewTest extends TestCase
 
     public function test_manual_case_without_assessment_remains_usable(): void
     {
-        $this->record->triageLog->delete();
+        // A manual legacy case has no automated-origin marker or assessment.
+        $manual = $this->record->replicate();
+        $manual->forceFill(['request_number' => 'CR-MANUAL-FIXTURE', 'initiation_source' => null, 'initiated_by' => null, 'priority' => 'Normal'])->save();
+        $case = $this->case->replicate();
+        $case->forceFill(['case_number' => 'CASE-MANUAL-FIXTURE', 'consultation_request_id' => $manual->id, 'priority' => 'Normal'])->save();
+        $this->record = $manual; $this->case = $case;
         $this->advance();
         $this->assertSame('in_progress', $this->case->fresh()->case_status);
     }
@@ -252,7 +257,7 @@ class DeanIntakeReviewTest extends TestCase
     }
 
     #[DataProvider('legacyInconsistencies')]
-    public function test_unreviewable_legacy_record_keeps_prior_progression_without_reconciliation(string $state): void
+    public function test_inconsistent_pending_record_blocks_progression_without_reconciliation(string $state): void
     {
         $academic = ConcernCategory::where('category_code', 'subject_consultation')->value('id');
         match ($state) {
@@ -269,8 +274,10 @@ class DeanIntakeReviewTest extends TestCase
         $requestBefore = $this->record->fresh()->getAttributes();
         $assessmentBefore = $this->record->fresh()->triageLog->getAttributes();
         $ownerBefore = [$this->case->fresh()->assigned_user_id, $this->case->fresh()->assigned_role];
-        $this->advance();
-        $this->assertSame('in_progress', $this->case->fresh()->case_status);
+        try { $this->advance(); $this->fail('Pending assessment must block progression.'); }
+        catch (ValidationException $error) { $this->assertArrayHasKey('case_status', $error->errors()); }
+        catch (HttpException $error) { $this->assertSame(403, $error->getStatusCode()); }
+        $this->assertSame('open', $this->case->fresh()->case_status);
         $this->assertSame($requestBefore, $this->record->fresh()->getAttributes());
         $this->assertSame($assessmentBefore, $this->record->fresh()->triageLog->getAttributes());
         $this->assertSame($ownerBefore, [$this->case->fresh()->assigned_user_id, $this->case->fresh()->assigned_role]);
@@ -290,7 +297,7 @@ class DeanIntakeReviewTest extends TestCase
         $this->refused(fn () => $this->advance(), 403);
     }
 
-    public function test_pending_assessment_does_not_block_private_documentation_or_explicit_referral(): void
+    public function test_pending_assessment_allows_private_documentation_and_explicit_safety_handoff(): void
     {
         $this->actingAs($this->dean)->post(route('workflow.cases.notes.store', $this->case), [
             'note_type' => 'general', 'visibility_scope' => 'restricted', 'title' => 'Fictional private note',
@@ -300,6 +307,8 @@ class DeanIntakeReviewTest extends TestCase
         $this->post(route('workflow.cases.referrals.store', $this->case), [
             'target_role' => User::ROLE_GUIDANCE_SAO, 'target_user_id' => $recipient->id,
             'reason' => 'Fictional responsibility review requested.', 'minimum_necessary_summary' => 'Fictional minimum context.',
+            'safety_exception' => true, 'safety_reason' => 'Fictional immediate safety handoff is necessary.',
+            'safety_procedure' => 'Fictional institutional procedure S-1', 'assessment_revision' => $this->assessmentRevision($this->record),
         ])->assertSessionHasNoErrors();
         $this->assertSame('referred', $this->case->fresh()->case_status);
         $this->assertSame('pending', $this->record->fresh()->triageLog->review_status);
@@ -312,7 +321,7 @@ class DeanIntakeReviewTest extends TestCase
     public function test_faculty_rejection_keeps_its_existing_reasoned_disposition(): void
     {
         $record = ConsultationRequest::where('request_number', 'CR-DEMO-001')->firstOrFail();
-        $this->actingAs($record->faculty)->post(route('faculty.requests.reject', $record), [
+        $this->actingAs($record->faculty)->post(route('faculty.requests.reject', $record), ['assessment_revision' => $this->assessmentRevision($record),
             'reason' => 'Fictional reason for declining this request.', 'clarification_id' => 0, 'clarification_revision' => 0,
         ])->assertSessionHasNoErrors();
         $this->assertSame('rejected', $record->fresh()->request_status);
@@ -443,7 +452,7 @@ class DeanIntakeReviewTest extends TestCase
         $this->actingAs($this->dean)->post(route('dean.cases.assessment.review', $facultyCase), $this->payload())->assertForbidden();
     }
 
-    public function test_existing_appointment_history_keeps_its_lifecycle_without_assessment_reconciliation(): void
+    public function test_existing_appointment_history_does_not_bypass_pending_review(): void
     {
         $payload = $this->payload();
         $meeting = AppointmentSchedule::create(['consultation_case_id' => $this->case->id,
@@ -452,16 +461,15 @@ class DeanIntakeReviewTest extends TestCase
             'mode' => 'Face-to-face', 'location_or_link' => 'Fictional office',
             'status' => 'completed', 'completed_at' => now()->subHour()]);
         $this->case->update(['current_appointment_id' => $meeting->id]);
-        $this->assertNull($this->reviews->forCase($this->case->fresh(), $this->dean));
+        $this->assertNotNull($this->reviews->forCase($this->case->fresh(), $this->dean));
         $this->refused(fn () => $this->reviews->review($this->case, $this->dean, $payload), 409);
-        app(CaseLifecycleService::class)->updateCase($this->case->fresh(), $this->dean,
-            'in_progress', null, $meeting->revision, $meeting->id);
-        $this->assertSame('in_progress', $this->case->fresh()->case_status);
+        try { app(CaseLifecycleService::class)->updateCase($this->case->fresh(), $this->dean, 'in_progress', null, $meeting->revision, $meeting->id); $this->fail('Pending assessment cannot progress.'); }
+        catch (ValidationException $error) { $this->assertArrayHasKey('case_status', $error->errors()); }
         $this->assertSame('pending', $this->record->fresh()->triageLog->review_status);
         $this->assertNull($this->record->fresh()->reviewed_at);
     }
 
-    public function test_resolved_referral_history_keeps_legacy_progression_without_marking_reviewed(): void
+    public function test_resolved_referral_history_still_requires_owner_validation(): void
     {
         $payload = $this->payload();
         $recipient = User::where('email', 'guidance@consulta.ai')->firstOrFail();
@@ -469,9 +477,10 @@ class DeanIntakeReviewTest extends TestCase
             'referred_by' => $this->dean->id, 'target_role' => User::ROLE_GUIDANCE_SAO, 'target_user_id' => $recipient->id,
             'reason' => 'Fictional completed office support.', 'minimum_necessary_summary' => 'Fictional minimum context.',
             'status' => 'resolved', 'referred_at' => now()->subDay()]);
-        $this->assertNull($this->reviews->forCase($this->case->fresh(), $this->dean));
+        $this->assertNotNull($this->reviews->forCase($this->case->fresh(), $this->dean));
         $this->refused(fn () => $this->reviews->review($this->case, $this->dean, $payload), 409);
-        $this->advance();
+        try { $this->advance(); $this->fail('Pending assessment cannot progress.'); }
+        catch (ValidationException $error) { $this->assertArrayHasKey('case_status', $error->errors()); }
         $this->assertSame('pending', $this->record->fresh()->triageLog->review_status);
         $this->assertNull($this->record->fresh()->reviewed_at);
     }

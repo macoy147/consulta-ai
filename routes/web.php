@@ -17,6 +17,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [AuthController::class, 'landing'])->name('landing');
 
 Route::middleware('guest')->group(function () {
+    Route::get('/student/login', [AuthController::class, 'showLogin'])->name('student.login');
+    Route::get('/staff/login', [AuthController::class, 'showLogin'])->name('staff.login');
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
@@ -89,6 +91,9 @@ Route::middleware(['auth', 'active', 'auth.session', \App\Http\Middleware\Ensure
         Route::post('/requests/{consultationRequest}/clarifications', [ClarificationController::class, 'ask'])->middleware('throttle:20,1')->name('requests.clarifications.ask');
         Route::post('/requests/{consultationRequest}/clarifications/{clarification}/cancel', [ClarificationController::class, 'cancel'])->middleware('throttle:20,1')->name('requests.clarifications.cancel');
         Route::post('/requests/{consultationRequest}/analyze', \App\Http\Controllers\ConcernAnalysisController::class)->middleware('throttle:6,1')->name('requests.analyze');
+        Route::get('/requests/{consultationRequest}/priority-analysis', [\App\Http\Controllers\PriorityAiController::class, 'show'])->name('requests.priority.show');
+        Route::post('/requests/{consultationRequest}/priority-analysis', [\App\Http\Controllers\PriorityAiController::class, 'analyze'])->middleware('throttle:6,1')->name('requests.priority.analyze');
+        Route::post('/requests/{consultationRequest}/priority-review', [\App\Http\Controllers\PriorityAiController::class, 'review'])->middleware('throttle:10,1')->name('requests.priority.review');
         Route::post('/requests/{consultationRequest}/accept', [ProposalDemoController::class, 'acceptSuggestion'])->name('requests.accept');
         Route::post('/requests/{consultationRequest}/review', [ProposalDemoController::class, 'review'])->name('requests.review');
         Route::post('/requests/{consultationRequest}/propose', [ProposalDemoController::class, 'propose'])->name('requests.propose');

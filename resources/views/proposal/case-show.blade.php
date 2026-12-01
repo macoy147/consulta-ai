@@ -22,7 +22,7 @@
             <div class="section-title"><h2>{{ $canViewFull ? 'Consultation case' : 'Referred case' }}</h2></div>
             <div class="detail-grid">
                 <div class="detail-item"><span>Student</span><strong>{{ $case->student?->name }}</strong></div>
-                <div class="detail-item"><span>Priority</span><strong>{{ \App\Support\PriorityLabel::display($case->priority) }}</strong></div>
+                <div class="detail-item"><span>Validated priority</span><strong>{{ $case->validatedPriority() ? \App\Support\PriorityLabel::display($case->validatedPriority()) : 'Pending review' }}</strong></div>
                 <div class="detail-item"><span>Opened</span><strong>{{ \App\Support\SchoolTime::display($case->opened_at, 'M d, Y g:i A') }}</strong></div>
                 @if($canViewFull)
                     <div class="detail-item"><span>Request</span><strong>{{ $case->request?->request_number }}</strong></div>
@@ -31,6 +31,9 @@
                 @endif
             </div>
             @if($canViewFull)<div class="form-section mt-3"><div class="form-section-title">Concern</div><p class="mb-0">{{ $case->request?->concern_description }}</p></div>@endif
+            @if($canViewFull && $u->isFaculty() && (int) $case->request?->assigned_faculty_id === (int) $u->id)
+                <a class="btn btn-outline-charcoal mt-3" href="{{ route('faculty.requests.show', $case->request) }}#priority-ai-review">Review academic priority</a>
+            @endif
         </section>
         @include('proposal.partials.guidance-intake-review')
         @include('proposal.partials.dean-intake-review')
@@ -160,6 +163,7 @@
                     <label for="referral-office" class="form-label">Target office (optional)</label><input id="referral-office" name="target_office" class="form-control mb-3" maxlength="255" value="{{ old('target_office') }}">
                     <label for="referral-reason" class="form-label">Reason</label><textarea id="referral-reason" name="reason" class="form-control mb-3" rows="3" minlength="5" maxlength="2000" required>{{ old('reason') }}</textarea>
                     <label for="referral-summary" class="form-label">Minimum necessary summary</label><textarea id="referral-summary" name="minimum_necessary_summary" class="form-control" rows="3" minlength="5" maxlength="3000" required>{{ old('minimum_necessary_summary') }}</textarea>
+                    @include('proposal.partials.hitl-safety-handoff')
                     <button class="btn btn-outline-charcoal mt-3">Create referral</button>
                 </form>
             </section>

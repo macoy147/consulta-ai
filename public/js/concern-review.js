@@ -14,7 +14,7 @@
     const warning = find('warning');
     const fields = {
         category: form.elements.namedItem('concern_category_id'),
-        priority: form.elements.namedItem('priority'),
+        priority: document.getElementById('concern-review-priority'),
         notes: form.elements.namedItem('review_notes'),
     };
     const initial = Object.fromEntries(Object.entries(fields).map(([name, field]) => [name, field.value]));
@@ -204,7 +204,7 @@
         updateUse();
         if (use.disabled) return;
         fields.category.value = String(suggestion.category.id);
-        fields.priority.value = suggestion.priority.label;
+        if (!fields.priority.disabled) fields.priority.value = suggestion.priority.label;
         applied = true;
         document.getElementById('concern-review-details').open = true;
         fields.notes.focus();

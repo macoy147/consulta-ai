@@ -44,6 +44,7 @@ class ExpandedWorkflowTest extends TestCase
         $faculty = User::where('email', 'faculty@consulta.ai')->firstOrFail();
         $dean = User::where('email', 'dean@consulta.ai')->firstOrFail();
         $case = ConsultationCase::where('case_number', 'CASE-DEMO-001')->firstOrFail();
+        $this->approveIntakeFixture($case->request);
 
         $this->actingAs($faculty)->post(route('workflow.cases.notes.store', $case), [
             'note_type' => 'consultation',

@@ -26,6 +26,7 @@ class RepeatedAppointmentWorkflowTest extends TestCase
         $this->faculty = User::where('email', 'faculty@consulta.ai')->sole();
         $this->student = User::where('email', 'student@consulta.ai')->sole();
         $this->request = ConsultationRequest::where('request_number', 'CR-DEMO-001')->sole();
+        $this->approveIntakeFixture($this->request);
         $this->request->update(['request_status'=>'faculty_review', 'reviewed_at'=>now(),
             'reviewed_by'=>$this->faculty->id, 'faculty_note'=>'Original request note.']);
         $this->case = $this->request->consultationCase;

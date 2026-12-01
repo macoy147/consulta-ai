@@ -88,18 +88,22 @@ class VerifiedRoutingTest extends TestCase
     {
         $request = ConsultationRequest::firstOrFail();
         $this->actingAs($request->faculty);
-        $data = ['concern_category_id' => $request->concern_category_id, 'priority' => 'High', 'review_notes' => 'Verified academic concern needs prompt follow-up.'];
+        $data = ['assessment_revision' => $this->assessmentRevision($request), 'concern_category_id' => $request->concern_category_id, 'priority' => 'High', 'review_notes' => 'Verified academic concern needs prompt follow-up.'];
         foreach (['completed', 'cancelled', 'rejected', 'schedule_proposed', 'appointment_confirmed', 'reschedule_requested'] as $status) {
             $request->update(['request_status' => $status]);
-            $this->post(route('faculty.requests.accept', $request))->assertUnprocessable();
+            $this->post(route('faculty.requests.accept', $request), ['assessment_revision' => $this->assessmentRevision($request)])->assertUnprocessable();
             $this->post(route('faculty.requests.review', $request), $data)->assertUnprocessable();
-            $this->post(route('faculty.requests.reject', $request), ['reason' => 'Recorded reason'])->assertUnprocessable();
+            $this->post(route('faculty.requests.reject', $request), ['assessment_revision' => $this->assessmentRevision($request), 'reason' => 'Recorded reason'])->assertUnprocessable();
             $this->assertSame($status, $request->fresh()->request_status);
         }
+        $this->travel(2)->seconds(); // Exercise the updated_at boundary deterministically.
         $request->update(['request_status' => 'submitted']);
         $welfare = \App\Models\ConcernCategory::where('category_code', 'student_welfare')->value('id');
         $this->post(route('faculty.requests.review', $request), array_replace($data, ['concern_category_id' => $welfare]))->assertSessionHasErrors('concern_category_id');
-        $this->post(route('faculty.requests.review', $request), $data)->assertSessionHasNoErrors();
+        // The simulated status changes invalidate the earlier HITL fingerprint, even
+        // when restoring submitted. A current form must bind the new updated_at value.
+        $data['assessment_revision'] = $this->assessmentRevision($request);
+        $this->post(route('faculty.requests.review', $request), $data)->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame('High', $request->fresh()->priority);
         $this->assertSame('High', $request->consultationCase->fresh()->priority);
     }
@@ -161,7 +165,7 @@ class VerifiedRoutingTest extends TestCase
             $this->actingAs($faculty)->get(route($route))->assertOk()->assertDontSee($request->concern_title);
         }
         $this->get(route('faculty.requests.show', $request))->assertForbidden();
-        $this->post(route('faculty.requests.accept', $request))->assertForbidden();
+        $this->post(route('faculty.requests.accept', $request), ['assessment_revision' => $this->assessmentRevision($request)])->assertForbidden();
         $this->post(route('faculty.requests.propose', $request), ['current_appointment_id' => $request->fresh()->consultationCase?->current_appointment_id ?? 0, 'appointment_revision' => $request->fresh()->appointmentSchedule?->revision ?? 0, 'candidate_key' => '1|202609171300'])->assertForbidden();
     }
 
@@ -183,7 +187,7 @@ class VerifiedRoutingTest extends TestCase
     public function test_reschedule_recommendations_use_the_new_requested_date_and_time(): void
     {
         $request = ConsultationRequest::firstOrFail();
-        $request->update(['reviewed_at' => now(), 'reviewed_by' => $request->assigned_faculty_id, 'request_status' => 'faculty_review']);
+        $this->approveIntakeFixture($request);
         $scheduler = app(SmartSchedulingService::class);
         $slots = $scheduler->recommendSlots($request->fresh(), 100);
         $original = $slots->first();
@@ -198,7 +202,7 @@ class VerifiedRoutingTest extends TestCase
     public function test_a_stale_slot_cannot_double_book_a_provider_or_reschedule_a_closed_request(): void
     {
         $first = ConsultationRequest::firstOrFail();
-        $first->update(['reviewed_at' => now(), 'reviewed_by' => $first->assigned_faculty_id, 'request_status' => 'faculty_review']);
+        $this->approveIntakeFixture($first);
         $second = $first->replicate();
         $second->fill(['request_number' => 'CR-SECOND', 'student_id' => User::where('email', 'student2@consulta.ai')->value('id'), 'study_load_item_id' => null])->save();
         ConsultationCase::create(['case_number' => 'CASE-SECOND', 'consultation_request_id' => $second->id, 'student_id' => $second->student_id, 'assigned_user_id' => $second->assigned_faculty_id, 'assigned_role' => User::ROLE_FACULTY, 'case_status' => 'open', 'priority' => 'Normal', 'opened_at' => now()]);

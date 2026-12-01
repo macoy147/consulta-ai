@@ -63,6 +63,7 @@ class AuditWorkflowTest extends TestCase
     {
         $request = ConsultationRequest::where('request_number','CR-DEMO-001')->firstOrFail();
         $request->update(['request_status'=>'schedule_proposed']);
+        $this->approveIntakeFixture($request);
         $case = $request->consultationCase;
         $case->update(['case_status'=>'scheduled']);
         $appointment = AppointmentSchedule::create(['consultation_case_id'=>$case->id,'meeting_number'=>1,'student_id'=>$request->student_id,

@@ -14,7 +14,7 @@
         <img src="{{ asset('images/consulta-logo.jpg') }}" alt="CONSULTA logo">
         <span><strong>CONSULTA.AI</strong>@if(request()->routeIs('landing'))<small>Consultation, Advising & Case Management</small>@endif</span>
     </a>
-    <nav>
+    <nav aria-label="Public navigation">
         @guest
             @if(request()->routeIs('landing'))
             <a class="public-nav-link" href="{{ route('landing') }}#features">Features</a>
@@ -23,12 +23,10 @@
             @else
             <a class="public-nav-link" href="{{ route('landing') }}">System overview</a>
             @endif
-            <a class="btn btn-outline-dark" href="{{ route('login') }}">Sign in</a>
-            <a class="btn btn-charcoal" href="{{ route('register') }}">Student registration</a>
+            <a class="btn {{ request()->routeIs('student.login', 'register') ? 'btn-charcoal' : 'btn-outline-dark' }}" href="{{ route('student.login') }}" @if(request()->routeIs('student.login')) aria-current="page" @endif>Student sign in</a>
+            <a class="btn {{ request()->routeIs('staff.login') ? 'btn-charcoal' : 'btn-outline-dark' }}" href="{{ route('staff.login') }}" @if(request()->routeIs('staff.login')) aria-current="page" @endif>Staff sign in</a>
         @else
-            @if(! request()->routeIs('verification.notice') || ! app(\App\Services\AccountEmailService::class)->verificationRequired() || auth()->user()->hasVerifiedEmail())
-                <a class="btn btn-charcoal" href="{{ route('dashboard.redirect') }}">Open dashboard</a>
-            @endif
+            <a class="btn btn-charcoal" href="{{ route('dashboard.redirect') }}">Open dashboard</a>
         @endguest
     </nav>
 </header>

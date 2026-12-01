@@ -99,19 +99,20 @@ class FacultyConsultationRequestService
             $category=ConcernCategory::where('category_code',$assessment['category_code'])->where('is_active',true)->sharedLock()->first();
             if(!$category || in_array($category->category_code,['student_welfare','policy_exception'],true))$this->unavailable();
             $record=ConsultationRequest::create(['request_number'=>'PENDING-'.Str::ulid(),'student_id'=>$student->id,'academic_term_id'=>$term->id,
-                'study_load_item_id'=>$state['item']?->id,'assigned_faculty_id'=>$actor->id,'concern_category_id'=>$category->id,
+                'study_load_item_id'=>$state['item']?->id,'assigned_faculty_id'=>$actor->id,'concern_category_id'=>null,
                 'request_type'=>$data['context']==='class'?'subject':'advising','concern_title'=>$data['concern_title'],'concern_description'=>$data['concern_description'],
-                'priority'=>$assessment['priority'],'preferred_mode'=>'Either','request_status'=>'submitted','submitted_at'=>now(),
+                'priority'=>null,'preferred_mode'=>'Either','request_status'=>'submitted','submitted_at'=>now(),
                 'initiation_source'=>'faculty','initiated_by'=>$actor->id]);
             $reference=SchoolTime::now()->format('ymd').'-'.str_pad((string)$record->id,4,'0',STR_PAD_LEFT);
             $record->update(['request_number'=>'CR-'.$reference]);
             RoutingDecision::create(['consultation_request_id'=>$record->id,'target_role'=>User::ROLE_FACULTY,'target_user_id'=>$actor->id,
+                'routing_method'=>'provisional_intake','is_final'=>false,
                 'routing_reason'=>$data['context']==='class'?'Faculty initiated for a student in their current verified class.':'Faculty initiated for their explicitly assigned current-term advisee.',
                 'confidence_score'=>$data['context']==='class'?100:null]);
             AiTriageLog::create(['consultation_request_id'=>$record->id,'assessment_method'=>$assessment['rule'],'suggested_category_id'=>$category->id,
                 'suggested_priority'=>$assessment['priority'],'explanation'=>$assessment['reason']]);
             $case=ConsultationCase::create(['case_number'=>'CASE-'.$reference,'consultation_request_id'=>$record->id,'student_id'=>$student->id,
-                'assigned_user_id'=>$actor->id,'assigned_role'=>User::ROLE_FACULTY,'case_status'=>'open','priority'=>$assessment['priority'],'opened_at'=>now()]);
+                'assigned_user_id'=>$actor->id,'assigned_role'=>User::ROLE_FACULTY,'case_status'=>'open','priority'=>null,'opened_at'=>now()]);
             CaseEvent::create(['consultation_case_id'=>$case->id,'actor_user_id'=>$actor->id,'event_type'=>'faculty_consultation_initiated',
                 'label'=>'Consultation initiated by Faculty','visibility_scope'=>'student_visible','metadata'=>['initiation_source'=>'faculty'],'occurred_at'=>now()]);
             app(NotificationService::class)->requestSubmitted($case);

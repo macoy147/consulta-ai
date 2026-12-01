@@ -60,6 +60,7 @@ class ConcernAnalysisHistoryTest extends TestCase
         $this->negativeSentiment();
         foreach (['Low' => 15, 'Normal' => 35] as $priority => $score) {
             $this->requestRecord->update(['priority' => $priority]);
+        $this->requestRecord->triageLog->update(['suggested_priority' => $priority]);
             $response = $this->analyze()->assertJsonPath('priority.label', $priority)->assertJsonPath('priority.score', $score);
             $this->assertCount(2, $response->json('priority.factors'));
             $this->assertSame($priority, $this->requestRecord->fresh()->priority);
@@ -96,7 +97,7 @@ class ConcernAnalysisHistoryTest extends TestCase
         $this->history($this->faculty, 'open', 3);
         $response = $this->analyze()->assertJsonPath('priority.score', 35)->assertJsonPath('priority.label', 'Normal');
         $this->assertSame([
-            'Current priority: Moderate (20 points).',
+            'Review baseline: Moderate (20 points).',
             'Another accessible case is unresolved (+15).',
         ], $response->json('priority.factors'));
     }
@@ -106,7 +107,7 @@ class ConcernAnalysisHistoryTest extends TestCase
         $this->history($this->faculty, 'closed', 4, 'no_show');
         $response = $this->analyze()->assertJsonPath('priority.score', 40)->assertJsonPath('priority.label', 'Normal');
         $this->assertSame([
-            'Current priority: Moderate (20 points).',
+            'Review baseline: Moderate (20 points).',
             'A recent accessible appointment was missed (+20).',
         ], $response->json('priority.factors'));
     }
@@ -117,7 +118,7 @@ class ConcernAnalysisHistoryTest extends TestCase
         $this->history($this->faculty, 'resolved', 6, 'completed');
         $response = $this->analyze()->assertJsonPath('priority.score', 30)->assertJsonPath('priority.label', 'Normal');
         $this->assertSame([
-            'Current priority: Moderate (20 points).',
+            'Review baseline: Moderate (20 points).',
             'Two or more recent accessible cases (+10).',
         ], $response->json('priority.factors'));
     }
@@ -154,6 +155,7 @@ class ConcernAnalysisHistoryTest extends TestCase
     {
         foreach (['High' => 60, 'Urgent' => 100] as $priority => $score) {
             $this->requestRecord->update(['priority' => $priority]);
+        $this->requestRecord->triageLog->update(['suggested_priority' => $priority]);
             $this->analyze()->assertJsonPath('priority.label', $priority)->assertJsonPath('priority.score', $score);
         }
     }
@@ -167,7 +169,7 @@ class ConcernAnalysisHistoryTest extends TestCase
             ->assertJsonPath('priority.label', 'Normal')->assertJsonPath('usable_category', false)
             ->assertJsonPath('category.uncertain', true)->assertJsonPath('truncated', true);
         $this->assertSame([
-            'Current priority: Moderate (20 points).',
+            'Review baseline: Moderate (20 points).',
             'Another accessible case is unresolved (+15).',
         ], $response->json('priority.factors'));
     }
@@ -175,6 +177,7 @@ class ConcernAnalysisHistoryTest extends TestCase
     public function test_score_cap_does_not_turn_an_existing_high_priority_into_urgent(): void
     {
         $this->requestRecord->update(['priority' => 'High']);
+        $this->requestRecord->triageLog->update(['suggested_priority' => 'High']);
         $this->negativeSentiment();
         $this->history($this->faculty, 'open', 2, 'no_show');
         $this->history($this->faculty, 'open', 3, 'completed');

@@ -43,6 +43,7 @@ class PriorityPresentationTest extends TestCase
 
     public function test_active_request_and_case_pages_display_moderate_without_changing_normal_records_or_styles(): void
     {
+        $this->approveIntakeFixture($this->requestRecord);
         $before = $this->recordSnapshot();
         $case = $this->requestRecord->consultationCase;
         foreach ([
@@ -77,7 +78,7 @@ class PriorityPresentationTest extends TestCase
             ->assertSee('priority-normal', false);
         $review = $this->get(route('faculty.requests.show', $this->requestRecord))->assertOk();
         $this->assertMatchesRegularExpression('/<option value="Normal"[^>]*>Moderate<\/option>/', $review->getContent());
-        $this->post(route('faculty.requests.review', $this->requestRecord), [
+        $this->post(route('faculty.requests.review', $this->requestRecord), ['assessment_revision' => $this->assessmentRevision($this->requestRecord),
             'concern_category_id' => $this->requestRecord->concern_category_id, 'priority' => 'Normal',
             'review_notes' => 'Confirmed the current priority after reviewing the concern.',
         ])->assertSessionHasNoErrors();
@@ -87,19 +88,20 @@ class PriorityPresentationTest extends TestCase
         $this->get(route('faculty.requests.show', $this->requestRecord))->assertOk()->assertSee('Official priority: Moderate.');
     }
 
-    public function test_other_priority_labels_and_unknown_legacy_values_are_not_reclassified(): void
+    public function test_pending_legacy_values_are_preserved_but_never_displayed_as_validated(): void
     {
         $this->actor($this->requestRecord->student);
         $case = $this->requestRecord->consultationCase;
         foreach (['Low', 'High', 'Urgent', 'Medium', 'Legacy review label'] as $value) {
             $case->update(['priority' => $value]);
-            $this->get(route('student.cases.show', $case))->assertOk()->assertSee('<strong>'.$value.'</strong>', false);
+            $this->get(route('student.cases.show', $case))->assertOk()->assertSee('Pending review');
             $this->assertSame($value, $case->fresh()->priority);
         }
     }
 
     public function test_report_page_and_excel_export_display_moderate_without_rewriting_case_priorities(): void
     {
+        $this->approveIntakeFixture($this->requestRecord);
         $before = $this->recordSnapshot();
         $this->actor($this->faculty);
         $filters = ['from' => '2026-10-20', 'to' => '2026-10-20'];

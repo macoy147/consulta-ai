@@ -1,5 +1,11 @@
 # AI model implementation roadmap
 
+## November 13, 2026: frozen priority backend
+
+Priority classification now has a separate optional backend integration of the frozen Qwen3 4B + hybrid v0.2 Rubric v2.1 method. Its held-out Final90 result is82/90 (91.111111%) on that cohort; no evaluation was rerun during integration. Four new model smoke cases and actual backend/API storage/review passed, followed by151 isolated PHP regression tests/1,391 assertions,6 Python tests and a separate real-backend test/21 assertions. Original model/prompt/schema/decisions and frozen evaluation evidence remain unchanged.
+
+The backend exposes protected Faculty analysis, retrieval and explicit validation/override with encrypted provenance and a separate Possible Urgent flag. Initial routing and category/sentiment previews remain separate. UI integration, backed-up working-MySQL migration/enablement, browser acceptance and deployment capacity checks remain pending; the new module defaults disabled. Current working MySQL is retained. See [PRIORITY_AI_HANDOFF.md](PRIORITY_AI_HANDOFF.md). Historical SQLite descriptions below do not describe the current database. No additional AI module was started.
+
 ## September24 implementation update
 
 Reviewed Student image/PDF import now verifies enrollment only after exact academic matching and explicit institutional-source attestation; personal OCR drafts remain unverified. The corresponding Faculty teaching-assignment import has passed application, native MySQL, browser and preservation checks and is deployed in the local working app. Its four provenance columns reuse the existing assignment table. See [OCR_IMPORT_HANDOFF.md](OCR_IMPORT_HANDOFF.md) and [TEACHING_LOAD_IMPORT_HANDOFF.md](TEACHING_LOAD_IMPORT_HANDOFF.md).

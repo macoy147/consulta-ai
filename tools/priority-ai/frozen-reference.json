@@ -1,0 +1,16 @@
+{
+  "classifier": "hybrid-rubric-v0.2",
+  "rubric": "v2.1",
+  "model": "qwen3:4b-instruct",
+  "model_digest": "0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0",
+  "runtime_version": "0.40.16",
+  "quantization": "Q4_K_M",
+  "files": {
+    "client.py": "0fe6d12851c0aa2a996e50ebee8d9e0af606f0090492223e811596d9b31b9e98",
+    "decision.py": "4054804da9fbd60256c645c791a2716d61abb7f479c5317873a74e2daa62572e",
+    "extraction-prompt.txt": "2426aba18b0a502622270174c2635494e51dd8e286c626ad1549ca28b49c10ef"
+  },
+  "prompt_sha256": "2426aba18b0a502622270174c2635494e51dd8e286c626ad1549ca28b49c10ef",
+  "schema_sha256": "61371c6b72b3871aec34d1ba7911b85ecfa648672ffd88699bcc5f3976e2635e",
+  "configuration_sha256": "23fbcd218cbe2a5312704c5833523900b38c8a3b7e85a9daf1e169a436ce9eae"
+}

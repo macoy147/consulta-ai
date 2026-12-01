@@ -6,6 +6,12 @@ Version 3.0 includes student and faculty document OCR, verified academic profile
 
 [Installation](docs/LOCAL_SETUP.md) · [Testing guide](docs/DEMONSTRATION_CHECKLIST.md) · [Version 2.0 baseline](https://github.com/TagoJustin/Capstone-Project-CONSULTA.AI/tree/v2.0.1)
 
+Active development uses `main` in the private [project repository](https://github.com/tanocarlfrance-debug/Capstone-Project-CONSULTA.AI). Earlier version branches, feature checkpoints and milestone tags retain the original development history. New feature work should branch from `main`.
+
+Current verification: [mandatory human review](docs/HITL_PHASE3A_HANDOFF.md), [priority dashboard](docs/PRIORITY_PHASE3B_HANDOFF.md), [native acceptance and browser limits](docs/PRIORITY_PHASE3B_ACCEPTANCE_ADDENDUM.md), and [student/staff sign-in](docs/AUTH_LOGIN_UI_HANDOFF.md). These records describe isolated development checks and remaining acceptance gaps.
+
+The local functional-review installation temporarily permits unverified accounts through an ignored environment setting. Source defaults retain mandatory verification; [review-mode instructions](docs/LOCAL_FUNCTIONAL_REVIEW_MODE.md) explain the temporary override and restoration. Credentials, databases, uploads, installed private models and backups are not distributed with the source.
+
 [Latest patch notes — October 21, 2026](docs/PATCH_NOTES_3.0_2026-10-21.txt)
 
 ## Features

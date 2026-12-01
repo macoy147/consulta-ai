@@ -28,6 +28,7 @@ class AftercareReminderTest extends TestCase
         $this->seed(ConsultaDemoSeeder::class);
         foreach (['student', 'faculty', 'guidance'] as $role) $this->{$role} = User::where('email', $role.'@consulta.ai')->firstOrFail();
         $this->case = ConsultationCase::where('case_number', 'CASE-DEMO-001')->firstOrFail();
+        $this->approveIntakeFixture($this->case->request);
         $this->reminders = app(AftercareReminderService::class);
     }
 

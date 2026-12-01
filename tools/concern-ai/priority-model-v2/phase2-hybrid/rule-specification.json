@@ -1,0 +1,43 @@
+{
+  "status": "user-specified future calibration method; no inference performed",
+  "rubric_version": "v2.1",
+  "classes": ["Low", "Moderate", "High"],
+  "extraction_model": "qwen3:4b-instruct",
+  "evidence_fields": [
+    "meaningful_current_academic_impact",
+    "routine_clarification_or_planning_only",
+    "minor_isolated_or_resolved_issue",
+    "substantial_accumulated_academic_impact",
+    "multiple_major_requirements_affected",
+    "explicit_risk_of_failing_or_serious_progression_delay",
+    "unresolved_serious_difficulty_after_prior_help",
+    "repeated_major_assessment_problem",
+    "critical_required_process_blocked_near_consequential_deadline",
+    "imminent_same_day_or_next_day_consequence",
+    "actively_blocked_from_critical_required_action"
+  ],
+  "true_field_evidence": "Each true field requires a short explicit excerpt present verbatim in the input concern. No priority class is requested from the extraction model.",
+  "high": {
+    "required": "meaningful_current_academic_impact",
+    "any": [
+      "substantial_accumulated_academic_impact",
+      "multiple_major_requirements_affected",
+      "explicit_risk_of_failing_or_serious_progression_delay",
+      "unresolved_serious_difficulty_after_prior_help",
+      "repeated_major_assessment_problem",
+      "critical_required_process_blocked_near_consequential_deadline"
+    ]
+  },
+  "moderate": "If High does not apply and meaningful_current_academic_impact is true",
+  "low": "If meaningful_current_academic_impact is false",
+  "tie_break": "Use the lower adjacent priority unless explicit evidence satisfies the higher-level rule.",
+  "possible_urgent": {
+    "all": [
+      "imminent_same_day_or_next_day_consequence",
+      "actively_blocked_from_critical_required_action"
+    ],
+    "separate_from_priority": true
+  },
+  "approval_gate": "Stop before inference until all 90 retained cases have explicit approved human final labels and required review provenance.",
+  "protected_data": "No DEV60 development/tuning, Stanford, UPenn, previous FT/public records or protected final-test material. No model fine-tuning, label correction from model outputs or application integration."
+}

@@ -43,7 +43,7 @@ class ProposalDemoController extends Controller
             $data += ['totalRequests'=>(clone $requests)->count(),'pendingRequests'=>(clone $requests)->whereIn('request_status',['submitted','faculty_review'])->count(),'scheduledRequests'=>(clone $requests)->whereIn('request_status',['schedule_proposed','reschedule_requested','appointment_confirmed'])->count(),'pendingPlans'=>0,'recentRequests'=>(clone $requests)->with(['faculty','studyLoadItem.classOffering.subject','triageLog.suggestedCategory'])->latest()->take(5)->get(),'nextAppointment'=>AppointmentSchedule::where('student_id',$user->id)->whereIn('status',['pending_student_confirmation','confirmed','reschedule_requested'])->where('scheduled_start','>=',now())->with(['faculty','consultationCase.request'])->orderBy('scheduled_start')->first()];
         } elseif ($user->isFaculty()) {
             $requests=$this->facultyRequestQuery();
-            $data += ['pendingRequests'=>(clone $requests)->whereIn('request_status',['submitted','faculty_review','reschedule_requested'])->count(),'todayAppointments'=>$this->facultyAppointmentQuery()->where('scheduled_start','>=',SchoolTime::utc(SchoolTime::today()))->where('scheduled_start','<',SchoolTime::utc(SchoolTime::today()->addDay()))->whereIn('status',['pending_student_confirmation','confirmed','reschedule_requested'])->count(),'availabilityWindows'=>FacultyAvailability::where('staff_user_id',$user->id)->where('is_active',true)->count(),'highPriority'=>(clone $requests)->whereIn('priority',['High','Urgent'])->whereHas('consultationCase',fn($case)=>$case->whereNotIn('case_status',CaseLifecycleService::TERMINAL_CASES))->count(),'activeCases'=>CaseAccess::scopeFullCases(ConsultationCase::query(), $user)->whereNotIn('case_status',CaseLifecycleService::TERMINAL_CASES)->count(),'requests'=>(clone $requests)->with(['student','studyLoadItem.classOffering.subject','triageLog.suggestedCategory'])->latest()->take(6)->get(),'todaysSchedules'=>$this->facultyAppointmentQuery()->where('scheduled_start','>=',SchoolTime::utc(SchoolTime::today()))->where('scheduled_start','<',SchoolTime::utc(SchoolTime::today()->addDay()))->with(['student','consultationCase.request'])->orderBy('scheduled_start')->get()];
+            $data += ['pendingRequests'=>(clone $requests)->whereIn('request_status',['submitted','faculty_review','reschedule_requested'])->count(),'todayAppointments'=>$this->facultyAppointmentQuery()->where('scheduled_start','>=',SchoolTime::utc(SchoolTime::today()))->where('scheduled_start','<',SchoolTime::utc(SchoolTime::today()->addDay()))->whereIn('status',['pending_student_confirmation','confirmed','reschedule_requested'])->count(),'availabilityWindows'=>FacultyAvailability::where('staff_user_id',$user->id)->where('is_active',true)->count(),'highPriority'=>(clone $requests)->withValidatedPriority()->whereIn('priority',['High','Urgent'])->whereHas('consultationCase',fn($case)=>$case->whereNotIn('case_status',CaseLifecycleService::TERMINAL_CASES))->count(),'activeCases'=>CaseAccess::scopeFullCases(ConsultationCase::query(), $user)->whereNotIn('case_status',CaseLifecycleService::TERMINAL_CASES)->count(),'requests'=>(clone $requests)->with(['student','studyLoadItem.classOffering.subject','triageLog.suggestedCategory'])->latest()->take(6)->get(),'todaysSchedules'=>$this->facultyAppointmentQuery()->where('scheduled_start','>=',SchoolTime::utc(SchoolTime::today()))->where('scheduled_start','<',SchoolTime::utc(SchoolTime::today()->addDay()))->with(['student','consultationCase.request'])->orderBy('scheduled_start')->get()];
         } else {
             $cases = $user->isAdmin() ? ConsultationCase::query() : CaseAccess::scopeFullCases(ConsultationCase::query(), $user);
             $requests = ConsultationRequest::query()->whereHas('consultationCase', fn ($query) => $query->whereIn('id', (clone $cases)->select('id')));
@@ -234,9 +234,14 @@ class ProposalDemoController extends Controller
         $query=$this->facultyRequestQuery()->with(['student','studyLoadItem.classOffering.subject','triageLog.suggestedCategory','appointmentSchedule'])
             ->withExists(['clarificationRounds as clarification_pending' => fn ($rounds) => $rounds->where('status', 'awaiting_response')]);
         if($request->filled('search')){$search=$request->string('search');$query->where(fn($q)=>$q->where('request_number','like',"%{$search}%")->orWhere('concern_title','like',"%{$search}%")->orWhereHas('student',fn($s)=>$s->where('name','like',"%{$search}%")));}
-        if($request->filled('priority'))$query->where('priority',$request->string('priority'));
         if($request->filled('status'))$query->where('request_status',$request->string('status'));
-        return view('proposal.queue', ['requests'=>$query->orderByRaw("CASE priority WHEN 'Urgent' THEN 0 WHEN 'High' THEN 1 WHEN 'Normal' THEN 2 ELSE 3 END")->oldest('submitted_at')->get()]);
+        // This queue already loads all matches. Use the same decrypted validation projection
+        // as its cells; raw legacy priorities and encrypted review presence are not approval.
+        $priority = fn ($item) => $item->validatedPriority() ?? $item->triageLog?->suggested_priority;
+        $requests = $query->oldest('submitted_at')->get();
+        if ($request->filled('priority')) $requests = $requests->filter(fn ($item) => $priority($item) === (string) $request->string('priority'));
+        $rank = ['Urgent' => 0, 'High' => 1, 'Normal' => 2, 'Low' => 3];
+        return view('proposal.queue', ['requests' => $requests->sortBy(fn ($item) => $rank[$priority($item)] ?? 4)]);
     }
 
     public function facultyShow(ConsultationRequest $consultationRequest)
@@ -248,19 +253,22 @@ class ProposalDemoController extends Controller
     public function acceptSuggestion(Request $http, ConsultationRequest $consultationRequest)
     {
         $this->authorizeFacultyRequest($consultationRequest);
+        $revision = $http->validate(['assessment_revision' => ['required', 'string', 'size:64']])['assessment_revision'];
         $clarificationHead = $this->clarificationHead($http);
-        $this->lifecycle->withLockedCase($consultationRequest->consultationCase, function($locked, $case, $appointment, $participants) use ($clarificationHead) {
+        $this->lifecycle->withLockedCase($consultationRequest->consultationCase, function($locked, $case, $appointment, $participants) use ($clarificationHead, $revision) {
             $this->authorizeLockedFacultyReview($locked, $participants);
-            $this->assertAwaitingReview($locked);
+            $this->assertAwaitingReview($locked, true);
             app(ClarificationService::class)->assertHead($locked, ...$clarificationHead);
             abort_if($locked->reviewed_at, 409, 'This assessment was already reviewed. Refresh the page.');
             $before = $this->lifecycle->snapshot($locked, $case, $appointment);
             $assessment=$locked->triageLog;
             abort_unless($assessment,422,'The automated assessment is missing.');
             abort_if($assessment->suggestedCategory?->category_code === 'student_welfare', 422, 'Use a Guidance / SAO referral for a welfare concern.');
-            $locked->update(['concern_category_id'=>$assessment->suggested_category_id,'priority'=>$assessment->suggested_priority,'request_status'=>'faculty_review','reviewed_at'=>now(),'reviewed_by'=>Auth::id()]);
-            $locked->consultationCase()->update(['priority' => $assessment->suggested_priority]);
-            $assessment->update(['review_status'=>'accepted','reviewed_by'=>Auth::id(),'reviewed_at'=>now(),'review_notes'=>'Faculty accepted the automatically generated category and priority.']);
+            $acceptedPriority = $assessment->priority_ai_review ? $locked->priority : $assessment->suggested_priority;
+            app(\App\Services\HitlReviewService::class)->recordInitial($locked, $case, $participants->get(Auth::id()), 'accepted',
+                $assessment->suggested_category_id, $acceptedPriority,
+                $assessment->priority_ai_review ? 'Faculty accepted the suggested category and retained the separately validated priority.' : 'Faculty accepted the automatically generated category and priority.', $revision);
+            if ($locked->request_status === 'submitted') $locked->update(['request_status'=>'faculty_review']);
             $this->lifecycle->record($locked, $case, $appointment, Auth::user(), 'assessment_accepted', 'Assessment accepted', $before);
         });
         return back()->with('success','Assessment accepted.');
@@ -269,18 +277,19 @@ class ProposalDemoController extends Controller
     public function review(Request $request, ConsultationRequest $consultationRequest)
     {
         $this->authorizeFacultyRequest($consultationRequest);
-        $data=$request->validate(['concern_category_id'=>['required',Rule::exists('concern_categories','id')->where('is_active',true)->whereNot('category_code','student_welfare')],'priority'=>['required',Rule::in(['Low','Normal','High','Urgent'])],'review_notes'=>['required','string','min:5','max:500']]);
+        $data=$request->validate(['assessment_revision'=>['required','string','size:64'],'concern_category_id'=>['required',Rule::exists('concern_categories','id')->where('is_active',true)->whereNot('category_code','student_welfare')],'priority'=>['required',Rule::in(['Low','Normal','High','Urgent'])],'review_notes'=>['required','string','min:5','max:500']]);
         $clarificationHead = $this->clarificationHead($request);
         $this->lifecycle->withLockedCase($consultationRequest->consultationCase, function ($locked, $case, $appointment, $participants) use ($data, $clarificationHead) {
             $this->authorizeLockedFacultyReview($locked, $participants);
-            $this->assertAwaitingReview($locked);
+            $this->assertAwaitingReview($locked, true);
             app(ClarificationService::class)->assertHead($locked, ...$clarificationHead);
             abort_if($locked->reviewed_at, 409, 'This assessment was already reviewed. Refresh the page.');
             $before = $this->lifecycle->snapshot($locked, $case, $appointment);
             abort_unless($locked->triageLog, 422, 'The automated assessment is missing.');
-            $locked->update(['concern_category_id'=>$data['concern_category_id'],'priority'=>$data['priority'],'request_status'=>'faculty_review','reviewed_at'=>now(),'reviewed_by'=>Auth::id()]);
-            $locked->consultationCase()->update(['priority' => $data['priority']]);
-            $locked->triageLog->update(['review_status'=>'modified','reviewed_by'=>Auth::id(),'reviewed_at'=>now(),'review_notes'=>$data['review_notes']]);
+            app(\App\Services\PriorityAiReviewService::class)->assertLegacyPriority($locked, $data['priority']);
+            app(\App\Services\HitlReviewService::class)->recordInitial($locked, $case, $participants->get(Auth::id()), 'modified',
+                (int) $data['concern_category_id'], $data['priority'], $data['review_notes'], $data['assessment_revision']);
+            if ($locked->request_status === 'submitted') $locked->update(['request_status'=>'faculty_review']);
             $this->lifecycle->record($locked, $case, $appointment, Auth::user(), 'assessment_modified', 'Assessment review updated', $before, $data['review_notes']);
         });
         return back()->with('success','Assessment review saved.');
@@ -297,15 +306,18 @@ class ProposalDemoController extends Controller
     public function rejectRequest(Request $request, ConsultationRequest $consultationRequest)
     {
         $this->authorizeFacultyRequest($consultationRequest);
-        $data=$request->validate(['reason'=>['required','string','min:5','max:500']]);
+        $data=$request->validate(['assessment_revision'=>['required','string','size:64'],'reason'=>['required','string','min:5','max:500']]);
         $clarificationHead = $this->clarificationHead($request);
         $this->lifecycle->withLockedCase($consultationRequest->consultationCase, function ($locked, $case, $appointment, $participants) use ($data, $clarificationHead) {
             $this->authorizeLockedFacultyReview($locked, $participants);
             $this->assertAwaitingReview($locked);
             app(ClarificationService::class)->assertHead($locked, ...$clarificationHead);
             // Review rejection applies only before any appointment exists.
+            $before = $this->lifecycle->snapshot($locked, $case, $appointment);
+            app(\App\Services\HitlReviewService::class)->recordInitial($locked, $case, $participants->get(Auth::id()), 'rejected',
+                null, null, $data['reason'], $data['assessment_revision']);
+            $this->lifecycle->record($locked, $case, $appointment, Auth::user(), 'assessment_rejected', 'Assessment rejected', $before, $data['reason']);
             $this->lifecycle->updateCase($case, Auth::user(), 'rejected', $data['reason'], 0, 0);
-            $locked->update(['reviewed_at' => now(), 'reviewed_by' => Auth::id()]);
         });
         return redirect()->route('faculty.queue.index')->with('success','Consultation request rejected with a recorded reason.');
     }
@@ -461,10 +473,11 @@ class ProposalDemoController extends Controller
         return [(int) ($input['clarification_id'] ?? 0), (int) ($input['clarification_revision'] ?? 0)];
     }
 
-    private function assertAwaitingReview(ConsultationRequest $request): void
+    private function assertAwaitingReview(ConsultationRequest $request, bool $allowExistingWork = false): void
     {
-        abort_unless(in_array($request->request_status, ['submitted', 'faculty_review'], true)
-            && $request->consultationCase && !$request->consultationCase->appointments()->exists()
+        $existingWork = $allowExistingWork && ($request->consultationCase?->appointments()->exists() || $request->consultationCase?->referrals()->exists());
+        abort_unless((in_array($request->request_status, ['submitted', 'faculty_review'], true) || ($existingWork && ! in_array($request->request_status, ['closed', 'rejected', 'cancelled'], true)))
+            && $request->consultationCase && ($allowExistingWork || !$request->consultationCase->appointments()->exists())
             && ! in_array($request->consultationCase->case_status, CaseLifecycleService::TERMINAL_CASES, true),
             422, 'This request is no longer awaiting assessment review.');
     }

@@ -66,7 +66,7 @@ class ClarificationHttpTest extends TestCase
             ->assertSee('Accept automated suggestion');
         $notice = SystemNotification::where('notification_type', 'clarification')->whereNull('invalidated_at')->sole();
         $this->assertSame(parse_url($facultyPage, PHP_URL_PATH).'#request-clarifications', $notice->actionPath());
-        $this->post(route('faculty.requests.accept', $this->record), ['clarification_id' => $round->id, 'clarification_revision' => 2])
+        $this->post(route('faculty.requests.accept', $this->record), ['assessment_revision' => $this->assessmentRevision($this->record), 'clarification_id' => $round->id, 'clarification_revision' => 2])
             ->assertSessionHasNoErrors();
         $this->assertNotNull($this->record->fresh()->reviewed_at);
         $this->assertSame('answered', $round->fresh()->status);
@@ -76,7 +76,7 @@ class ClarificationHttpTest extends TestCase
     {
         $round = $this->ask(); $before = $this->snapshot();
         $this->actingAs($this->record->faculty);
-        $tokens = ['clarification_id' => $round->id, 'clarification_revision' => 1];
+        $tokens = ['assessment_revision' => $this->assessmentRevision($this->record), 'clarification_id' => $round->id, 'clarification_revision' => 1];
         $review = ['concern_category_id' => $this->record->concern_category_id, 'priority' => 'Normal', 'review_notes' => 'A checked fictional decision.'];
         foreach (['accept' => [], 'review' => $review, 'reject' => ['reason' => 'A fictional rejection reason.']] as $action => $payload) {
             $this->post(route('faculty.requests.'.$action, $this->record), $payload+$tokens)->assertSessionHasErrors('clarification');
@@ -100,7 +100,7 @@ class ClarificationHttpTest extends TestCase
         $this->actingAs($this->record->faculty);
         foreach (['accept' => [], 'review' => ['concern_category_id' => $this->record->concern_category_id, 'priority' => 'Normal', 'review_notes' => 'An older fictional review.'],
             'reject' => ['reason' => 'An older fictional rejection.']] as $action => $payload) {
-            $this->post(route('faculty.requests.'.$action, $this->record), $payload)->assertSessionHasErrors('revision');
+            $this->post(route('faculty.requests.'.$action, $this->record), $payload + ['assessment_revision' => $this->assessmentRevision($this->record)])->assertSessionHasErrors('revision');
         }
         $this->assertSame($before, $this->snapshot());
     }
@@ -177,16 +177,16 @@ class ClarificationHttpTest extends TestCase
         $faculty = $this->record->faculty;
         $this->app->instance(\App\Services\CaseLifecycleService::class, new class($faculty->id) extends \App\Services\CaseLifecycleService {
             public function __construct(private readonly int $facultyId) {}
-            public function withLockedCase(\App\Models\ConsultationCase $case, callable $action): mixed
+            public function withLockedCase(\App\Models\ConsultationCase $case, callable $action, array $additionalParticipantIds = []): mixed
             {
                 User::whereKey($this->facultyId)->update(['account_status' => 'inactive']);
-                return parent::withLockedCase($case, $action);
+                return parent::withLockedCase($case, $action, $additionalParticipantIds);
             }
         });
         foreach (['accept' => [], 'review' => ['concern_category_id' => $this->record->concern_category_id, 'priority' => 'Normal', 'review_notes' => 'A fictional review decision.'],
             'reject' => ['reason' => 'A fictional rejection decision.']] as $action => $payload) {
             $faculty->update(['account_status' => 'active']);
-            $this->actingAs($faculty)->post(route('faculty.requests.'.$action, $this->record), $payload)->assertForbidden();
+            $this->actingAs($faculty)->post(route('faculty.requests.'.$action, $this->record), $payload + ['assessment_revision' => $this->assessmentRevision($this->record)])->assertForbidden();
             $this->assertSame('inactive', $faculty->fresh()->account_status);
             $this->assertSame($before, $this->snapshot());
         }
@@ -197,7 +197,7 @@ class ClarificationHttpTest extends TestCase
         $round = $this->ask(); $this->answer($round);
         $question = $round->question; $answer = $round->fresh()->response;
         $policyId = \App\Models\ConcernCategory::where('category_code', 'policy_exception')->value('id');
-        $this->actingAs($this->record->faculty)->post(route('faculty.requests.review', $this->record), [
+        $this->actingAs($this->record->faculty)->post(route('faculty.requests.review', $this->record), ['assessment_revision' => $this->assessmentRevision($this->record),
             'concern_category_id' => $policyId, 'priority' => 'Normal', 'review_notes' => 'Review this academic policy question.',
             'clarification_id' => $round->id, 'clarification_revision' => 2,
         ])->assertSessionHasNoErrors();

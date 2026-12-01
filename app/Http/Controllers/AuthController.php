@@ -23,9 +23,14 @@ class AuthController extends Controller
         return view('auth.landing');
     }
 
-    public function showLogin()
+    public function showLogin(Request $request)
     {
-        return view('auth.login');
+        $portal = match ($request->route()->getName()) {
+            'student.login' => 'student',
+            'staff.login' => 'staff',
+            default => 'all',
+        };
+        return view('auth.login', compact('portal'));
     }
 
     public function showRegister()

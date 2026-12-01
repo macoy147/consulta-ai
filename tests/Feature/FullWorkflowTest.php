@@ -102,7 +102,7 @@ class FullWorkflowTest extends TestCase
             'preferred_date'=>today()->addDays(7)->toDateString(),'preferred_time'=>'13:00','preferred_mode'=>'Face-to-face','privacy_acknowledgment'=>'1',
         ])->assertSessionHasNoErrors();
         $request=ConsultationRequest::where('concern_title','Need clarification about the required project output')->firstOrFail();
-        $this->assertSame('Normal',$request->priority);
+        $this->assertNull($request->priority);
         $this->assertSame('Normal',$request->triageLog->suggested_priority);
         $this->assertSame('Subject Consultation',$request->triageLog->suggestedCategory->category_name);
         $this->assertSame($item->classOffering->activeFacultyAssignment->faculty_user_id,$request->assigned_faculty_id);
@@ -120,7 +120,7 @@ class FullWorkflowTest extends TestCase
         ])->assertSessionHasNoErrors();
         $request=ConsultationRequest::where('student_id',$student->id)->where('concern_title','Urgent personal support request')->firstOrFail();
         $this->assertSame('welfare',$request->request_type);
-        $this->assertSame('High',$request->priority);
+        $this->assertNull($request->priority);
         $this->assertSame('Student Welfare',$request->triageLog->suggestedCategory->category_name);
         $this->assertSame('High',$request->triageLog->suggested_priority);
     }
@@ -129,7 +129,7 @@ class FullWorkflowTest extends TestCase
     {
         $student=User::where('email','student@consulta.ai')->first(); $faculty=User::where('email','faculty@consulta.ai')->first();
         $request=ConsultationRequest::where('request_number','CR-DEMO-001')->first(); $category=ConcernCategory::where('category_code','subject_consultation')->first();
-        $this->actingAs($faculty)->post(route('faculty.requests.accept',$request))->assertSessionHasNoErrors();
+        $this->actingAs($faculty)->post(route('faculty.requests.accept',$request), ['assessment_revision' => $this->assessmentRevision($request)])->assertSessionHasNoErrors();
         $first=app(SmartSchedulingService::class)->recommendSlots($request->fresh(),50)->first(); $this->assertNotNull($first);
         $this->actingAs($faculty)->post(route('faculty.requests.propose',$request), ['current_appointment_id' => $request->fresh()->consultationCase?->current_appointment_id ?? 0, 'appointment_revision' => $request->fresh()->appointmentSchedule?->revision ?? 0, 'candidate_key'=>$first->key,'faculty_note'=>'Bring the current project outline.'])->assertSessionHasNoErrors()->assertRedirect(route('faculty.appointments.index'));
         $appointment=$request->fresh()->appointmentSchedule; $this->assertSame('pending_student_confirmation',$appointment->status);
@@ -146,7 +146,7 @@ class FullWorkflowTest extends TestCase
     public function test_faculty_can_reject_a_request_with_a_reason(): void
     {
         $faculty=User::where('email','faculty@consulta.ai')->first(); $request=ConsultationRequest::where('request_number','CR-DEMO-001')->first();
-        $this->actingAs($faculty)->post(route('faculty.requests.reject',$request),['reason'=>'The request needs a valid subject concern before scheduling.'])->assertSessionHasNoErrors();
+        $this->actingAs($faculty)->post(route('faculty.requests.reject',$request), ['assessment_revision' => $this->assessmentRevision($request), 'reason'=>'The request needs a valid subject concern before scheduling.'])->assertSessionHasNoErrors();
         $this->assertSame('rejected',$request->fresh()->request_status); $this->assertNotNull($request->consultationCase->fresh()->closed_at);
     }
 
@@ -154,7 +154,7 @@ class FullWorkflowTest extends TestCase
     {
         $student=User::where('email','student@consulta.ai')->first(); $faculty=User::where('email','faculty@consulta.ai')->first();
         $request=ConsultationRequest::where('request_number','CR-DEMO-001')->first(); $category=ConcernCategory::where('category_code','subject_consultation')->first();
-        $this->actingAs($faculty)->post(route('faculty.requests.accept',$request))->assertSessionHasNoErrors();
+        $this->actingAs($faculty)->post(route('faculty.requests.accept',$request), ['assessment_revision' => $this->assessmentRevision($request)])->assertSessionHasNoErrors();
         $slot=app(SmartSchedulingService::class)->recommendSlots($request->fresh(),20)->first();
         $this->actingAs($faculty)->post(route('faculty.requests.propose',$request), ['current_appointment_id' => $request->fresh()->consultationCase?->current_appointment_id ?? 0, 'appointment_revision' => $request->fresh()->appointmentSchedule?->revision ?? 0, 'candidate_key'=>$slot->key]);
         $appointment=$request->fresh()->appointmentSchedule;
@@ -178,6 +178,6 @@ class FullWorkflowTest extends TestCase
         $expected=['users','subjects','academic_terms','study_loads','staff_profiles','student_profiles','class_offerings','faculty_assignments','concern_categories','study_load_items','consultation_requests','availability_slots','consultation_cases','routing_decisions','ai_assessments','referrals','appointments','case_notes'];
         foreach($expected as $table) $this->assertTrue(\Schema::hasTable($table),"Missing {$table}");
         $actual=collect(DB::select("select name from sqlite_master where type='table'"))->pluck('name')->reject(fn($name)=>in_array($name,['migrations','sqlite_sequence'],true))->values();
-        $this->assertCount(31,$actual); $this->assertEqualsCanonicalizing([...$expected, 'case_events', 'system_notifications', 'audit_logs', 'case_action_plans', 'case_action_plan_items', 'office_case_records', 'intake_routes', 'password_reset_tokens', 'class_offering_meetings', 'student_adviser_assignments', 'request_clarifications', 'scheduling_policies', 'email_verification_challenges'],$actual->all());
+        $this->assertCount(32,$actual); $this->assertEqualsCanonicalizing([...$expected, 'case_events', 'system_notifications', 'audit_logs', 'case_action_plans', 'case_action_plan_items', 'office_case_records', 'intake_routes', 'password_reset_tokens', 'class_offering_meetings', 'student_adviser_assignments', 'request_clarifications', 'scheduling_policies', 'email_verification_challenges', 'hitl_records'],$actual->all());
     }
 }

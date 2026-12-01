@@ -17,12 +17,12 @@ class CaseLifecycleService
     public const ACTIVE_APPOINTMENTS = ['pending_student_confirmation', 'confirmed', 'reschedule_requested', 'rescheduled'];
 
     /** All lifecycle writers use participants -> request -> case -> appointment -> referral locks. */
-    public function withLockedCase(ConsultationCase $case, callable $action): mixed
+    public function withLockedCase(ConsultationCase $case, callable $action, array $additionalParticipantIds = []): mixed
     {
-        return DB::transaction(function () use ($case, $action) {
+        return DB::transaction(function () use ($case, $action, $additionalParticipantIds) {
             $snapshot = ConsultationCase::with(['request', 'appointment'])->findOrFail($case->id);
-            $participants = User::withTrashed()->whereIn('id', array_filter([$snapshot->student_id, $snapshot->assigned_user_id,
-                $snapshot->request?->assigned_faculty_id, $snapshot->appointment?->provider_user_id]))
+            $participants = User::withTrashed()->whereIn('id', array_filter(array_merge($additionalParticipantIds, [$snapshot->student_id, $snapshot->assigned_user_id,
+                $snapshot->request?->assigned_faculty_id, $snapshot->appointment?->provider_user_id])))
                 ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             $request = ConsultationRequest::whereKey($snapshot->consultation_request_id)->lockForUpdate()->firstOrFail();
             $locked = ConsultationCase::whereKey($case->id)->lockForUpdate()->firstOrFail();
@@ -65,6 +65,8 @@ class CaseLifecycleService
     public function snapshot(ConsultationRequest $request, ConsultationCase $case, ?AppointmentSchedule $appointment): array
     {
         return ['request_status' => $request->request_status, 'case_status' => $case->case_status,
+            'category_id' => $request->concern_category_id, 'request_priority' => $request->priority, 'case_priority' => $case->priority,
+            'assessment_review_status' => $request->triageLog?->review_status, 'reviewed_by' => $request->reviewed_by,
             'current_appointment_id' => $appointment?->id, 'meeting_number' => $appointment?->meeting_number,
             'appointment_revision' => $appointment?->revision,
             'closed_at' => $case->closed_at?->toIso8601String(), 'appointment_status' => $appointment?->status,
@@ -94,6 +96,7 @@ class CaseLifecycleService
     {
         $this->withLockedCase($appointment->consultationCase, function ($request, $case, $current) use ($appointment, $student, $expectedRevision) {
             $this->authorizeStudent($appointment, $current, $case, $student);
+            app(HitlReviewService::class)->assertComplete($request);
             $this->assertAppointmentRevision($current, $expectedRevision);
             $this->assertOpen($case);
             abort_unless($current->status === 'pending_student_confirmation' && $request->request_status === 'schedule_proposed'
@@ -110,6 +113,7 @@ class CaseLifecycleService
     {
         $this->withLockedCase($appointment->consultationCase, function ($request, $case, $current) use ($appointment, $student, $data, $expectedRevision) {
             $this->authorizeStudent($appointment, $current, $case, $student);
+            app(HitlReviewService::class)->assertComplete($request);
             $this->assertAppointmentRevision($current, $expectedRevision);
             $this->assertOpen($case);
             abort_unless(in_array($current->status, ['pending_student_confirmation', 'confirmed'], true)
@@ -129,6 +133,7 @@ class CaseLifecycleService
     {
         $this->withLockedCase($appointment->consultationCase, function ($request, $case, $current) use ($appointment, $provider, $reason, $expectedRevision) {
             $this->authorizeProvider($appointment, $current, $case, $provider);
+            app(HitlReviewService::class)->assertComplete($request);
             $this->assertAppointmentRevision($current, $expectedRevision);
             $this->assertOpen($case);
             abort_unless($current->status === 'reschedule_requested' && $current->scheduled_start->isFuture(),
@@ -168,6 +173,7 @@ class CaseLifecycleService
     {
         $this->withLockedCase($appointment->consultationCase, function ($request, $case, $current) use ($appointment, $provider, $outcome, $reason, $expectedRevision) {
             $this->authorizeProvider($appointment, $current, $case, $provider);
+            app(HitlReviewService::class)->assertComplete($request);
             $this->assertAppointmentRevision($current, $expectedRevision);
             $this->assertOpen($case);
             abort_unless(in_array($outcome, ['completed', 'no_show'], true) && $current->status === 'confirmed'
@@ -184,13 +190,14 @@ class CaseLifecycleService
     public function updateCase(ConsultationCase $case, User $actor, string $status, ?string $reason, int $expectedRevision, int $expectedHeadId): void
     {
         $this->withLockedCase($case, function ($request, $locked, $appointment, $participants) use ($actor, $status, $reason, $expectedRevision, $expectedHeadId) {
+            $actor = $participants->get($actor->id);
+            abort_unless($actor && ! $actor->trashed() && $actor->account_status === 'active', 403);
             abort_unless(CaseAccess::canManage($locked, $actor), 403);
             $this->assertAppointmentHead($appointment, $expectedHeadId, $expectedRevision);
             $this->assertOpen($locked);
             app(ClarificationService::class)->assertNoPending($request);
             $closing = in_array($status, ['resolved', 'closed', 'rejected'], true);
-            app(GuidanceIntakeReviewService::class)->assertInitialReviewComplete($request, $locked, $participants->get($actor->id), (int) $actor->id);
-            app(DeanIntakeReviewService::class)->assertInitialReviewComplete($request, $locked, $participants->get($locked->assigned_user_id));
+            app(HitlReviewService::class)->assertComplete($request, 'case_status', $status === 'rejected');
             if ($closing && mb_strlen(trim($reason ?? '')) < 5) {
                 throw ValidationException::withMessages(['resolution_summary' => 'Enter a reason with at least 5 characters.']);
             }
@@ -225,13 +232,16 @@ class CaseLifecycleService
             }
             $this->record($request, $locked, $appointment, $actor, $closing ? 'case_closed' : 'case_status_updated',
                 'Case '.str_replace('_', ' ', $status), $before, $reason);
-        });
+        }, [$actor->id]);
     }
 
     public function reopen(ConsultationCase $case, User $actor, string $reason, int $expectedRevision, int $expectedHeadId): void
     {
-        $this->withLockedCase($case, function ($request, $locked, $appointment) use ($actor, $reason, $expectedRevision, $expectedHeadId) {
+        $this->withLockedCase($case, function ($request, $locked, $appointment, $participants) use ($actor, $reason, $expectedRevision, $expectedHeadId) {
+            $actor = $participants->get($actor->id);
+            abort_unless($actor && ! $actor->trashed() && $actor->account_status === 'active', 403);
             abort_unless(CaseAccess::canManage($locked, $actor), 403);
+            app(HitlReviewService::class)->assertComplete($request);
             $this->assertAppointmentHead($appointment, $expectedHeadId, $expectedRevision);
             abort_unless(in_array($locked->case_status, self::TERMINAL_CASES, true), 422, 'This case is already open.');
             abort_if($appointment && in_array($appointment->status, self::ACTIVE_APPOINTMENTS, true), 422,
@@ -242,7 +252,7 @@ class CaseLifecycleService
             $request->update(['request_status' => 'follow_up', 'rejection_reason' => null]);
             $this->record($request, $locked, $appointment, $actor, 'case_reopened', 'Case reopened for follow-up', $before, $reason,
                 metadata: ['previous_resolution' => $previousResolution]);
-        });
+        }, [$actor->id]);
     }
 
     private function cancelCurrent(AppointmentSchedule $appointment, string $reason): void
@@ -264,11 +274,15 @@ class CaseLifecycleService
 
     private function authorizeStudent(AppointmentSchedule $bound, ?AppointmentSchedule $current, ConsultationCase $case, User $student): void
     {
+        $student = User::whereKey($student->id)->where('account_status', 'active')->first();
+        abort_unless($student, 403);
         abort_unless($current && $current->id === $bound->id && $student->isStudent() && $current->student_id === $student->id && $case->student_id === $student->id, 403);
     }
 
     private function authorizeProvider(AppointmentSchedule $bound, ?AppointmentSchedule $current, ConsultationCase $case, User $provider): void
     {
+        $provider = User::whereKey($provider->id)->where('account_status', 'active')->first();
+        abort_unless($provider && $provider->hasRole(User::ROLE_FACULTY, User::ROLE_DEAN, User::ROLE_GUIDANCE_SAO), 403);
         abort_unless($current && $current->id === $bound->id && $current->provider_user_id === $provider->id && CaseAccess::canManage($case, $provider), 403);
     }
 }

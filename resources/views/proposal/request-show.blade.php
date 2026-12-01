@@ -8,7 +8,7 @@
     $case = $item->consultationCase;
     $caseOpen = $case && !in_array($case->case_status, ['resolved', 'closed', 'rejected', 'cancelled'], true);
     $hasMeetings = $case && $case->appointments()->exists();
-    $canReview = !$clarificationState['pending_id'] && $facultyView && $caseOpen && !$hasMeetings && in_array($item->request_status, ['submitted', 'faculty_review'], true);
+    $canReview = !$clarificationState['pending_id'] && $facultyView && $caseOpen && (in_array($item->request_status, ['submitted', 'faculty_review'], true) || (($hasMeetings || $case->referrals()->exists()) && !in_array($item->request_status, ['closed', 'rejected', 'cancelled'], true)));
     $canPropose = !$clarificationState['pending_id'] && $facultyView && $caseOpen && !$hasMeetings && $item->reviewed_at && $item->request_status === 'faculty_review' && !$appointment;
     $canReschedule = $facultyView && $caseOpen && $item->request_status === 'reschedule_requested'
         && $appointment?->status === 'reschedule_requested';
@@ -17,7 +17,7 @@
 <div class="page-heading">
     <div><h1>{{ $item->request_number }}</h1><span class="small text-muted">Philippine time (UTC+8)</span><p>{{ $item->concern_title }}</p></div>
     <div class="page-actions">
-        <span class="priority-badge priority-{{ strtolower($item->priority) }}">{{ \App\Support\PriorityLabel::display($item->priority) }}</span>
+        <span class="priority-badge priority-{{ strtolower($item->validatedPriority() ?? 'pending') }}">{{ $item->validatedPriority() ? \App\Support\PriorityLabel::display($item->validatedPriority()) : 'Pending review' }}</span>
         <span class="status-badge status-{{ strtolower($item->request_status) }}">{{ str($item->request_status)->replace('_',' ')->title() }}</span>
         @if($case)<a class="btn btn-outline-charcoal" href="{{ route(($facultyView ? 'faculty' : 'student').'.cases.show', $case) }}">View case</a>@endif
         <a class="btn btn-outline-charcoal" href="{{ $facultyView ? route('faculty.queue.index') : route('student.requests.index') }}">Back</a>
@@ -44,15 +44,16 @@
                 @endif
             </div>
             <div class="form-section"><div class="form-section-title">{{ $item->concern_title }}</div><p class="mb-0">{{ $item->concern_description }}</p></div>
-            @if($item->routingDecisions->first())<div class="system-note mt-3"><strong>Routing basis:</strong> {{ $item->routingDecisions->first()->routing_reason }}</div>@endif
+            @if($item->routingDecisions->first())<div class="system-note mt-3"><strong>Initial intake delivery:</strong> {{ $item->routingDecisions->first()->routing_reason }}</div>@endif
         </section>
 
         @include('proposal.partials.request-clarifications')
 
         @if($facultyView)
+        @include('proposal.partials.priority-ai-review')
         @if(!$item->reviewed_at && $canReview)
         <section id="concern-ai-review" class="app-card" data-analyze-url="{{ route('faculty.requests.analyze', $item) }}">
-            <div class="section-title"><div><h2>AI concern review</h2></div><span class="status-badge">Needs review</span></div>
+            <div class="section-title"><div><h2>Category and sentiment preview</h2></div><span class="status-badge">Needs review</span></div>
             <div class="action-row">
                 <button id="concern-ai-analyze" type="button" class="btn btn-outline-charcoal">Analyze concern</button>
                 <button id="concern-ai-cancel" type="button" class="btn btn-outline-secondary" hidden>Cancel</button>
@@ -64,7 +65,7 @@
                     <div class="detail-item" id="concern-ai-semantic-field" hidden><span>Suggested concern</span><strong id="concern-ai-semantic" class="d-block"></strong><small id="concern-ai-semantic-score" class="d-block mt-1 text-muted"></small></div>
                     <div class="detail-item"><span id="concern-ai-category-label">Suggested category</span><strong id="concern-ai-category" class="d-block"></strong><small id="concern-ai-category-score" class="d-block mt-1 text-muted"></small></div>
                     <div class="detail-item" id="concern-ai-sentiment-field"><span>Sentiment</span><strong id="concern-ai-sentiment" class="d-block"></strong><small id="concern-ai-sentiment-score" class="d-block mt-1 text-muted"></small></div>
-                    <div class="detail-item"><span>Review priority</span><strong id="concern-ai-priority" class="d-block"></strong><small id="concern-ai-priority-score" class="d-block mt-1 text-muted"></small></div>
+                    <div class="detail-item"><span>Intake review baseline</span><strong id="concern-ai-priority" class="d-block"></strong><small id="concern-ai-priority-score" class="d-block mt-1 text-muted"></small></div>
                 </div>
                 <ul id="concern-ai-factors" class="small mt-3"></ul>
                 <p id="concern-ai-warning" class="small" hidden></p>
@@ -73,34 +74,37 @@
             <noscript><p class="small mt-3 mb-0">Enable JavaScript to analyze this concern.</p></noscript>
         </section>
         @endif
-        <section class="app-card">
+        <section id="intake-human-review" class="app-card">
             <div class="section-title"><div><h2>Human review of automated suggestion</h2></div></div>
             <div class="system-note mb-3">
                 <strong>Automatically suggested category:</strong> {{ $assessment?->suggestedCategory?->category_name }}<br>
                 <strong>Automatically suggested priority:</strong> {{ \App\Support\PriorityLabel::display($assessment?->suggested_priority) }}<br>
+                <strong>Intake recipient to confirm:</strong> {{ $item->faculty?->name }}<br>
                 <span>{{ $assessment?->explanation }}</span>
             </div>
 
             @if(!$item->reviewed_at && $canReview)
                 <div class="action-row">
-                    <form method="POST" action="{{ route('faculty.requests.accept',$item) }}" onsubmit="return confirm('Accept the automatically generated category and priority?')">@csrf
+                    <form method="POST" action="{{ route('faculty.requests.accept',$item) }}" onsubmit="return confirm('Confirm the displayed category, priority and intake recipient?')">@csrf
+                        <input type="hidden" name="assessment_revision" value="{{ app(\App\Services\HitlReviewService::class)->revision($item, $case) }}">
                         <input type="hidden" name="clarification_id" value="{{ $clarificationState['latest_id'] }}"><input type="hidden" name="clarification_revision" value="{{ $clarificationState['revision'] }}">
-                        <button class="btn btn-charcoal">Accept automated suggestion</button>
+                        <button class="btn btn-charcoal">{{ $assessment?->priority_ai_review ? 'Confirm category and intake recipient' : 'Accept automated suggestion' }}</button>
                     </form>
                     <details id="concern-review-details" class="flex-grow-1">
                         <summary class="btn btn-outline-charcoal">Modify suggestion</summary>
                         <form id="concern-review-form" method="POST" action="{{ route('faculty.requests.review',$item) }}" class="form-section mt-3">@csrf
+                        <input type="hidden" name="assessment_revision" value="{{ app(\App\Services\HitlReviewService::class)->revision($item, $case) }}">
                         <input type="hidden" name="clarification_id" value="{{ $clarificationState['latest_id'] }}"><input type="hidden" name="clarification_revision" value="{{ $clarificationState['revision'] }}">
                             <div class="row g-3">
-                                <div class="col-md-6"><label for="concern-review-category" class="form-label">Correct category</label><select id="concern-review-category" name="concern_category_id" class="form-select" required>@foreach(\App\Models\ConcernCategory::where('is_active',true)->where('category_code','!=','student_welfare')->get() as $category)<option value="{{ $category->id }}" @selected($category->id===$item->concern_category_id)>{{ $category->category_name }}</option>@endforeach</select></div>
-                                <div class="col-md-6"><label for="concern-review-priority" class="form-label">Correct priority</label><select id="concern-review-priority" name="priority" class="form-select" required>@foreach(['Low','Normal','High','Urgent'] as $priority)<option value="{{ $priority }}" @selected($priority===$item->priority)>{{ \App\Support\PriorityLabel::display($priority) }}</option>@endforeach</select></div>
+                                <div class="col-md-6"><label for="concern-review-category" class="form-label">Correct category</label><select id="concern-review-category" name="concern_category_id" class="form-select" required>@foreach(\App\Models\ConcernCategory::where('is_active',true)->where('category_code','!=','student_welfare')->get() as $category)<option value="{{ $category->id }}" @selected($category->id===($item->concern_category_id ?? $assessment?->suggested_category_id))>{{ $category->category_name }}</option>@endforeach</select></div>
+                                <div class="col-md-6"><label for="concern-review-priority" class="form-label">Correct priority</label><select id="concern-review-priority" name="priority" class="form-select" required @disabled((bool) $assessment?->priority_ai_review)>@foreach(['Low','Normal','High','Urgent'] as $priority)<option value="{{ $priority }}" @selected($priority===($item->validatedPriority() ?? $assessment?->suggested_priority))>{{ \App\Support\PriorityLabel::display($priority) }}</option>@endforeach</select>@if($assessment?->priority_ai_review)<input type="hidden" name="priority" value="{{ $item->priority }}"><small>Separately validated priority; amendment is unavailable here.</small>@endif</div>
                                 <div class="col-12"><label for="concern-review-notes" class="form-label">Reason for override</label><textarea id="concern-review-notes" name="review_notes" class="form-control" minlength="5" required></textarea></div>
                             </div><button class="btn btn-charcoal mt-3">Save modified review</button>
                         </form>
                     </details>
                 </div>
             @elseif($item->reviewed_at)
-                <div class="alert alert-success mb-0"><strong>Faculty review recorded:</strong> {{ str($assessment?->review_status)->title() }} by {{ $item->reviewer?->name ?? auth()->user()->name }}. Official priority: {{ \App\Support\PriorityLabel::display($item->priority) }}.</div>
+                <div class="alert alert-success mb-0"><strong>Faculty review recorded:</strong> {{ str($assessment?->review_status)->title() }} by {{ $item->reviewer?->name ?? 'Reviewer unavailable' }}. @if($item->validatedPriority())Official priority: {{ \App\Support\PriorityLabel::display($item->validatedPriority()) }}.@else No priority approved.@endif</div>
             @endif
         </section>
 
@@ -108,6 +112,7 @@
         <section class="app-card border-danger">
             <div class="section-title"><div><h2>Reject consultation request</h2></div></div>
             <form method="POST" action="{{ route('faculty.requests.reject',$item) }}" onsubmit="return confirm('Reject this consultation request?')">@csrf
+                        <input type="hidden" name="assessment_revision" value="{{ app(\App\Services\HitlReviewService::class)->revision($item, $case) }}">
                         <input type="hidden" name="clarification_id" value="{{ $clarificationState['latest_id'] }}"><input type="hidden" name="clarification_revision" value="{{ $clarificationState['revision'] }}">
                 <label for="rejection-reason" class="form-label">Rejection reason</label><div class="input-group"><input id="rejection-reason" name="reason" class="form-control" minlength="5" maxlength="2000" required><button class="btn btn-outline-danger">Reject request</button></div>
             </form>
@@ -175,5 +180,11 @@
 @if(!$item->reviewed_at && $canReview)
 @push('scripts')
 <script src="{{ asset('js/concern-review.js') }}" defer></script>
+@endpush
+@endif
+
+@if($facultyView)
+@push('scripts')
+<script src="{{ asset('js/priority-review.js') }}" defer></script>
 @endpush
 @endif

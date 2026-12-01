@@ -32,6 +32,7 @@ class CaseAccessTest extends TestCase
             $this->{$role} = User::where('email', $role.'@consulta.ai')->firstOrFail();
         }
         $this->case = ConsultationCase::where('case_number', 'CASE-DEMO-001')->firstOrFail();
+        $this->approveIntakeFixture($this->case->request);
     }
 
     public function test_student_sees_only_own_case_and_explicit_student_visible_notes(): void

@@ -1,5 +1,13 @@
 # Local concern review
 
+## November 13, 2026: separate frozen priority backend
+
+The evaluated priority method is now available through a separate optional backend module: Qwen3 4B evidence extraction, exact frozen v0.2 effective-signal resolution, deterministic Rubric v2.1 and a separate Possible Urgent flag. It directly imports unchanged `client.extract`, `decision.resolve` and `decision.decide`. The four new smoke cases and actual backend/API acceptance passed;151 isolated regression tests/1,391 assertions,6 Python tests and1 actual-backend test/21 assertions passed. The prior Final90 result82/90 is frozen held-out evidence; no cohort was rerun or used for integration testing.
+
+Faculty-only endpoints preserve encrypted AI evidence and a distinct explicit faculty decision, with input-hash/revision checks and existing case locks. No AI-based routing, referral or automatic final decision occurs. The pending migration/enablement and UI rollout are described in [PRIORITY_AI_HANDOFF.md](PRIORITY_AI_HANDOFF.md). Working MySQL/environment/records remain unchanged; the new feature is off by default.
+
+The category/sentiment preview and provisional historical priority score described below remain their existing implementation. They are not renamed or represented as the frozen Qwen priority classifier. Cardiff, `model_spec.py` and the existing concern worker were not changed. The new backend is not connected to the existing preview UI yet.
+
 September 21, 2026 — local faculty review integration verified. Wider institutional accuracy and the broader manuscript AI scope remain unfinished.
 
 ## Scope

@@ -48,7 +48,8 @@ class ReportService
         $referrals=$user->isAdmin() ? Referral::query() : CaseAccess::scopeReferrals(Referral::query(),$user);
         $referrals->where('referred_at','>=',$lower)->where('referred_at','<',$upper);
         // Aggregation reads no case narratives, categories, identities or referral summaries.
-        $caseRows=(clone $cases)->get(['case_status','priority','opened_at']);
+        $caseRows=(clone $cases)->with('request.triageLog')->get(['id','consultation_request_id','case_status','priority','opened_at']);
+        foreach ($caseRows as $row) $row->priority = $row->validatedPriority() ?? 'pending';
         $referralRows=(clone $referrals)->get(['referred_at']);
         $daily=[];
         for($day=$start; $day->lte($end); $day=$day->addDay()) {
@@ -66,7 +67,7 @@ class ReportService
                 'referrals'=>$referralRows->count(),
             ],
             'byStatus'=>$this->groupCounts($caseRows,'case_status',self::STATUS_LABELS),
-            'byPriority'=>$this->groupCounts($caseRows,'priority',array_map(PriorityLabel::display(...),self::PRIORITY_LABELS)),
+            'byPriority'=>$this->groupCounts($caseRows,'priority',array_map(PriorityLabel::display(...),self::PRIORITY_LABELS) + ['pending'=>'Pending review']),
             'daily'=>array_values($daily),
             'roleLabel'=>$user->roleLabel(),
             'from'=>$from,'to'=>$to,'generatedAt'=>SchoolTime::now(),

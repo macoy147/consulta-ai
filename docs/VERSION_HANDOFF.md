@@ -1,5 +1,61 @@
 # Version 2.0 milestone and 3.0 development
 
+## December 1, 2026: private main-repository preparation
+
+The current version-3.0 source is prepared for `tanocarlfrance-debug/Capstone-Project-CONSULTA.AI`, a new private repository with development on `main`. Original version/feature branch histories and v2 milestone tags retain their object IDs; the original repository and earlier `Consulta-AI` repository are not overwritten. Publication state is verified separately through the Git/API execution record. New feature work should start from the current `main`, rather than an older preserved branch.
+
+Working credentials, keys, MySQL records, private storage, installed models and temporary email-review configuration remain local and excluded. Source defaults retain email verification; the authorized local exception remains documented. Frozen priority/Final90 content uses byte-preserving Git attributes. No model run, working database action or production-readiness claim is part of publication. See [MAIN_REPOSITORY_HANDOFF.md](MAIN_REPOSITORY_HANDOFF.md).
+
+## December 1, 2026: user-authorized temporary local email-verification pause
+
+The main version-3.0 checkout now uses `AUTH_REQUIRE_VERIFIED_EMAIL=false` in its ignored local `.env`, explicitly authorized by the user for overall functional review. This temporary instruction supersedes the earlier mandatory-email access rule during that review. Source defaults and `.env.example` remain `true`; registration, role permissions, active-account checks and mandatory case HITL gates are unchanged. No accounts were marked verified, and no working database records, credentials, keys, SMTP configuration or services were changed.
+
+Configuration-only loading confirmed the effective local flag is false and no configuration cache exists. Focused isolated checks passed **33 tests / 496 assertions**, with zero errors, failures or skips. The working database was not connected to. Restore `AUTH_REQUIRE_VERIFIED_EMAIL=true` after review; unverified accounts will then require real verification. Refresh and open `/dashboard` if an existing session remains on the verification notice. See [LOCAL_FUNCTIONAL_REVIEW_MODE.md](LOCAL_FUNCTIONAL_REVIEW_MODE.md).
+
+## December 1, 2026: clear Student and Staff sign-in entries
+
+Public navigation and landing actions now expose Student sign in and Staff sign in. The staff form names Faculty, Dean, Guidance / SAO and Admin; student registration stays on the Student path. Both forms retain the existing shared login POST, stored-role dashboard routing and required email verification. The original `/login` remains available. Narrow-screen styles retain both buttons, and entry links include current-page and visible keyboard-focus styling.
+
+New isolated HTTP/Blade/login coverage passed **21 tests / 236 assertions**. Full serial regression passed **1,559 tests / 12,918 assertions**, with zero errors, failures or skips. Browser access remains unavailable, so visual desktop/mobile and real keyboard acceptance are unverified. No working MySQL connection, migration, record/key/environment change, SMTP operation, Qwen/rubric change or D-clone checkout/merge occurred. Existing Admin provisioning and email delivery gaps remain. Details: [AUTH_LOGIN_UI_HANDOFF.md](AUTH_LOGIN_UI_HANDOFF.md).
+
+## December 1, 2026: native Phase 3B acceptance; browser blocked
+
+A separately initialized MySQL 26.7.0 instance on loopback port 18306 passed populated 000120/000130 upgrade preservation (31 application tables, 13 prior triggers), history DML guards, competing-review serialization, authority rechecks and audit rollback. The final native runner completed 11 scenarios, including two rollback limitations: direct 000120 down removes AI fields, and failed 000130 DDL can partially commit. The guarded owned instance was shut down; working MySQL was never connected to or changed.
+
+A fresh isolated SQLite HTTP/permission regression passed **65 tests / 606 assertions**, with zero errors/failures/skips. Real browser access still reported an unavailable host; keyboard/focus, wrapping, console and rendered review workflows remain unverified. No simulated test is counted as browser acceptance. Application/model/prompt/rubric/migration sources and frozen research artifacts are unchanged. Acceptance status: **PARTIALLY VERIFIED**, with no production-readiness or full-manuscript claim. See [Phase 3B acceptance addendum](PRIORITY_PHASE3B_ACCEPTANCE_ADDENDUM.md).
+
+## December 1, 2026: Qwen dashboard integration; browser acceptance pending
+
+Assigned Faculty request details now expose the frozen Qwen academic-priority suggestion, original evidence and grounding warnings, stored provenance, separate Possible Urgent and explicit human review. Case details link to the same protected panel. Manual assessment of unsuitable output requires a reason and retains original evidence. Category/recipient review and Phase 3A formal-action/safety gates remain separate. Legacy category preview preserves separately validated priority; queue filtering/ranking now uses the same validated/intake-suggestion projection as its cells.
+
+Isolated checks passed: **22 JavaScript interaction tests**, **11 real HTTP checks with stubbed Qwen**, and **8 dashboard tests / 142 assertions**. Final serial PHP regression passed **1,538 tests / 12,682 assertions**, with zero errors, failures or skips. An older routing fixture was corrected to refresh its HITL token after simulated status changes; stale-review enforcement is unchanged. Actual browser acceptance is blocked by unavailable browser access and a timed-out Chrome fallback; DOM simulation/HTTP checks do not establish visual browser acceptance. Native MySQL, live-model-to-browser operation and working deployment are unverified. No new migration is introduced or applied; working flags, database, keys and frozen research artifacts remain preserved. Phase 3B status is **PARTIALLY COMPLETE**. Details and exact files: [PRIORITY_PHASE3B_HANDOFF.md](PRIORITY_PHASE3B_HANDOFF.md).
+
+## December 1, 2026: mandatory HITL enforcement verified in isolated tests
+
+Phase 3A separates provisional intake delivery from human-validated category, priority and routing. New intake leaves official category/priority empty; the shared gate blocks ordinary progression, closure, referrals and intervention publication until required reviews are complete. Explicit safety handoffs require current case authority, a reason, an institutional procedure reference, a bound revision and immutable evidence. They never approve AI tags or unlock ordinary closure. Existing records and human decisions are not backfilled or inferred.
+
+Full isolated regression passed **1,530 tests / 12,536 assertions**, with zero errors, failures or skips. A final display-only correction was then verified by **52 tests / 547 assertions**, also with zero errors/failures/skips. Six mocked Python runtime checks passed; no real-model inference, training or Final90 rerun occurred. Frozen classifier/prompt/resolver and existing environment remain unchanged. Tests used forced SQLite in memory and private fixture storage; these overlapping runs are not summed.
+
+The new forward-only `000130` migration makes priorities nullable and creates encrypted append-only HITL records; its populated SQLite preservation probe passed. Working MySQL was not connected to or migrated. Review pending prerequisites, including `000120`, and deploy source/migrations together after a verified backup. Native MySQL DDL/concurrency, browser rollout and institutional safety-policy acceptance remain unverified. Qwen dashboard integration and broader manuscript completion remain separate. See [HITL_PHASE3A_HANDOFF.md](HITL_PHASE3A_HANDOFF.md).
+
+## November 13, 2026: frozen priority backend integration
+
+The optional frozen Qwen3 4B evidence extractor and hybrid v0.2 resolver now have protected faculty analysis/retrieval/review endpoints and encrypted pending/final decision metadata in the existing assessment structure. Model suggestions never finalize priority or create referrals. Actual four-case smoke and separate actual Laravel-to-model/storage/review acceptance passed. Final isolated regression:151 tests/1,391 assertions; Python:6 tests; real backend:1 test/21 assertions. Final90 was not rerun or tuned; its frozen82/90 result remains cohort-specific historical evidence. All225 v0.2 and223 Final90 evidence hashes matched.
+
+Working MySQL, environment, keys and records are preserved. The new additive migration was tested only in memory and is not applied to the working database; the module defaults off. UI controls/browser acceptance, backed-up MySQL rollout, runtime configuration and operational capacity checks remain pending. The owned test AI runtime is stopped. Full files, commands, tests and limitations: [PRIORITY_AI_HANDOFF.md](PRIORITY_AI_HANDOFF.md) and [EXECUTION_REPORT.md](../tools/priority-ai/EXECUTION_REPORT.md). Earlier entries retain their original scope.
+
+## November 1, 2026: MySQL startup compatibility correction
+
+The existing working MySQL database is retained. The local startup guard accepts its configured application schema and passed a read-only connection check, while preserving own-storage/consulta30_session requirements and rejecting remote/system schemas. The legacy SQLite upgrade helper explicitly refuses MySQL before connection. No database creation, reset, reseed, migration, record update, key change or working server/reminder startup was performed.
+
+The final isolated selection passed **106 tests / 1,521 assertions**, including nine startup refusal/configuration cases and 97 existing authentication/recovery/email-code cases; zero errors/failures/skips. PHP syntax checks passed. Application code and `.env` remain unchanged. Real inbox delivery is still blocked by an unconfigured project SMTP sender (`log` mailer, empty SMTP credentials); email work is stopped without inventing a sender or disabling verification. [REGISTRATION_VERIFICATION_PLAN.md](REGISTRATION_VERIFICATION_PLAN.md) and [LOCAL_SETUP.md](LOCAL_SETUP.md) record the current environment and scope. No publication or MySQL functional-parity claim is made.
+
+## November 1, 2026: registration delivery planning checkpoint
+
+The current source defaults use required eight-digit email verification (`code`, email enabled, verification required). The focused isolated check passed **97 tests / 1,485 assertions**, with all 356 baseline source/configuration files preserved. Actual Gmail delivery remains pending because the inspected local mailer is `log`; port8002 was unreachable, and the local MySQL setting conflicts with the launcher's isolated SQLite requirement. No working database or configuration was changed.
+
+[REGISTRATION_VERIFICATION_PLAN.md](REGISTRATION_VERIFICATION_PLAN.md) documents real-inbox delivery, contact numbers on Profile/Admin forms and proposed SMS OTP. Public registration currently has no phone field or SMS verification flow. Sender/provider selection and phone access policy remain undecided. Documentation only; no code, provider setup, migration, external message or publication was performed. Earlier release and deployment evidence retains its historical scope.
+
 ## September 28 checkpoint: email-code local deployment verified
 
 Optional numeric verification is committed locally at `63d6185`. Signed links and the existing email switches remain the defaults. Full isolated regression passed1,137 tests/8,804 assertions, followed by16 HTTP checks/270 assertions including global no-flash behavior. Actual browser/local SMTP acceptance passed10 connected groups,21 messages,one controlled550 failure and7 protocol guards. All66 landing images passed; the private fixture processes are stopped. Working000110 passed verified backup/preservation and five-role checks:32 tables,15 unchanged guards, an empty challenge table, exactly five expected login audits and no other record/private-file/configuration changes. The web and reminders resumed with health200. Native MySQL code acceptance is separately pending explicit approval. See [EMAIL_CODE_HANDOFF.md](EMAIL_CODE_HANDOFF.md).

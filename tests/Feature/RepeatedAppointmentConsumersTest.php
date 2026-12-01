@@ -196,6 +196,7 @@ class RepeatedAppointmentConsumersTest extends TestCase
 
     public function test_case_wide_task_and_office_reminders_do_not_duplicate_when_the_head_advances(): void
     {
+        $this->approveIntakeFixture($this->case->request);
         $first=$this->meeting($this->case,'completed',1);
         $plans=app(ActionPlanService::class);
         $plan=$plans->createDraft($this->case,$this->faculty,['title'=>'Fictional plan','items'=>[['text'=>'Fictional task','due_on'=>SchoolTime::today()->toDateString()]]]);

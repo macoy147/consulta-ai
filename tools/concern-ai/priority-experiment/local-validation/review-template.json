@@ -1,0 +1,15 @@
+{
+  "labeling_plan_version": "consulta-local-validation-v1",
+  "labeling_plan_reviewed": false,
+  "evaluation_authorized": false,
+  "labels_human_supplied": false,
+  "labelers_blinded_to_predictions": false,
+  "labelers_language_competent": false,
+  "privacy_review_complete": false,
+  "adjudication_complete": false,
+  "purpose": "evaluation_only_not_for_training",
+  "dataset_sha256": "",
+  "frozen_reference_sha256": "",
+  "reviewer_id": "",
+  "reviewed_at": ""
+}

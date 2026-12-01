@@ -19,7 +19,7 @@ class AuditService
         'case.appointment_proposed', 'case.appointment_replaced', 'case.appointment_confirmed', 'case.reschedule_requested',
         'case.reschedule_declined', 'case.appointment_cancelled', 'case.attendance_completed', 'case.attendance_no_show',
         'case.case_closed', 'case.case_status_updated', 'case.case_reopened', 'case.assessment_accepted',
-        'case.assessment_modified', 'case.referral_created', 'case.referral_updated',
+        'case.assessment_modified', 'case.assessment_rejected', 'case.safety_exception_recorded', 'case.referral_created', 'case.referral_updated',
         'report.exported', 'scheduling.policy_updated',
         'office_record.created', 'office_record.updated', 'office_record.published', 'office_record.completed', 'office_record.cancelled',
         'case.action_plan_created', 'case.action_plan_updated', 'case.action_plan_published',

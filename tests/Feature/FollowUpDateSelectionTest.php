@@ -33,6 +33,7 @@ class FollowUpDateSelectionTest extends TestCase
         FacultyAvailability::query()->update(['is_active'=>false]);
         $this->requestRecord = ConsultationRequest::where('request_number','CR-DEMO-001')->sole();
         $this->faculty = $this->requestRecord->faculty;
+        $this->approveIntakeFixture($this->requestRecord);
         $this->requestRecord->update(['request_status'=>'completed', 'reviewed_at'=>now(), 'reviewed_by'=>$this->faculty->id]);
         $this->caseRecord = $this->requestRecord->consultationCase;
         $this->head = AppointmentSchedule::create([

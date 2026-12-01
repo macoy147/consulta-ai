@@ -74,7 +74,7 @@ class FacultyIntakeHttpTest extends TestCase
         $this->actingAs($record->faculty)->post(route('faculty.requests.propose', $record), ['candidate_key' => 'not-reviewed', 'current_appointment_id' => 0, 'appointment_revision' => 0])
             ->assertStatus(422);
         $this->assertSame(0, $record->appointments()->count());
-        $this->post(route('faculty.requests.accept', $record), ['clarification_id' => 0, 'clarification_revision' => 0])->assertSessionHasNoErrors();
+        $this->post(route('faculty.requests.accept', $record), ['assessment_revision' => $this->assessmentRevision($record), 'clarification_id' => 0, 'clarification_revision' => 0])->assertSessionHasNoErrors();
         $this->assertNotNull($record->fresh()->reviewed_at);
         $this->assertSame('faculty_review', $record->fresh()->request_status);
         $this->assertSame('faculty', $record->fresh()->initiation_source);

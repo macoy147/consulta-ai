@@ -1,5 +1,19 @@
 # Numeric email verification
 
+## November 1, 2026 execution: startup correction and sender dependency
+
+The existing local MySQL connection is retained and passed the corrected startup guard's read-only connection check. Storage and consulta30_session checks remain enforced, remote/system MySQL schemas are rejected and the SQLite upgrade helper refuses MySQL before connection. Final isolated regression: **106 tests / 1,521 assertions**, zero errors/failures/skips; this includes 97 existing authentication/recovery/email-code cases and nine startup boundary cases. No working database migration, reset, reseed, account verification or provider send occurred.
+
+There is currently no working project SMTP sender: the configured mailer is `log` and the SMTP credentials are empty. Email-delivery changes stop at this missing configuration. Keep email verification required and reuse the existing SMTP service once configured; do not invent a Gmail address or mark accounts verified without a valid code. `.env`, application controllers/routes/models/mail configuration, schema, records, keys and storage remain unchanged. [REGISTRATION_VERIFICATION_PLAN.md](REGISTRATION_VERIFICATION_PLAN.md) and [LOCAL_SETUP.md](LOCAL_SETUP.md) contain the updated status and setup requirements. Real inbox receipt remains unverified.
+
+## November 1, 2026: current delivery status and proposed phone OTP
+
+Current source defaults are `AUTH_EMAIL_ENABLED=true`, `AUTH_EMAIL_VERIFICATION_METHOD=code` and `AUTH_REQUIRE_VERIFIED_EMAIL=true`. The inspected local settings use those values with `MAIL_MAILER=log`; real verification delivery is unavailable. The focused isolated check passed **97 tests / 1,485 assertions** with fake delivery, zero failures/errors/skips and all 356 baseline source/configuration files preserved. Real provider/inbox receipt was not tested; port8002 was unreachable. The observed MySQL/isolated-SQLite launcher mismatch remains unresolved without a working database connection or conversion.
+
+[REGISTRATION_VERIFICATION_PLAN.md](REGISTRATION_VERIFICATION_PLAN.md) records real Gmail-compatible inbox delivery, pending sender setup and proposed SMS OTP. Contact numbers are currently unverified Profile/Admin data; public registration has no phone field. No SMS provider, phone verification flow or phone access requirement has been implemented. Documentation only; application code, settings, schema, working records and credentials remain unchanged. The September checkpoint and configuration descriptions below are historical.
+
+## September 28, 2026 implementation checkpoint
+
 September 28, 2026. Optional email verification codes are committed locally at `63d6185` and have passed isolated application and actual browser/local SMTP checks. The guarded working migration and five-role checks also passed. Native MySQL acceptance remains pending. The default method is still a signed link. No working email transport, verification requirement or verification state has been changed.
 
 ## Behavior and configuration

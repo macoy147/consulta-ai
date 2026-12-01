@@ -360,6 +360,7 @@ class ClarificationServiceTest extends TestCase
             $this->assertSame($before, $case->fresh()->getRawOriginal());
         }
         $this->cancel($round);
+        $this->approveIntakeFixture($request);
         app(\App\Services\CaseLifecycleService::class)->updateCase(
             $case, $request->faculty, 'in_progress', 'Fictional progress after cancellation.', 0, 0);
         $this->assertSame('in_progress', $case->fresh()->case_status);

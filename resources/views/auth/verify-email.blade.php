@@ -7,13 +7,7 @@
     <div class="detail-item mt-3"><span>Email address</span><strong>{{ $user->email }}</strong></div>
     <div class="detail-item mt-3"><span>Status</span><strong>{{ $user->hasVerifiedEmail() ? 'Verified' : 'Pending email verification' }}</strong></div>
     @if(! $user->hasVerifiedEmail())
-        <div class="alert alert-info mt-3" role="status">
-            Verify your email before using consultation workflows. You can verify now or return later; protected workflows will remain unavailable until verification succeeds.
-        </div>
         @unless($available)<div class="alert alert-warning mt-3" role="status">{{ $verificationMethod === 'code' ? 'Verification email is currently unavailable. Contact administration.' : 'Email verification is currently unavailable. Contact administration.' }}</div>@endunless
-        @if($verificationMethod === 'link')
-            <p class="mt-3">A secure verification link will be sent to this registered email address. Sending the email does not verify your account; open the link to complete verification.</p>
-        @endif
         @if($verificationMethod === 'code' && $challenge)
             <form method="POST" action="{{ route('verification.code') }}" class="mt-4">
                 @csrf
@@ -26,10 +20,8 @@
         @endif
         <form method="POST" action="{{ route('verification.send') }}" class="mt-4">
             @csrf
-            <button class="btn {{ $challenge ? 'btn-outline-dark' : 'btn-charcoal' }} w-100" type="submit" @disabled(! $available)>{{ $verificationMethod === 'code' ? ($challenge ? 'Send a new code' : 'Send verification code') : 'Verify now' }}</button>
+            <button class="btn {{ $challenge ? 'btn-outline-dark' : 'btn-charcoal' }} w-100" type="submit" @disabled(! $available)>{{ $verificationMethod === 'code' ? ($challenge ? 'Send a new code' : 'Send verification code') : 'Send verification email' }}</button>
         </form>
-        <a class="btn btn-outline-dark w-100 mt-3" href="{{ route('profile.edit') }}">Verify later</a>
-        <p class="form-text mt-2">You can return to email verification from your profile. Consultation workflows will remain unavailable until your email is verified.</p>
     @endif
     @if($user->hasVerifiedEmail() && $user->isStudent())
         <a class="btn btn-charcoal w-100 mt-4" href="{{ route($academicStudyLoad ? 'student.study-load' : 'student.study-load.ocr') }}">{{ $academicStudyLoad ? 'View verified study load' : 'Upload study load' }}</a>

@@ -1,6 +1,7 @@
 <?php
 
 // Only this development copy may be upgraded; never connect this helper to MySQL.
+define('CONSULTA_SQLITE_UPGRADE', true);
 require __DIR__.'/verify-development.php';
 
 use Illuminate\Support\Facades\Artisan;

@@ -27,6 +27,7 @@ class ProposalRevisionTest extends TestCase
         $this->student=User::where('email','student@consulta.ai')->firstOrFail();
         $this->faculty=User::where('email','faculty@consulta.ai')->firstOrFail();
         $this->record=ConsultationRequest::where('request_number','CR-DEMO-001')->firstOrFail();
+        $this->approveIntakeFixture($this->record);
         $this->record->update(['request_status'=>'faculty_review','reviewed_at'=>now(),'reviewed_by'=>$this->faculty->id]);
         $this->case=$this->record->consultationCase;
         $this->case->update(['case_status'=>'in_progress']);

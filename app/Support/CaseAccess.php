@@ -13,6 +13,7 @@ final class CaseAccess
     public static function scopeAcademicCases(Builder $query): Builder
     {
         return $query->whereIn('assigned_role', [User::ROLE_FACULTY, User::ROLE_DEAN])
+            ->whereDoesntHave('request', fn (Builder $request) => $request->where('request_type', 'welfare'))
             ->whereDoesntHave('request.concernCategory', fn (Builder $category) => $category->where('category_code', 'student_welfare'));
     }
 

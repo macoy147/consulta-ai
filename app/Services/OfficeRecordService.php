@@ -49,6 +49,7 @@ class OfficeRecordService
     public function publish(OfficeCaseRecord $record, User $actor, int $expectedRevision): OfficeCaseRecord
     {
         return $this->withLockedRecord($record,$actor,function($case,$current,$actor) use($expectedRevision) {
+            app(HitlReviewService::class)->assertComplete($case->request);
             $this->assertRevision($current,$expectedRevision);
             abort_unless($current->status==='draft',422,'This office record cannot be published.');
             $this->validatedDraft(['record_type'=>$current->record_type,'referral_id'=>$current->referral_id,
@@ -67,6 +68,7 @@ class OfficeRecordService
     public function completeFollowUp(OfficeCaseRecord $record, User $actor, string $privateResult, int $expectedRevision): OfficeCaseRecord
     {
         return $this->withLockedRecord($record,$actor,function($case,$current,$actor) use($privateResult,$expectedRevision) {
+            app(HitlReviewService::class)->assertComplete($case->request);
             $this->assertRevision($current,$expectedRevision);
             abort_unless($current->status==='published' && $current->record_type==='guidance_intervention'
                 && $current->outcome==='follow_up_planned',422,'This office record has no pending follow-up.');

@@ -24,7 +24,7 @@ class WorkflowExtensionController extends Controller
     public function cases(Request $request)
     {
         $user = Auth::user();
-        $query = CaseAccess::scopeCases(ConsultationCase::query(), $user)->with(['request', 'student', 'assignedUser']);
+        $query = CaseAccess::scopeCases(ConsultationCase::query(), $user)->with(['request.triageLog', 'student', 'assignedUser']);
 
         if ($request->filled('status')) {
             $query->where('case_status', $request->string('status')->toString());
@@ -43,7 +43,7 @@ class WorkflowExtensionController extends Controller
             $query->latest('opened_at');
         } else {
             $query->orderByRaw("CASE WHEN case_status IN ('resolved', 'closed', 'rejected', 'cancelled') THEN 1 ELSE 0 END")
-                ->orderByRaw("CASE priority WHEN 'Urgent' THEN 0 WHEN 'High' THEN 1 WHEN 'Normal' THEN 2 ELSE 3 END")
+                ->orderByRaw("CASE COALESCE(priority, (SELECT suggested_priority FROM ai_assessments WHERE consultation_request_id = consultation_cases.consultation_request_id)) WHEN 'Urgent' THEN 0 WHEN 'High' THEN 1 WHEN 'Normal' THEN 2 ELSE 3 END")
                 ->oldest('opened_at')->orderBy('id');
         }
 
@@ -234,20 +234,37 @@ class WorkflowExtensionController extends Controller
             'target_office' => ['nullable', 'string', 'max:255'],
             'reason' => ['required', 'string', 'min:5', 'max:2000'],
             'minimum_necessary_summary' => ['required', 'string', 'min:5', 'max:3000'],
+            'safety_exception' => ['sometimes', 'boolean'],
+            'safety_reason' => ['nullable', 'string', 'max:1000'],
+            'safety_procedure' => ['nullable', 'string', 'max:255'],
+            'assessment_revision' => ['nullable', 'string', 'size:64'],
         ]);
 
-        $this->lifecycle->withLockedCase($consultationCase, function ($record, $case, $appointment) use ($data) {
-            abort_unless(CaseAccess::canManage($case, Auth::user()), 403);
+        $this->lifecycle->withLockedCase($consultationCase, function ($record, $case, $appointment, $participants) use ($data) {
+            $actor = $participants->get(Auth::id());
+            $recipient = $participants->get((int) $data['target_user_id']);
+            abort_unless($actor && ! $actor->trashed() && $actor->account_status === 'active' && CaseAccess::canManage($case, $actor), 403);
+            abort_unless($recipient && ! $recipient->trashed() && $recipient->account_status === 'active' && $recipient->role === $data['target_role'], 422, 'The referral recipient changed. Refresh the page.');
             $this->lifecycle->assertOpen($case);
             $before = $this->lifecycle->snapshot($record, $case, $appointment);
-            $referral = Referral::create($data + ['referral_number' => 'RF-'.Str::ulid(), 'consultation_case_id' => $case->id,
+            $reference = 'RF-'.Str::ulid();
+            if (! empty($data['safety_exception'])) {
+                $disposition = app(\App\Services\HitlReviewService::class)->safetyDisposition($record, $case, $actor, $data,
+                    ['referral_number' => $reference, 'target_role' => $data['target_role'], 'target_user_id' => $recipient->id]);
+                $this->lifecycle->record($record, $case, $appointment, $actor, 'safety_exception_recorded', 'Immediate safety handoff authorized', $before,
+                    metadata: ['hitl_record_id' => $disposition->id]);
+            } else {
+                app(\App\Services\HitlReviewService::class)->assertComplete($record, 'referral');
+            }
+            $referralData = array_diff_key($data, array_flip(['safety_exception', 'safety_reason', 'safety_procedure', 'assessment_revision']));
+            $referral = Referral::create($referralData + ['referral_number' => $reference, 'consultation_case_id' => $case->id,
                 'referred_by' => Auth::id(), 'status' => 'pending', 'referred_at' => now()]);
             if (! $appointment || ! in_array($appointment->status, CaseLifecycleService::ACTIVE_APPOINTMENTS, true)) {
                 $case->update(['case_status' => 'referred']);
             }
             $this->lifecycle->record($record, $case, $appointment, Auth::user(), 'referral_created', 'Referral created', $before,
                 metadata: ['referral_number' => $referral->referral_number]);
-        });
+        }, [Auth::id(), (int) $data['target_user_id']]);
 
         return back()->with('success', 'Referral created.');
     }
@@ -257,7 +274,9 @@ class WorkflowExtensionController extends Controller
         $user = Auth::user();
         abort_unless(CaseAccess::canUpdateReferral($referral, $user), 403);
         $data = $request->validate(['status' => ['required', Rule::in(['pending', 'accepted', 'in_progress', 'resolved', 'declined'])]]);
-        $this->lifecycle->withLockedCase($referral->consultationCase, function ($record, $case, $appointment) use ($referral, $user, $data) {
+        $this->lifecycle->withLockedCase($referral->consultationCase, function ($record, $case, $appointment, $participants) use ($referral, $user, $data) {
+            $user = $participants->get($user->id);
+            abort_unless($user && ! $user->trashed() && $user->account_status === 'active', 403);
             $locked = Referral::query()->lockForUpdate()->findOrFail($referral->id);
             abort_unless(CaseAccess::canUpdateReferral($locked, $user), 403);
             $this->lifecycle->assertOpen($case);
@@ -265,6 +284,13 @@ class WorkflowExtensionController extends Controller
                 throw ValidationException::withMessages(['status' => 'This referral status change is not available.']);
             }
             if ($locked->status === $data['status']) return;
+            $pending = false;
+            try {
+                app(\App\Services\HitlReviewService::class)->assertComplete($record, 'status');
+            } catch (ValidationException $error) {
+                $pending = true;
+                app(\App\Services\HitlReviewService::class)->acknowledgeSafetyHandoff($record, $locked, $user, $data['status']);
+            }
             if (in_array($data['status'], ['resolved', 'declined'], true)
                 && app(\App\Services\OfficeRecordService::class)->hasOutstandingForReferral($locked)) {
                 throw ValidationException::withMessages(['status' => 'Complete or cancel outstanding office records before finishing this referral.']);
@@ -275,11 +301,11 @@ class WorkflowExtensionController extends Controller
                 'resolved_at' => in_array($data['status'], ['resolved', 'declined'], true) ? now() : null,
             ]);
             if ($case->case_status === 'referred' && ! $case->referrals()->whereIn('status', ['pending', 'accepted', 'in_progress'])->exists()) {
-                $case->update(['case_status' => 'in_progress']);
+                $case->update(['case_status' => $pending ? 'open' : 'in_progress']);
             }
             $this->lifecycle->record($record, $case, $appointment, $user, 'referral_updated', 'Referral '.str_replace('_', ' ', $data['status']), $before,
                 metadata: ['referral_number' => $locked->referral_number]);
-        });
+        }, [$user->id]);
 
         return back()->with('success', 'Referral status updated.');
     }

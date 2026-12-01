@@ -29,6 +29,7 @@ class SchedulingPolicyConsumersTest extends TestCase
         $this->seed(ConsultaDemoSeeder::class);
         ClassOffering::query()->update(['status'=>'inactive']);FacultyAvailability::query()->update(['is_active'=>false]);
         $this->requestRecord=ConsultationRequest::where('request_number','CR-DEMO-001')->sole();
+        $this->approveIntakeFixture($this->requestRecord);
         $this->requestRecord->update(['request_status'=>'faculty_review','reviewed_at'=>now(),'reviewed_by'=>$this->requestRecord->assigned_faculty_id]);
         $this->faculty=$this->requestRecord->faculty;$this->student=$this->requestRecord->student;
         $this->admin=User::where('role','admin')->sole();

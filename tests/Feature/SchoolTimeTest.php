@@ -43,6 +43,7 @@ class SchoolTimeTest extends TestCase
     public function test_local_midnight_candidate_is_saved_in_utc_and_old_utc_candidate_keys_are_rejected(): void
     {
         $this->window();
+        $this->approveIntakeFixture($this->requestRecord);
         $this->requestRecord->update(['request_status'=>'faculty_review','reviewed_at'=>now(),'reviewed_by'=>$this->faculty->id,
             'preferred_date'=>'2026-09-17','preferred_time'=>'00:30']);
         $candidate = app(SmartSchedulingService::class)->recommendSlots($this->requestRecord->fresh())->first();
@@ -61,7 +62,7 @@ class SchoolTimeTest extends TestCase
     {
         $this->window();
         $appointment = $this->appointment('2026-09-16 16:30:00', '2026-09-16 17:00:00');
-        $this->requestRecord->update(['reviewed_at'=>now(), 'reviewed_by'=>$this->faculty->id]);
+        $this->approveIntakeFixture($this->requestRecord);
         $this->actingAs($this->student)->post(route('student.appointments.reschedule', $appointment), [
             'appointment_revision' => $appointment->fresh()->revision,
             'requested_date'=>'2026-09-17', 'requested_time'=>'01:00', 'reason'=>'A later sample meeting is needed.',

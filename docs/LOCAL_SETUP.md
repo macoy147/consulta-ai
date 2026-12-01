@@ -1,26 +1,26 @@
 # Local development setup
 
-This guide describes the supplied version 3.0 development configuration.
+This guide describes the version 3.0 local runtime and account-email requirements.
 
 ## Database configuration
 
-**MySQL is the intended project database.** The configuration below describes the separate local demonstration environment supplied with this checkout.
+**MySQL is the intended and currently configured working database.** Keep the existing application database, encryption keys and private storage. The November 1 read-only startup check connected successfully without creating a database, migrating or changing records.
 
-The supplied `.env.example` selects **SQLite** for the isolated local development copy. Its records are stored in `database/database.sqlite`. The earlier **MySQL/MariaDB** installation was preserved separately; it was not converted or replaced by this copy.
+The startup guard accepts the configured local MySQL application database, rejects MySQL system schemas and retains the application's own storage and `consulta30_session` cookie checks. The `.env.example` contains template values that must be reviewed before a fresh installation; never copy it over an existing `.env` or use a MySQL system schema as the application database.
 
-The separate configuration keeps development and test activity away from the original database. It is a local environment choice. Named regression, preservation and concurrency checks have also passed on a separate MySQL 8.0.46 fixture; see [MYSQL_COMPATIBILITY_HANDOFF.md](MYSQL_COMPATIBILITY_HANDOFF.md). These results do not convert the working database or establish production deployment readiness.
+Earlier handoffs describe a separate SQLite local profile. That history does not describe the current connection and no database conversion was performed for this startup correction. The legacy SQLite backup/upgrade helper still refuses MySQL before opening a connection. Tests use SQLite in memory or explicitly disposable fixtures and must never target working records. Named earlier MySQL fixture checks are recorded in [MYSQL_COMPATIBILITY_HANDOFF.md](MYSQL_COMPATIBILITY_HANDOFF.md); they do not establish current full feature parity or external delivery readiness.
 
 | Setting | Version 3.0 development value |
 | --- | --- |
 | Application URL | `http://127.0.0.1:8002` |
-| Database connection | `sqlite` |
-| Database file | `database/database.sqlite` |
+| Database connection | Existing local MySQL application database selected in `.env` |
+| Database records | Preserved in the existing MySQL installation |
 | Session cookie | `consulta30_session` |
 | Private storage | This application's own `storage` directory |
 
 ## Requirements
 
-- PHP 8.3 or later with SQLite, DOM/XML, XMLWriter, Zip, mbstring and OpenSSL.
+- PHP 8.3 or later with PDO MySQL, DOM/XML, XMLWriter, Zip, mbstring and OpenSSL. PDO SQLite is also needed for the isolated test suite.
 - Composer.
 - A modern browser for the interface and OCR worker.
 
@@ -43,12 +43,12 @@ The OCR pages accept PDF, JPG, PNG and WebP files up to 8 MB. Images are limited
 
 ## New installation
 
-Use these steps for a new, empty checkout:
+These steps apply only to a deliberately new installation. They must not be used to replace the current database, settings, encryption keys or storage:
 
 1. Run `composer install`.
-2. Copy `.env.example` to a new `.env` and run `php artisan key:generate`.
-3. Create an empty `database/database.sqlite` file.
-4. Run `php artisan migrate --seed` to create the demonstration schema and fictional accounts.
+2. Prepare a new `.env` with reviewed application/database settings and generate a new application key only for that new installation.
+3. Configure a separately provisioned, empty MySQL application database. Do not use a system schema. Keep existing deployments on their existing database and keys.
+4. Apply migrations only to that intended new database. Fictional demonstration seeding is not part of real account registration.
 5. Configure account-email delivery before using required verification with real accounts, as described below. The example log transport does not send verification codes.
 6. On Windows, run `start-consulta-development.bat` and open `http://127.0.0.1:8002`.
 
@@ -56,11 +56,15 @@ On other platforms, start the application with `php artisan serve --host=127.0.0
 
 The Windows launcher checks database/storage isolation and starts the appointment reminder worker. Both the launcher and `php artisan serve` use the application's server command, which creates a writable `storage/app/private/php-uploads` directory and applies an 8 MB upload limit, 10 MB request limit and 240-second request budget. These settings belong to the local PHP server process and do not change global PHP configuration. Restart an existing development server after updating. Other web servers require their own writable PHP upload directory and matching upload/request limits.
 
-For an existing installation, retain the database, application encryption key and private storage, back up records, and apply pending migrations with `php artisan migrate`. Do not reset or reseed existing records. Migration `2026_10_21_000120_add_study_load_submissions` adds two nullable fields to the existing `study_loads` table; it creates no new table and does not automatically submit or verify older drafts.
+For an existing installation, retain the database, application encryption key and private storage. Review pending migrations and use a separately verified backup/preservation procedure before any schema change. The startup correction performs no migration, reset or reseed. Migration `2026_10_21_000120_add_study_load_submissions` adds two nullable fields to the existing `study_loads` table; it creates no new table and does not automatically submit or verify older drafts.
 
 Administrator approval requires the account's normalized full name and eight-digit student ID, the current academic term, exact class EDP codes, subjects, complete meeting schedules and instructor assignments to match. Maintain these references through **Academic routing data** before verifying submissions. The new submission workflow has passed isolated local checks; native MySQL acceptance of this increment remains pending.
 
 The same reminder command also checks published action-plan tasks and office follow-up dates. Intake assignment and account recovery add two tables: `intake_routes` and `password_reset_tokens`. Existing academic/case records are preserved. Administrator → Academic routing data → Intake recipients configures new non-subject routing; Users & roles manages Student, Faculty, Dean and Guidance/SAO accounts.
+
+## Temporary local review override (December 1, 2026)
+
+The user authorized `AUTH_REQUIRE_VERIFIED_EMAIL=false` in this version-3.0 checkout's local `.env` for overall functional testing. Other environment settings are unchanged; account verification timestamps remain untouched. Registration/login can reach role-appropriate workflows without an email code during this review. Passwords, account status, permissions and case HITL gates still apply. Source/example defaults below remain enabled. Restore the local flag to `true` after review and complete real delivery verification before deployment. See [LOCAL_FUNCTIONAL_REVIEW_MODE.md](LOCAL_FUNCTIONAL_REVIEW_MODE.md).
 
 ## Account email and verified access
 
@@ -72,39 +76,9 @@ AUTH_EMAIL_VERIFICATION_METHOD=code
 AUTH_REQUIRE_VERIFIED_EMAIL=true
 ```
 
-### Capstone exhibit: signed-link profile
+Configure a supported mail transport and valid sender, then verify delivery to an address you control. The example `MAIL_MAILER=log` and placeholder sender are unavailable for account email. Without working delivery, new unverified accounts remain at verification; a mail outage never disables the access requirement. Existing users are not automatically marked verified.
 
-The approved capstone-exhibit profile uses Laravel's signed verification link and keeps verification required:
-
-```dotenv
-AUTH_EMAIL_ENABLED=true
-AUTH_EMAIL_VERIFICATION_METHOD=link
-AUTH_REQUIRE_VERIFIED_EMAIL=true
-```
-
-These are exhibit-specific overrides. They do not change the checked-in source or new-install defaults above. Link verification uses the existing `users.email_verified_at` field and does not depend on the numeric-code `email_verification_challenges` table or migration `2026_09_28_000110`. Keep the account's existing active/inactive state separate from email verification.
-
-For Mailjet SMTP, configure the exhibit's private environment or secret store (not a committed `.env` file) with the public HTTPS application URL, a verified sender, and the provider's SMTP settings:
-
-```dotenv
-APP_URL=https://<approved-exhibit-host>
-MAIL_MAILER=smtp
-MAIL_SCHEME=smtp
-MAIL_HOST=in-v3.mailjet.com
-MAIL_PORT=587
-MAIL_USERNAME=<Mailjet SMTP/API key>
-MAIL_PASSWORD=<Mailjet SMTP secret key>
-MAIL_FROM_ADDRESS=<verified-sender-address>
-MAIL_FROM_NAME="CONSULTA.AI"
-```
-
-In the Mailjet account, enable SMTP sending, obtain the SMTP/API key and secret key from the account's SMTP/API settings, and verify the sender address or domain before use. Port 587 uses SMTP with STARTTLS; confirm the current endpoint, port, authentication values, sender requirements, and account permissions in the Mailjet dashboard and its [SMTP configuration documentation](https://documentation.mailjet.com/hc/en-us/articles/360043229473-How-to-configure-your-SMTP-parameters). Do not use a personal Gmail address as the sender unless Mailjet accepts and verifies it; personal Gmail recipient addresses are acceptable for the exhibit.
-
-The application only checks that its selected mailer has an accepted transport, a nonempty SMTP host, and a valid non-placeholder sender. It does not validate SMTP credentials, STARTTLS, reachability, Mailjet acceptance, or inbox receipt. Test only with an authorized controlled inbox before judges use the exhibit. Never paste SMTP credentials into source control, logs, screenshots, or this guide.
-
-The sample `MAIL_MAILER=log` and placeholder sender are unavailable for account email. With the exhibit's required-verification setting, a mail outage leaves new accounts unverified and protected workflows blocked; it does not silently waive the access requirement. Existing users are not automatically marked verified.
-
-The existing local development copy explicitly preserves its prior email-disabled, verification-optional, signed-link configuration until sender setup and rollout are completed. Those local overrides do not describe the new-install defaults. For a deliberately offline fictional demonstration, explicit `AUTH_EMAIL_ENABLED=false` and `AUTH_REQUIRE_VERIFIED_EMAIL=false` overrides allow access without asserting that the accounts were verified. Keep that demonstration profile separate from a deployment requiring verified accounts, and do not send messages to the seeded fictional addresses.
+The November 1 working configuration required email codes and selected the log mailer, with SMTP credentials empty. The explicit December 1 local override above temporarily removes the access requirement without changing delivery settings. No working project SMTP sender is configured. Email-delivery work is stopped until the existing SMTP service is supplied and configured locally; no Gmail sender address or credential is invented. Keep verification required and use the normal resend flow after delivery is restored. Do not auto-verify accounts or treat local capture delivery as actual inbox receipt. See [the registration delivery checkpoint](REGISTRATION_VERIFICATION_PLAN.md).
 
 The default `code` method requires the existing migration000110 and sends an eight-digit code valid for ten minutes. Explicit `AUTH_EMAIL_VERIFICATION_METHOD=link` retains signed-link delivery; existing signed links remain compatible in either mode. Password-reset email uses its separate flow. Neither method grants a role or changes administrative account status; verified email is an additional workflow-access condition.
 

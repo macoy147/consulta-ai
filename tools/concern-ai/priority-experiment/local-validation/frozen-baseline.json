@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "baseline_id": "stanford-baseline-epoch-2",
+  "model_id": "FacebookAI/xlm-roberta-base",
+  "revision": "e73636d4f797dec63c3081bb6ed5c7b0bb3f2089",
+  "max_length": 256,
+  "seed": 20261101,
+  "label_mapping": {
+    "0": "Low",
+    "1": "Moderate",
+    "2": "High"
+  },
+  "method": "LoRA attention query/value adapters plus new trainable three-class classification head; base encoder parameters frozen",
+  "environment": {
+    "python": "3.13.7",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "packages": {
+      "torch": "2.8.0+cu128",
+      "transformers": "4.57.1",
+      "peft": "0.17.1",
+      "accelerate": "1.10.1",
+      "tokenizers": "0.22.2",
+      "safetensors": "0.6.2",
+      "numpy": "2.3.3",
+      "huggingface-hub": "0.36.2",
+      "sentencepiece": "0.2.1"
+    },
+    "device": "cuda",
+    "cuda_runtime": "12.8",
+    "gpu": "NVIDIA GeForce RTX 2050",
+    "gpu_total_bytes": 4294443008,
+    "seed": 20261101,
+    "deterministic_algorithms": "enabled, warn_only=True; cross-hardware bitwise identity not guaranteed"
+  },
+  "pretrained_directory": ".tmp/priority-model-experiment/pretrained",
+  "checkpoint_directory": ".tmp/priority-model-experiment/baseline/best-checkpoint",
+  "files": [
+    {
+      "path": ".tmp/priority-model-experiment/selected-model.json",
+      "bytes": 1775,
+      "sha256": "6dabfa1d13c66defc56e3484f97f9136f81c44d1866afa022aef755ef2572f94"
+    },
+    {
+      "path": ".tmp/priority-model-experiment/training-manifest.json",
+      "bytes": 3296,
+      "sha256": "05eab38a15497f7c3368ed3895f65ab5f32e2f8d6222e33532753beef702dd57"
+    },
+    {
+      "path": ".tmp/priority-model-experiment/pretrained/config.json",
+      "bytes": 615,
+      "sha256": "d66ed8cd4f2a93b358c245e50736fa389ed4f35c0bae7aad0b32abb20c62b579"
+    },
+    {
+      "path": ".tmp/priority-model-experiment/pretrained/model.safetensors",
+      "bytes": 1115567652,
+      "sha256": "6fd4797bc397c3b8b55d6bb5740366b57e6a3ce91c04c77f22aafc0c128e6feb"
+    },
+    {
+      "path": ".tmp/priority-model-experiment/pretrained/sentencepiece.bpe.model",
+      "bytes": 5069051,
+      "sha256": "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865"
+    },
+    {
+      "path": ".tmp/priority-model-experiment/pretrained/tokenizer.json",
+      "bytes": 9096718,
+      "sha256": "a898ea75433890f6610f4e470b8ebeb0c21dce5c8dd61f892eb09eb5919d2e2c"
+    },
+    {
+      "path": ".tmp/priority-model-experiment/pretrained/tokenizer_config.json",
+      "bytes": 25,
+      "sha256": "994f46754c5bf4014f1aa92d34b1374319c3a6b3f702105cd5b742beaecd18ce"
+    },
+    {
+      "path": ".tmp/priority-model-experiment/baseline/best-checkpoint/adapter_config.json",
+      "bytes": 1007,
+      "sha256": "61d839f96ad93a8fccd8d49a2b7add27950a47355da9d407fc7a3188ae3a16a7"
+    },
+    {
+      "path": ".tmp/priority-model-experiment/baseline/best-checkpoint/adapter_model.safetensors",
+      "bytes": 3558580,
+      "sha256": "293c824fd51146b3a57757ec6272082446383ab787a573fcb75e2793ce915047"
+    },
+    {
+      "path": ".tmp/priority-model-experiment/baseline/best-checkpoint/README.md",
+      "bytes": 5294,
+      "sha256": "79f2ef303e74089cdf9b11b7c80090e8e0531bea2b4830bbb7d8e48c613bfed1"
+    },
+    {
+      "path": ".tmp/priority-model-experiment/baseline/best-checkpoint/sentencepiece.bpe.model",
+      "bytes": 5069051,
+      "sha256": "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865"
+    },
+    {
+      "path": ".tmp/priority-model-experiment/baseline/best-checkpoint/special_tokens_map.json",
+      "bytes": 295,
+      "sha256": "8574792bfefae68f2ce2eae93a4145d95b1232c59e71094bcdcb49dbcb549c97"
+    },
+    {
+      "path": ".tmp/priority-model-experiment/baseline/best-checkpoint/tokenizer.json",
+      "bytes": 17082734,
+      "sha256": "3a56def25aa40facc030ea8b0b87f3688e4b3c39eb8b45d5702b3a1300fe2a20"
+    },
+    {
+      "path": ".tmp/priority-model-experiment/baseline/best-checkpoint/tokenizer_config.json",
+      "bytes": 1233,
+      "sha256": "185f40a89596c504fd7dc7d91515b95844aab2994e778560df9215e0d1164264"
+    }
+  ],
+  "reference_datasets": [
+    {
+      "path": ".tmp/priority-dataset-prepared/stanford.test.csv",
+      "sha256": "080a67705d4e7392204dcddf5161e0d7fca293732d713c5983c0f88a1e2ae61c"
+    },
+    {
+      "path": ".tmp/priority-dataset-prepared/stanford.train.csv",
+      "sha256": "59a33050f40b67f9d081402eea499872c474058a18f257c332c36cc199761dc0"
+    },
+    {
+      "path": ".tmp/priority-dataset-prepared/stanford.validation.csv",
+      "sha256": "d5230ec0381758e1bf68441ad2bfbaaa925f7b64891da71f3c079e6ce08736e2"
+    },
+    {
+      "path": ".tmp/priority-dataset-prepared/upenn.external-evaluation.csv",
+      "sha256": "aaa96d862246f2b810cce4a42f4fdb91f31bf49b9b4e93488632e37272ca8711"
+    }
+  ],
+  "status": "Frozen research baseline; hashes captured without loading the model or running evaluation"
+}

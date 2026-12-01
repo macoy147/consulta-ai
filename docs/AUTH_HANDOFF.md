@@ -1,5 +1,17 @@
 # Authentication protection handoff
 
+## December 1, 2026: user-authorized temporary local email-verification pause
+
+The main version-3.0 checkout now uses `AUTH_REQUIRE_VERIFIED_EMAIL=false` in its ignored local `.env`, explicitly authorized by the user for overall functional review. This temporary instruction supersedes the earlier mandatory-email access rule during that review. Source defaults and `.env.example` remain `true`; registration, role permissions, active-account checks and mandatory case HITL gates are unchanged. No accounts were marked verified, and no working database records, credentials, keys, SMTP configuration or services were changed.
+
+Configuration-only loading confirmed the effective local flag is false and no configuration cache exists. Focused isolated checks passed **33 tests / 496 assertions**, with zero errors, failures or skips. The working database was not connected to. Restore `AUTH_REQUIRE_VERIFIED_EMAIL=true` after review; unverified accounts will then require real verification. Refresh and open `/dashboard` if an existing session remains on the verification notice. See [LOCAL_FUNCTIONAL_REVIEW_MODE.md](LOCAL_FUNCTIONAL_REVIEW_MODE.md).
+
+## December 1, 2026: clear Student and Staff sign-in entries
+
+Public navigation and landing actions now expose Student sign in and Staff sign in. The staff form names Faculty, Dean, Guidance / SAO and Admin; student registration stays on the Student path. Both forms retain the existing shared login POST, stored-role dashboard routing and required email verification. The original `/login` remains available. Narrow-screen styles retain both buttons, and entry links include current-page and visible keyboard-focus styling.
+
+New isolated HTTP/Blade/login coverage passed **21 tests / 236 assertions**. Full serial regression passed **1,559 tests / 12,918 assertions**, with zero errors, failures or skips. Browser access remains unavailable, so visual desktop/mobile and real keyboard acceptance are unverified. No working MySQL connection, migration, record/key/environment change, SMTP operation, Qwen/rubric change or D-clone checkout/merge occurred. Existing Admin provisioning and email delivery gaps remain. Details: [AUTH_LOGIN_UI_HANDOFF.md](AUTH_LOGIN_UI_HANDOFF.md).
+
 Updated: 2026-09-16. Implemented in the separate 90 Percent Development application only.
 
 ## Completed behavior

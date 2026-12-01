@@ -48,6 +48,7 @@ class ActionPlanService
     {
         return $this->withLockedPlan($plan,function($request,$case,$appointment,$current,$items) use($actor,$expectedRevision) {
             $actor=$this->staff($case,$actor);
+            app(HitlReviewService::class)->assertComplete($request);
             $this->lifecycle->assertOpen($case);
             $this->assertRevision($current,$expectedRevision);
             abort_unless($current->status==='draft' && $items->count()>=1 && $items->count()<=10,422,'This action plan cannot be published.');
@@ -80,6 +81,7 @@ class ActionPlanService
     {
         return $this->withLockedPlan($item->plan,function($request,$case,$appointment,$current,$items) use($item,$actor,$status,$privateResult,$expectedRevision) {
             $actor=$this->staff($case,$actor);
+            app(HitlReviewService::class)->assertComplete($request);
             $this->lifecycle->assertOpen($case);
             $this->assertRevision($current,$expectedRevision);
             $task=$items->firstWhere('id',$item->id);

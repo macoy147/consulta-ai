@@ -237,6 +237,7 @@ class ConcernSemanticProfileTest extends TestCase
             'student_visibility_acknowledgment' => true,
         ]);
         $this->requestRecord->update(['priority' => 'Low']);
+        $this->requestRecord->triageLog->update(['suggested_priority' => 'Low']);
         $before = $this->analyze()->assertOk()->assertJsonPath('input_source', 'faculty')
             ->assertJsonPath('sentiment', null)->json('priority');
         $result = $this->semanticResult('performance');
@@ -250,6 +251,7 @@ class ConcernSemanticProfileTest extends TestCase
     public function test_existing_urgent_is_not_relabeled_or_lowered_by_semantic_candidate(): void
     {
         $this->requestRecord->update(['priority' => 'Urgent']);
+        $this->requestRecord->triageLog->update(['suggested_priority' => 'Urgent']);
         $this->analyze()->assertOk()->assertJsonPath('priority.label', 'Urgent')
             ->assertJsonPath('priority.display_label', 'Urgent')->assertJsonPath('priority.score', 100);
     }

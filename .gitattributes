@@ -10,6 +10,11 @@
 # Preserve the pinned PDF runtime and its upstream licenses byte-for-byte.
 public/vendor/pdfjs/** -text -whitespace
 
+# Frozen research and runtime contracts use byte-level integrity hashes.
+tools/concern-ai/** -text -whitespace
+tools/priority-ai/** -text -whitespace
+docs/XLMR_PRIORITY_RESEARCH_EVIDENCE_AUDIT_2026-11-20.md -text -whitespace
+
 /.github export-ignore
 CHANGELOG.md export-ignore
 .styleci.yml export-ignore

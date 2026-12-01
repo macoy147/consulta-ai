@@ -47,9 +47,10 @@ class ConcernReviewService
         $repeated = (clone $history)->count() >= 2;
 
         $weights = ['Low' => 0, 'Normal' => 20, 'High' => 60, 'Urgent' => 100];
-        $baseline = $weights[$request->priority] ?? 20;
+        $attentionPriority = $request->validatedPriority() ?? $request->triageLog?->suggested_priority;
+        $baseline = $weights[$attentionPriority] ?? 20;
         $score = $baseline;
-        $factors = ['Current priority: '.PriorityLabel::display($request->priority).' ('.$baseline.' points).'];
+        $factors = ['Review baseline: '.PriorityLabel::display($attentionPriority).' ('.$baseline.' points).'];
         if (! $facultyOrigin && ! $result['truncated'] && $result['sentiment']['label'] === 'negative' && $result['sentiment']['score'] >= 0.70) {
             $score += 15;
             $factors[] = 'Negative sentiment signal (+15).';
@@ -59,7 +60,7 @@ class ConcernReviewService
         if ($repeated) { $score += 10; $factors[] = 'Two or more recent accessible cases (+10).'; }
         $score = min(100, $score);
         // Negative sentiment is not a clinical assessment. Only an existing Urgent priority stays Urgent.
-        $priority = $request->priority === 'Urgent' ? 'Urgent' : ($score >= 60 ? 'High' : ($score >= 20 ? 'Normal' : 'Low'));
+        $priority = $attentionPriority === 'Urgent' ? 'Urgent' : ($score >= 60 ? 'High' : ($score >= 20 ? 'Normal' : 'Low'));
 
         return [
             'profile' => $profile, 'semantic_category' => $semantic,

@@ -135,13 +135,14 @@ class ConcernAnalysisTest extends TestCase
         $result['classification']['scores']['student_welfare'] = 0.88;
         Process::fake(fn () => Process::result(json_encode($result)));
         $this->actingAs($this->faculty)->postJson($this->url())->assertOk()->assertJsonPath('usable_category', false);
-        $this->post(route('faculty.requests.review', $this->requestRecord), ['concern_category_id' => ConcernCategory::where('category_code', 'student_welfare')->value('id'), 'priority' => 'High', 'review_notes' => 'Reviewed the suggestion.'])
+        $this->post(route('faculty.requests.review', $this->requestRecord), ['assessment_revision' => $this->assessmentRevision($this->requestRecord), 'concern_category_id' => ConcernCategory::where('category_code', 'student_welfare')->value('id'), 'priority' => 'High', 'review_notes' => 'Reviewed the suggestion.'])
             ->assertSessionHasErrors('concern_category_id');
     }
 
     public function test_negative_sentiment_alone_cannot_make_low_priority_high_or_urgent(): void
     {
         $this->requestRecord->update(['priority' => 'Low']);
+        $this->requestRecord->triageLog->update(['suggested_priority' => 'Low']);
         $result = $this->workerResult();
         $result['sentiment'] = ['label' => 'negative', 'score' => 0.9, 'scores' => ['negative' => 0.9, 'neutral' => 0.05, 'positive' => 0.05]];
         Process::fake(fn () => Process::result(json_encode($result)));
@@ -154,6 +155,7 @@ class ConcernAnalysisTest extends TestCase
         $this->actingAs($this->faculty);
         foreach (['High', 'Urgent'] as $priority) {
             $this->requestRecord->update(['priority' => $priority]);
+        $this->requestRecord->triageLog->update(['suggested_priority' => $priority]);
             $this->postJson($this->url())->assertOk()->assertJsonPath('priority.label', $priority);
         }
     }
@@ -236,7 +238,7 @@ class ConcernAnalysisTest extends TestCase
         $this->actingAs($this->faculty)->postJson($this->url())->assertOk();
         $this->assertNull($this->requestRecord->fresh()->reviewed_at);
         $category = ConcernCategory::where('category_code', 'academic_advising')->firstOrFail();
-        $this->post(route('faculty.requests.review', $this->requestRecord), ['concern_category_id' => $category->id, 'priority' => 'Normal', 'review_notes' => 'Faculty checked and corrected the suggested category.'])
+        $this->post(route('faculty.requests.review', $this->requestRecord), ['assessment_revision' => $this->assessmentRevision($this->requestRecord), 'concern_category_id' => $category->id, 'priority' => 'Normal', 'review_notes' => 'Faculty checked and corrected the suggested category.'])
             ->assertSessionHasNoErrors();
         $this->assertNotNull($this->requestRecord->fresh()->reviewed_at);
         $this->assertSame($category->id, $this->requestRecord->fresh()->concern_category_id);
@@ -260,12 +262,12 @@ class ConcernAnalysisTest extends TestCase
     public function test_an_older_review_or_accept_submission_cannot_replace_a_saved_review(): void
     {
         $this->actingAs($this->faculty);
-        $payload = ['concern_category_id' => ConcernCategory::where('category_code', 'academic_advising')->value('id'),
+        $payload = ['assessment_revision' => $this->assessmentRevision($this->requestRecord), 'concern_category_id' => ConcernCategory::where('category_code', 'academic_advising')->value('id'),
             'priority' => 'High', 'review_notes' => 'First reviewer confirmed this category and priority.'];
         $this->post(route('faculty.requests.review', $this->requestRecord), $payload)->assertSessionHasNoErrors();
         $before = $this->recordSnapshot();
         $this->post(route('faculty.requests.review', $this->requestRecord), array_replace($payload, ['priority' => 'Low', 'review_notes' => 'An outdated tab attempted a different decision.']))->assertStatus(409);
-        $this->post(route('faculty.requests.accept', $this->requestRecord))->assertStatus(409);
+        $this->post(route('faculty.requests.accept', $this->requestRecord), ['assessment_revision' => $this->assessmentRevision($this->requestRecord)])->assertStatus(409);
         $this->assertSame($before, $this->recordSnapshot());
     }
 

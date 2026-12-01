@@ -99,9 +99,9 @@ class ConsultationRequestService
             // Use the database-assigned ID, not max(id)+1. The temporary reference never leaves this transaction.
             $consultation = ConsultationRequest::create([
                 'request_number' => 'PENDING-'.Str::ulid(), 'initiation_source' => 'student', 'initiated_by' => $student->id, 'student_id' => $student->id, 'academic_term_id' => $term->id,
-                'study_load_item_id' => $itemId, 'concern_category_id' => $category->id, 'assigned_faculty_id' => $faculty->id,
+                'study_load_item_id' => $itemId, 'concern_category_id' => null, 'assigned_faculty_id' => $faculty->id,
                 'request_type' => $assessment['request_type'], 'concern_title' => $data['concern_title'],
-                'concern_description' => $data['concern_description'], 'priority' => $assessment['priority'],
+                'concern_description' => $data['concern_description'], 'priority' => null,
                 'preferred_date' => $data['preferred_date'] ?? null, 'preferred_time' => $data['preferred_time'] ?? null,
                 'preferred_mode' => $data['preferred_mode'], 'request_status' => 'submitted', 'submitted_at' => now(),
             ]);
@@ -115,12 +115,13 @@ class ConsultationRequestService
                 default => 'Directed to the configured Faculty Adviser intake recipient for general review.',
             };
             RoutingDecision::create(['consultation_request_id' => $consultation->id, 'target_role' => $faculty->role,
+                'routing_method' => 'provisional_intake', 'is_final' => false,
                 'target_user_id' => $faculty->id, 'routing_reason' => $reason, 'confidence_score' => $itemId !== null && $faculty->isFaculty() ? 100 : null]);
             AiTriageLog::create(['consultation_request_id' => $consultation->id, 'assessment_method' => $assessment['rule'],
                 'suggested_category_id' => $category->id, 'suggested_priority' => $assessment['priority'], 'explanation' => $assessment['reason']]);
             $case = ConsultationCase::create(['case_number' => 'CASE-'.$reference, 'consultation_request_id' => $consultation->id,
                 'student_id' => $student->id, 'assigned_user_id' => $faculty->id, 'assigned_role' => $faculty->role,
-                'case_status' => 'open', 'priority' => $assessment['priority'], 'opened_at' => now()]);
+                'case_status' => 'open', 'priority' => null, 'opened_at' => now()]);
             app(NotificationService::class)->requestSubmitted($case);
             app(AuditService::class)->log('request.created', $student, $consultation,
                 ['assigned_user_id' => $faculty->id, 'assigned_role' => $faculty->role, 'academic_term_id' => $term->id, 'initiation_source' => 'student', 'initiated_by' => $student->id]);

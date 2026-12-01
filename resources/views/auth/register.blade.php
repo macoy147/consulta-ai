@@ -33,6 +33,6 @@
         </div>
         <button class="btn btn-charcoal w-100 py-2" type="submit">Create student account</button>
     </form>
-    <div class="text-center mt-3 small text-muted">Already registered? <a href="{{ route('login') }}"><strong>Sign in</strong></a></div>
+    <div class="text-center mt-3 small text-muted">Already registered? <a href="{{ route('student.login') }}"><strong>Student sign in</strong></a></div>
 </section>
 @endsection

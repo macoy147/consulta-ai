@@ -35,6 +35,7 @@ class OfficeRecordTest extends TestCase
             $this->{$role}=User::where('email',$role.'@consulta.ai')->firstOrFail();
         }
         $this->case=ConsultationCase::where('case_number','CASE-DEMO-001')->firstOrFail();
+        $this->approveIntakeFixture($this->case->request);
         $this->records=app(OfficeRecordService::class);
     }
 

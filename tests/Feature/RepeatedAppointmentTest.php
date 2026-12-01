@@ -31,6 +31,7 @@ class RepeatedAppointmentTest extends TestCase
         $this->student = User::where('email', 'student@consulta.ai')->sole();
         $this->faculty = User::where('email', 'faculty@consulta.ai')->sole();
         $this->request = ConsultationRequest::where('request_number', 'CR-DEMO-001')->sole();
+        $this->approveIntakeFixture($this->request);
         $this->request->update(['request_status'=>'faculty_review', 'reviewed_at'=>now(), 'reviewed_by'=>$this->faculty->id]);
         $this->case = $this->request->consultationCase;
         $this->scheduler = app(SmartSchedulingService::class);

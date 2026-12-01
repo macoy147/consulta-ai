@@ -31,6 +31,7 @@ class FollowUpDateHttpTest extends TestCase
         $this->record = ConsultationRequest::where('request_number','CR-DEMO-001')->sole();
         $this->faculty = $this->record->faculty;
         $this->student = $this->record->student;
+        $this->approveIntakeFixture($this->record);
         $this->record->update(['request_status'=>'completed','reviewed_at'=>now(),'reviewed_by'=>$this->faculty->id]);
         $this->case = $this->record->consultationCase;
         $this->head = AppointmentSchedule::create(['consultation_case_id'=>$this->case->id,'meeting_number'=>1,

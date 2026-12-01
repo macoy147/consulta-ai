@@ -189,13 +189,17 @@ textarea.form-control { min-height: 112px; }
 .public-brand img { width: 52px; height: 52px; object-fit: cover; border-radius: 14px; border: 1px solid var(--line); }
 .public-brand strong { display: block; font-size: 18px; letter-spacing: .015em; }
 .public-brand small { display: block; color: var(--muted); font-size: 11px; }
-.public-header nav { display: flex; align-items: center; gap: 8px; }
+.public-header nav { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .public-nav-link { padding: 8px 10px; color: var(--muted); font-size: 12px; font-weight: 650; }
 .public-nav-link:hover { color: var(--charcoal-dark); }
 .public-main { min-height: calc(100vh - 78px); }
 .auth-card { width: min(470px, calc(100% - 32px)); margin: 54px auto; padding: 28px; }
 .auth-card h1 { margin-bottom: 6px; font-size: 28px; font-weight: 760; letter-spacing: -.03em; }
 .auth-card > p { color: var(--muted); font-size: 13px; }
+.auth-entry-links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 18px; font-size: 14px; }
+.auth-entry-links a { padding: 6px 0; text-decoration: underline; text-underline-offset: 4px; }
+.auth-entry-links a[aria-current="page"] { font-weight: 750; }
+.auth-entry-links a:focus-visible { outline: 2px solid var(--charcoal); outline-offset: 3px; border-radius: 3px; }
 .auth-alert { width: min(470px, calc(100% - 32px)); margin: 24px auto -32px; }
 .hero-wrap { width: min(1180px, calc(100% - 40px)); margin: 0 auto; padding: 72px 0; }
 .hero { display: grid; grid-template-columns: 1.25fr .75fr; gap: 54px; align-items: center; padding: 54px; border: 1px solid var(--line); border-radius: 24px; background: var(--surface); box-shadow: var(--shadow); }
@@ -285,10 +289,11 @@ textarea.form-control { min-height: 112px; }
 }
 
 @media (max-width: 720px) {
-    .public-header { padding: 10px 14px; }
+    .public-header { padding: 10px 14px; flex-wrap: wrap; }
+    .public-header nav { width: 100%; }
+    .public-header nav .btn { flex: 1 1 140px; white-space: normal; }
     .public-brand small { display: none; }
     .public-header nav .public-nav-link { display: none; }
-    .public-header nav .btn:first-of-type { display: none; }
     .page-heading { align-items: flex-start; flex-direction: column; }
     .page-actions { justify-content: flex-start; }
     .topbar { align-items: flex-start; }
