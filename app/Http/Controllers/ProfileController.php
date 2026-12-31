@@ -2,15 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\StudyLoad;
 use App\Models\User;
+use App\Services\AuditService;
 use App\Services\IntakeEligibilityService;
 use App\Services\NotificationService;
-use App\Services\AuditService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
@@ -19,9 +22,10 @@ class ProfileController extends Controller
     public function edit(Request $request)
     {
         $user = $request->user();
+
         return view('profile.edit', [
             'user' => $user,
-            'academicStudyLoad' => \App\Models\StudyLoad::currentVerifiedForStudent($user),
+            'academicStudyLoad' => StudyLoad::currentVerifiedForStudent($user),
         ]);
     }
 
@@ -43,10 +47,13 @@ class ProfileController extends Controller
                 Validator::make($request->all(), ['position_title' => ['prohibited']])->validate();
                 unset($validated['position_title']);
             }
-            if ($user->isStudent()) unset($validated['position_title'], $validated['office_location']);
+            if ($user->isStudent()) {
+                unset($validated['position_title'], $validated['office_location']);
+            }
             $attributes = [...$validated, 'notification_email_enabled' => $request->boolean('notification_email_enabled')];
             app(IntakeEligibilityService::class)->mutate($user, $attributes, function () use ($user, $attributes) {
                 $user->update($attributes);
+
                 return $user;
             });
             if ($user->wasChanged()) {
@@ -60,13 +67,20 @@ class ProfileController extends Controller
 
     public function updatePassword(Request $request)
     {
-        $validated = $request->validate([
-            'current_password' => ['bail', 'required', 'string', 'max:4096', 'current_password:web'],
+        $requiresCurrentPassword = $request->user()->usesLocalPassword();
+        $rules = [
             'password' => ['bail', 'required', 'string', 'confirmed', 'max:72', Password::min(8)->letters()->numbers(),
                 function (string $attribute, mixed $value, \Closure $fail): void {
-                    if (strlen($value) > 72 || str_contains($value, "\0")) $fail('Please choose a different password.');
+                    if (strlen($value) > 72 || str_contains($value, "\0")) {
+                        $fail('Please choose a different password.');
+                    }
                 }],
-        ], [
+        ];
+        if ($requiresCurrentPassword) {
+            $rules['current_password'] = ['bail', 'required', 'string', 'max:4096', 'current_password:web'];
+        }
+
+        $validated = $request->validate($rules, [
             'current_password.current_password' => 'The current password is incorrect.',
             'password.confirmed' => 'The new password and confirmation do not match.',
         ]);
@@ -74,20 +88,26 @@ class ProfileController extends Controller
         $user = DB::transaction(function () use ($request, $validated) {
             $user = User::whereKey($request->user()->id)->lockForUpdate()->first();
             abort_unless($user && $user->account_status === 'active' && in_array($user->role, User::ROLES, true), 403);
-            if (! Hash::check($validated['current_password'], $user->getAuthPassword())) {
+            if ($user->usesLocalPassword() && ! Hash::check((string) ($validated['current_password'] ?? ''), $user->getAuthPassword())) {
                 throw ValidationException::withMessages(['current_password' => 'The current password is incorrect.']);
             }
-            $user->forceFill(['password' => $validated['password'], 'remember_token' => \Illuminate\Support\Str::random(60)])->save();
-            if (\Illuminate\Support\Facades\Schema::hasTable(config('auth.passwords.users.table'))) {
+            $user->forceFill([
+                'password' => $validated['password'],
+                'has_local_password' => true,
+                'auth_provider' => $user->hasGoogleLinked() ? 'hybrid' : 'local',
+                'remember_token' => Str::random(60),
+            ])->save();
+            if (Schema::hasTable(config('auth.passwords.users.table'))) {
                 \Illuminate\Support\Facades\Password::broker()->deleteToken($user);
             }
             app(NotificationService::class)->accountChanged($user, 'password_changed', $user);
             app(AuditService::class)->log('account.password_changed', $user, $user);
+
             return $user;
         });
         // AuthenticateSession must retain the committed password, never a rolled-back model.
         Auth::guard('web')->setUser($user);
 
-        return back()->with('success', 'Password changed successfully.');
+        return back()->with('success', $requiresCurrentPassword ? 'Password changed successfully.' : 'Backup password saved.');
     }
 }

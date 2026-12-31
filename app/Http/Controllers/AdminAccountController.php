@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Services\AuditService;
+use App\Services\EmailVerificationCodeService;
+use App\Services\GoogleAuthService;
 use App\Services\IntakeEligibilityService;
 use App\Services\ManagedAccountService;
 use Illuminate\Http\Request;
@@ -25,8 +27,13 @@ class AdminAccountController extends Controller
             ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('account_status', $status))
             ->when($filters['search'] ?? null, fn ($query, $search) => $query->where(fn ($query) => $query
                 ->where('name', 'like', '%'.$search.'%')->orWhere('email', 'like', '%'.$search.'%')->orWhere('institutional_id', 'like', '%'.$search.'%')));
-        return view('proposal.admin-users', ['users' => $query->orderBy('role')->orderBy('name')->paginate(20)->withQueryString(),
-            'roles' => ManagedAccountService::ROLES, 'accounts' => $this->accounts]);
+
+        return view('proposal.admin-users', [
+            'users' => $query->orderBy('role')->orderBy('name')->paginate(20)->withQueryString(),
+            'roles' => ManagedAccountService::ROLES,
+            'accounts' => $this->accounts,
+            'googleConfigured' => app(GoogleAuthService::class)->isConfigured(),
+        ]);
     }
 
     public function store(Request $request)
@@ -38,9 +45,11 @@ class AdminAccountController extends Controller
             abort_unless($actor?->isAdmin() && $actor->account_status === 'active', 403);
             $this->assertUniqueEmail($data['email']);
             $this->assertUniqueIdentifier($data['institutional_id']);
+            $accessMode = $data['access_mode'] ?? 'password';
+            $isGoogleOnly = $accessMode === 'google';
             $attributes = [
                 'name' => $data['name'], 'display_name' => $data['name'], 'institutional_id' => $data['institutional_id'],
-                'email' => $data['email'], 'password' => $data['password'], 'role' => $data['role'], 'account_status' => 'active',
+                'email' => $data['email'], 'password' => $isGoogleOnly ? Str::random(64) : $data['password'], 'role' => $data['role'], 'account_status' => 'active',
                 'department_name' => $data['role'] === User::ROLE_STUDENT ? null : $data['department_name'],
                 'position_title' => $data['role'] === User::ROLE_STUDENT ? null : ($data['position_title'] ?? match ($data['role']) {
                     User::ROLE_DEAN => 'College Dean', User::ROLE_GUIDANCE_SAO => 'Guidance / SAO Staff', default => 'Faculty Member',
@@ -48,7 +57,15 @@ class AdminAccountController extends Controller
                 'office_location' => $data['role'] === User::ROLE_STUDENT ? null : ($data['office_location'] ?? null),
                 'contact_number' => $data['contact_number'] ?? null,
             ];
-            $user = app(IntakeEligibilityService::class)->mutate(null, $attributes, fn () => User::create($attributes));
+            $user = app(IntakeEligibilityService::class)->mutate(null, $attributes, function () use ($attributes, $isGoogleOnly) {
+                $created = User::create($attributes);
+                $created->forceFill([
+                    'auth_provider' => $isGoogleOnly ? 'google' : 'local',
+                    'has_local_password' => ! $isGoogleOnly,
+                ])->save();
+
+                return $created;
+            });
             if ($user->isStudent()) {
                 DB::table('student_profiles')->insert(['user_id' => $user->id, 'program_code' => $data['program_code'],
                     'program_name' => $data['program_code'], 'year_level' => $data['year_level'], 'section_code' => $data['section_code'] ?? null,
@@ -56,14 +73,20 @@ class AdminAccountController extends Controller
             } else {
                 $this->accounts->syncStaffProfile($user);
             }
-            app(AuditService::class)->log('account.created', $actor, $user, ['role' => $user->role, 'account_status' => 'active']);
+            app(AuditService::class)->log('account.created', $actor, $user, [
+                'role' => $user->role,
+                'account_status' => 'active',
+                'auth_method' => $isGoogleOnly ? 'google' : 'local',
+            ]);
         }, 3);
+
         return redirect()->route('admin.users.index')->with('success', 'Account created.');
     }
 
     public function edit(User $user)
     {
         $this->authorizeTarget($user);
+
         return view('proposal.admin-user-edit', ['account' => $user, 'revision' => $this->accounts->revision($user)]);
     }
 
@@ -82,23 +105,40 @@ class AdminAccountController extends Controller
             $oldEmail = $locked->email;
             $oldName = $locked->name;
             $attributes = collect($data)->only(['name', 'email', 'institutional_id', 'position_title', 'office_location', 'contact_number'])->all();
-            if ($locked->isStudent()) unset($attributes['position_title'], $attributes['office_location']);
+            if ($locked->isStudent()) {
+                unset($attributes['position_title'], $attributes['office_location']);
+            }
             $locked->fill($attributes);
-            if ($locked->display_name === $oldName) $locked->display_name = $data['name'];
+            if ($locked->display_name === $oldName) {
+                $locked->display_name = $data['name'];
+            }
             $emailChanged = $oldEmail !== $data['email'];
             if ($emailChanged) {
                 $this->accounts->revokeResetTokens([$oldEmail, $data['email']]);
-                app(\App\Services\EmailVerificationCodeService::class)->revokeLocked($locked);
-                $locked->forceFill(['email_verified_at' => null, 'remember_token' => Str::random(60)]);
+                app(EmailVerificationCodeService::class)->revokeLocked($locked);
+                $locked->forceFill([
+                    'email_verified_at' => null,
+                    'google_sub' => null,
+                    'google_avatar' => null,
+                    'google_linked_at' => null,
+                    'auth_provider' => $locked->usesLocalPassword() ? 'local' : 'google',
+                    'remember_token' => Str::random(60),
+                ]);
             }
             $changed = array_keys($locked->getDirty());
             app(IntakeEligibilityService::class)->mutate($locked, $attributes, function () use ($locked) {
                 $locked->save();
+
                 return $locked;
             });
-            if (! $locked->isStudent()) $this->accounts->syncStaffProfile($locked);
-            if ($changed) app(AuditService::class)->log('account.updated', $request->user(), $locked, ['role' => $locked->role, 'changed_fields' => $changed]);
+            if (! $locked->isStudent()) {
+                $this->accounts->syncStaffProfile($locked);
+            }
+            if ($changed) {
+                app(AuditService::class)->log('account.updated', $request->user(), $locked, ['role' => $locked->role, 'changed_fields' => $changed]);
+            }
         }, 3);
+
         return redirect()->route('admin.users.edit', $user)->with('success', 'Account updated.');
     }
 
@@ -111,12 +151,14 @@ class AdminAccountController extends Controller
             $attributes = ['account_status' => $locked->account_status === 'active' ? 'inactive' : 'active', 'remember_token' => Str::random(60)];
             app(IntakeEligibilityService::class)->mutate($locked, $attributes, function () use ($locked, $attributes) {
                 $locked->forceFill($attributes)->save();
+
                 return $locked;
             });
             $this->accounts->revokeResetTokens([$locked->email]);
-            app(\App\Services\EmailVerificationCodeService::class)->revokeLocked($locked);
+            app(EmailVerificationCodeService::class)->revokeLocked($locked);
             app(AuditService::class)->log('account.status_changed', $request->user(), $locked, ['role' => $locked->role, 'account_status' => $locked->account_status]);
         }, 3);
+
         return back()->with('success', 'Account status updated.');
     }
 
@@ -128,15 +170,17 @@ class AdminAccountController extends Controller
             $locked = $this->accounts->lockTarget($request->user(), $user, $data['account_revision']);
             $this->accounts->assertCanDelete($locked);
             $this->accounts->revokeResetTokens([$locked->email]);
-            app(\App\Services\EmailVerificationCodeService::class)->revokeLocked($locked);
+            app(EmailVerificationCodeService::class)->revokeLocked($locked);
             $attributes = ['account_status' => 'inactive', 'remember_token' => Str::random(60)];
             app(IntakeEligibilityService::class)->mutate($locked, $attributes, function () use ($locked, $attributes) {
                 $locked->forceFill($attributes)->save();
                 $locked->delete();
+
                 return $locked;
             }, deleting: true);
             app(AuditService::class)->log('account.deleted', $request->user(), $locked, ['role' => $locked->role, 'account_status' => 'inactive']);
         }, 3);
+
         return redirect()->route('admin.users.index')->with('success', 'Account deleted.');
     }
 
@@ -155,21 +199,32 @@ class AdminAccountController extends Controller
             $rules['role'] = ['sometimes', 'required', Rule::in([$user->role])];
             $rules['department_name'] = ['sometimes', 'nullable', 'string', 'max:255'];
         } else {
-            $rules += ['role' => ['required', Rule::in(ManagedAccountService::ROLES)],
-                'password' => ['bail', 'required', 'string', 'confirmed', 'min:8', 'max:72', function ($attribute, $value, $fail) {
-                    if (strlen($value) > 72 || str_contains($value, "\0")) $fail('Please choose a different password.');
-                }],
+            $accessMode = $request->input('access_mode', 'password');
+            $rules += [
+                'role' => ['required', Rule::in(ManagedAccountService::ROLES)],
+                'access_mode' => ['nullable', Rule::in(['google', 'password'])],
+                'password' => $accessMode === 'google'
+                    ? ['nullable']
+                    : ['bail', 'required', 'string', 'confirmed', 'min:8', 'max:72', function ($attribute, $value, $fail) {
+                        if (strlen($value) > 72 || str_contains($value, "\0")) {
+                            $fail('Please choose a different password.');
+                        }
+                    }],
                 'department_name' => [$role !== User::ROLE_STUDENT ? 'required' : 'nullable', 'string', 'max:255'],
                 'program_code' => ['nullable', 'required_if:role,student', 'string', 'max:30'],
                 'year_level' => ['nullable', 'required_if:role,student', 'string', 'max:30'],
-                'section_code' => ['nullable', 'string', 'max:30']];
+                'section_code' => ['nullable', 'string', 'max:30'],
+            ];
         }
+
         return $rules;
     }
 
     private function normalize(Request $request): void
     {
-        if (is_string($request->input('email'))) $request->merge(['email' => Str::lower(trim($request->input('email')))]);
+        if (is_string($request->input('email'))) {
+            $request->merge(['email' => Str::lower(trim($request->input('email')))]);
+        }
     }
 
     private function assertUniqueEmail(string $email, ?int $except = null): void

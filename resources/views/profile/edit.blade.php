@@ -24,13 +24,22 @@
             <button class="btn btn-charcoal mt-4">Save profile</button>
         </form>
 
-        <form method="POST" action="{{ route('profile.password.update') }}" class="app-card" onsubmit="return window.confirm('Are you sure you want to change your CONSULTA.AI password?');">@csrf @method('PUT')
-            <div class="section-title"><div><h2>Change password</h2></div></div>
+        <form method="POST" action="{{ route('profile.password.update') }}" class="app-card" onsubmit="return window.confirm('{{ $user->usesLocalPassword() ? 'Are you sure you want to change your CONSULTA.AI password?' : 'Save a backup institutional password for your CONSULTA.AI account?' }}');">@csrf @method('PUT')
+            <div class="section-title">
+                <div>
+                    <h2>{{ $user->usesLocalPassword() ? 'Change password' : 'Set backup password' }}</h2>
+                    @unless($user->usesLocalPassword())
+                        <p>Your account currently signs in with Google. You may optionally set a backup institutional password below.</p>
+                    @endunless
+                </div>
+            </div>
             <div class="row g-3">
+                @if($user->usesLocalPassword())
                 <div class="col-12">
                     <label class="form-label" for="current_password">Current password</label>
                     <input id="current_password" name="current_password" type="password" class="form-control" autocomplete="current-password" required>
                 </div>
+                @endif
                 <div class="col-md-6">
                     <label class="form-label" for="password">New password</label>
                     <input id="password" name="password" type="password" class="form-control" autocomplete="new-password" minlength="8" required>
@@ -41,7 +50,7 @@
                     <input id="password_confirmation" name="password_confirmation" type="password" class="form-control" autocomplete="new-password" minlength="8" required>
                 </div>
             </div>
-            <button class="btn btn-charcoal mt-4" type="submit">Change password</button>
+            <button class="btn btn-charcoal mt-4" type="submit">{{ $user->usesLocalPassword() ? 'Change password' : 'Set backup password' }}</button>
         </form>
     </div>
     <div class="col-xl-4">
@@ -49,6 +58,7 @@
             <div class="section-title"><div><h2>Account access</h2></div></div>
             <div class="detail-item"><span>Role</span><strong>{{ $user->roleLabel() }}</strong></div>
             <div class="detail-item mt-3"><span>Status</span><strong>{{ $user->account_status !== 'active' ? 'Inactive' : (app(\App\Services\AccountEmailService::class)->verificationRequired() && !$user->hasVerifiedEmail() ? 'Pending email verification' : 'Active') }}</strong></div>
+            <div class="detail-item mt-3"><span>Sign-in method</span><strong>{{ $user->authMethodLabel() }}</strong></div>
             @if($user->office_type)<div class="detail-item mt-3"><span>Office scope</span><strong>{{ str($user->office_type)->replace('_', ' ')->title() }}</strong></div>@endif
         </div>
         @if($user->isStudent())

@@ -20,7 +20,15 @@
 <div class="mb-3"><label for="managed-office" class="form-label">Office location</label><input id="managed-office" name="office_location" value="{{ old('office_location') }}" class="form-control" maxlength="255"></div>
 </div>
 <div class="mb-3"><label for="managed-contact" class="form-label">Contact number</label><input id="managed-contact" name="contact_number" value="{{ old('contact_number') }}" class="form-control" maxlength="30" type="tel"></div>
-<div class="row g-2 mb-3"><div class="col"><label for="managed-password" class="form-label">Password</label><input id="managed-password" type="password" name="password" class="form-control" autocomplete="new-password" minlength="8" maxlength="72" required></div><div class="col"><label for="managed-confirmation" class="form-label">Confirm password</label><input id="managed-confirmation" type="password" name="password_confirmation" class="form-control" autocomplete="new-password" minlength="8" maxlength="72" required></div></div>
+<div class="mb-3">
+    <label for="managed-access-mode" class="form-label">Access method</label>
+    <select id="managed-access-mode" name="access_mode" class="form-select">
+        <option value="google" @selected(old('access_mode', ($googleConfigured ?? false) ? 'google' : 'password') === 'google')>Google Sign-In (no password required)</option>
+        <option value="password" @selected(old('access_mode', ($googleConfigured ?? false) ? 'google' : 'password') === 'password')>Institutional password</option>
+    </select>
+    <div class="form-text" id="managed-access-help">Account links automatically on first Google sign-in using this email.</div>
+</div>
+<div class="row g-2 mb-3" id="managed-password-fields"><div class="col"><label for="managed-password" class="form-label">Password</label><input id="managed-password" type="password" name="password" class="form-control" autocomplete="new-password" minlength="8" maxlength="72" required></div><div class="col"><label for="managed-confirmation" class="form-label">Confirm password</label><input id="managed-confirmation" type="password" name="password_confirmation" class="form-control" autocomplete="new-password" minlength="8" maxlength="72" required></div></div>
 <button class="btn btn-charcoal w-100">Create account</button>
 </form></div>
 <div class="col-xl-8"><div class="app-card">
@@ -33,8 +41,8 @@
 </form>
 <div class="table-responsive"><table class="table"><thead><tr><th>User</th><th>Institutional ID</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody>
 @forelse($users as $account)<tr>
-<td><strong>{{ $account->name }}</strong><br><small>{{ $account->email }}</small></td><td>{{ $account->institutional_id }}</td><td>{{ $account->roleLabel() }}</td>
-<td><span class="status-badge status-{{ $account->account_status==='active'?'active':'inactive' }}">{{ ucfirst($account->account_status) }}</span><br><small>{{ $account->hasVerifiedEmail() ? 'Email verified' : 'Email not verified' }}</small></td>
+<td><strong class="d-block">{{ $account->name }}</strong><small class="text-muted">{{ $account->email }}</small></td><td class="code-mono">{{ $account->institutional_id }}</td><td>{{ $account->roleLabel() }}</td>
+<td><span class="status-badge status-{{ $account->account_status==='active'?'active':'inactive' }}">{{ ucfirst($account->account_status) }}</span><br><small class="text-muted">{{ $account->authMethodLabel() }} · {{ $account->hasVerifiedEmail() ? 'Verified' : 'Unverified' }}</small></td>
 <td><div class="action-row">
 <a class="btn btn-sm btn-outline-charcoal" href="{{ route('admin.users.edit',$account) }}">Edit</a>
 <form method="POST" action="{{ route('admin.users.toggle',$account) }}">@csrf<input type="hidden" name="account_revision" value="{{ $accounts->revision($account) }}"><button class="btn btn-sm btn-outline-charcoal">{{ $account->account_status==='active'?'Deactivate':'Activate' }}</button></form>
@@ -51,6 +59,20 @@
     const student = document.getElementById('student-fields');
     const staff = document.getElementById('staff-fields');
     const id = document.getElementById('managed-id');
+    const accessMode = document.getElementById('managed-access-mode');
+    const passwordFields = document.getElementById('managed-password-fields');
+    const accessHelp = document.getElementById('managed-access-help');
+    function syncAccessMode() {
+        const isGoogle = accessMode.value === 'google';
+        passwordFields.hidden = isGoogle;
+        passwordFields.querySelectorAll('input').forEach(input => {
+            input.disabled = isGoogle;
+            input.required = !isGoogle;
+        });
+        accessHelp.textContent = isGoogle
+            ? 'Account links automatically on first Google sign-in using this email.'
+            : 'User signs in with email and password (and can later link Google with the same verified email).';
+    }
     function switchFields() {
         const isStudent = role.value === 'student';
         student.hidden = !isStudent;
@@ -67,7 +89,9 @@
         else { id.removeAttribute('pattern'); id.removeAttribute('inputmode'); }
     }
     role.addEventListener('change', switchFields);
+    accessMode.addEventListener('change', syncAccessMode);
     switchFields();
+    syncAccessMode();
 })();
 </script>
 @endpush
