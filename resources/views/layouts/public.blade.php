@@ -15,7 +15,7 @@
 <div class="scroll-progress-bar" id="scroll-progress" aria-hidden="true"></div>
 <header class="public-header" id="public-header">
     <a class="public-brand" href="{{ route('landing') }}" aria-label="CONSULTA.AI home">
-        <span class="public-brand-mark">@include('partials.icon', ['name' => 'shield'])</span>
+        <img src="{{ asset('images/consulta-logo.jpg') }}" class="public-brand-logo" alt="CONSULTA logo">
         <span><strong>CONSULTA.AI</strong>@if(request()->routeIs('landing'))<small>Academic Consultation &amp; Advising</small>@endif</span>
     </a>
     <nav class="public-nav-center" aria-label="Public navigation">

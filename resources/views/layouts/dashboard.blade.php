@@ -31,7 +31,7 @@
     <aside class="sidebar" aria-label="Workspace navigation">
         <div class="sidebar-header">
             <a class="brand" href="{{ route('dashboard.redirect') }}">
-                <span class="brand-mark">@include('partials.icon', ['name' => 'shield'])</span>
+                <img src="{{ asset('images/consulta-logo.jpg') }}" class="brand-logo" alt="">
                 <span>
                     <strong>CONSULTA.AI</strong>
                     <small>{{ $workspaceSubtitle }}</small>

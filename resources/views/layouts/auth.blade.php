@@ -29,7 +29,7 @@
 
         <div class="auth-form-wrap">
             <a class="auth-brand-lockup" href="{{ route('landing') }}">
-                <span class="auth-lockup-mark">@include('partials.icon', ['name' => 'shield'])</span>
+                <img src="{{ asset('images/consulta-logo.jpg') }}" class="auth-brand-logo" alt="CONSULTA logo">
                 <span>
                     <strong>CONSULTA.AI</strong>
                     <small>Academic Consultation &amp; Advising</small>

@@ -294,7 +294,7 @@
     <footer class="site-footer">
         <div class="site-footer-inner">
             <div class="site-footer-brand">
-                <span class="public-brand-mark">@include('partials.icon', ['name' => 'shield'])</span>
+                <img src="{{ asset('images/consulta-logo.jpg') }}" class="site-footer-logo" alt="CONSULTA logo">
                 <span><strong>CONSULTA.AI</strong> · Academic Consultation, Advising &amp; Case Management</span>
             </div>
             <nav class="site-footer-links" aria-label="Footer navigation">

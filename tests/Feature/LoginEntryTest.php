@@ -34,6 +34,7 @@ class LoginEntryTest extends TestCase
     {
         $this->get(route('landing'))
             ->assertOk()
+            ->assertSee('images/consulta-logo.jpg')
             ->assertSee('Sign in')
             ->assertSee(route('login'))
             ->assertSee('Get started')
@@ -59,6 +60,7 @@ class LoginEntryTest extends TestCase
     {
         $response = $this->get(route($route))
             ->assertOk()
+            ->assertSee('images/consulta-logo.jpg')
             ->assertSee('<h1>'.$heading.'</h1>', false)
             ->assertSee('Continue with Google')
             ->assertSee(route('auth.google.redirect'))
