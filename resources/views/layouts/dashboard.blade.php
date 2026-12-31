@@ -67,12 +67,14 @@
                 <a class="{{ request()->routeIs('dean.cases.*') ? 'active' : '' }}" href="{{ route('dean.cases.index') }}">@include('partials.icon', ['name' => 'cases'])<span class="nav-label">Academic cases</span></a>
                 <a class="{{ request()->routeIs('dean.referrals.*') ? 'active' : '' }}" href="{{ route('dean.referrals.index') }}">@include('partials.icon', ['name' => 'referrals'])<span class="nav-label">Referral inbox</span></a>
                 <a class="{{ request()->routeIs('dean.reports.*') ? 'active' : '' }}" href="{{ route('dean.reports.index') }}">@include('partials.icon', ['name' => 'reports'])<span class="nav-label">Department reports</span></a>
+                <a class="{{ request()->routeIs('dean.notifications.*') ? 'active' : '' }}" href="{{ route('dean.notifications.index') }}">@include('partials.icon', ['name' => 'bell'])<span class="nav-label">Notifications</span>@if(($notificationUnreadCount ?? 0) > 0)<span class="nav-count"><span aria-hidden="true">{{ $notificationUnreadCount }}</span><span class="visually-hidden">{{ $notificationUnreadCount }} unread notifications</span></span>@endif</a>
             @elseif($u->isGuidanceSao())
                 <span class="nav-heading">Restricted support workspace</span>
                 <a class="{{ request()->routeIs('guidance.dashboard') ? 'active' : '' }}" href="{{ route('guidance.dashboard') }}">@include('partials.icon', ['name' => 'overview'])<span class="nav-label">Overview</span></a>
                 <a class="{{ request()->routeIs('guidance.cases.*') ? 'active' : '' }}" href="{{ route('guidance.cases.index') }}">@include('partials.icon', ['name' => 'cases'])<span class="nav-label">Authorized cases</span></a>
                 <a class="{{ request()->routeIs('guidance.referrals.*') ? 'active' : '' }}" href="{{ route('guidance.referrals.index') }}">@include('partials.icon', ['name' => 'referrals'])<span class="nav-label">Referral inbox</span></a>
                 <a class="{{ request()->routeIs('guidance.reports.*') ? 'active' : '' }}" href="{{ route('guidance.reports.index') }}">@include('partials.icon', ['name' => 'reports'])<span class="nav-label">Restricted reports</span></a>
+                <a class="{{ request()->routeIs('guidance.notifications.*') ? 'active' : '' }}" href="{{ route('guidance.notifications.index') }}">@include('partials.icon', ['name' => 'bell'])<span class="nav-label">Notifications</span>@if(($notificationUnreadCount ?? 0) > 0)<span class="nav-count"><span aria-hidden="true">{{ $notificationUnreadCount }}</span><span class="visually-hidden">{{ $notificationUnreadCount }} unread notifications</span></span>@endif</a>
             @elseif($u->isAdmin())
                 <span class="nav-heading">Administration</span>
                 <a class="{{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}">@include('partials.icon', ['name' => 'overview'])<span class="nav-label">System overview</span></a>
@@ -82,17 +84,11 @@
                 <a class="{{ request()->routeIs('admin.reports.*') ? 'active' : '' }}" href="{{ route('admin.reports.index') }}">@include('partials.icon', ['name' => 'reports'])<span class="nav-label">Reports</span></a>
                 <a class="{{ request()->routeIs('admin.audit.*') ? 'active' : '' }}" href="{{ route('admin.audit.index') }}">@include('partials.icon', ['name' => 'audit'])<span class="nav-label">Audit logs</span></a>
                 <a class="{{ request()->routeIs('admin.settings') ? 'active' : '' }}" href="{{ route('admin.settings') }}">@include('partials.icon', ['name' => 'settings'])<span class="nav-label">Scheduling settings</span></a>
+                <a class="{{ request()->routeIs('admin.notifications.*') ? 'active' : '' }}" href="{{ route('admin.notifications.index') }}">@include('partials.icon', ['name' => 'bell'])<span class="nav-label">Notifications</span>@if(($notificationUnreadCount ?? 0) > 0)<span class="nav-count"><span aria-hidden="true">{{ $notificationUnreadCount }}</span><span class="visually-hidden">{{ $notificationUnreadCount }} unread notifications</span></span>@endif</a>
             @endif
 
             <span class="nav-heading nav-heading-secondary">Account</span>
-            @if($u->isAdmin())
-                <a class="{{ request()->routeIs('admin.notifications.*') ? 'active' : '' }}" href="{{ route('admin.notifications.index') }}">@include('partials.icon', ['name' => 'bell'])<span class="nav-label">Notifications</span>@if(($notificationUnreadCount ?? 0) > 0)<span class="nav-count"><span aria-hidden="true">{{ $notificationUnreadCount }}</span><span class="visually-hidden">{{ $notificationUnreadCount }} unread notifications</span></span>@endif</a>
-            @elseif($u->isDean())
-                <a class="{{ request()->routeIs('dean.notifications.*') ? 'active' : '' }}" href="{{ route('dean.notifications.index') }}">@include('partials.icon', ['name' => 'bell'])<span class="nav-label">Notifications</span>@if(($notificationUnreadCount ?? 0) > 0)<span class="nav-count"><span aria-hidden="true">{{ $notificationUnreadCount }}</span><span class="visually-hidden">{{ $notificationUnreadCount }} unread notifications</span></span>@endif</a>
-            @elseif($u->isGuidanceSao())
-                <a class="{{ request()->routeIs('guidance.notifications.*') ? 'active' : '' }}" href="{{ route('guidance.notifications.index') }}">@include('partials.icon', ['name' => 'bell'])<span class="nav-label">Notifications</span>@if(($notificationUnreadCount ?? 0) > 0)<span class="nav-count"><span aria-hidden="true">{{ $notificationUnreadCount }}</span><span class="visually-hidden">{{ $notificationUnreadCount }} unread notifications</span></span>@endif</a>
-            @endif
-            <a class="{{ request()->routeIs('profile.*') ? 'active' : '' }}" href="{{ route('profile.edit') }}">@include('partials.icon', ['name' => 'user'])<span class="nav-label">Profile &amp; password</span></a>
+            <a class="{{ request()->routeIs('profile.*') ? 'active' : '' }}" href="{{ route('profile.edit') }}">@include('partials.icon', ['name' => 'user'])<span class="nav-label">Profile &amp; preferences</span></a>
             <a href="{{ route('landing') }}#walkthrough">@include('partials.icon', ['name' => 'book'])<span class="nav-label">System guide</span></a>
         </nav>
 

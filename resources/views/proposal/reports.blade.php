@@ -35,11 +35,19 @@
     <div class="section-title flex-wrap gap-2"><div><h2>Cases opened by {{ $monthly ? 'month' : 'day' }}</h2></div><span class="small text-muted text-nowrap">{{ $filters['from'] }} — {{ $filters['to'] }}</span></div>
     <div class="report-chart" role="group" aria-label="Cases opened in the selected period">
         @foreach($chart as $point)
-        @php($pointLabel = \Carbon\CarbonImmutable::parse($point['date'])->format($monthly ? 'M Y' : 'M d'))
+        @php
+            $pointDate = \Carbon\CarbonImmutable::parse($point['date']);
+            $pointLabel = $pointDate->format($monthly ? 'M Y' : 'M d');
+            $axisLabel = $monthly
+                ? $pointDate->format('M Y')
+                : ($chart->count() > 16
+                    ? (($loop->first || $pointDate->day === 1) ? $pointDate->format('M j') : $pointDate->format('j'))
+                    : $pointDate->format('M d'));
+        @endphp
         <div class="report-chart-column" tabindex="0" aria-label="{{ $pointLabel }}: {{ $point['cases'] }} cases" title="{{ $pointLabel }}: {{ $point['cases'] }} cases">
             <span class="report-chart-value">{{ $point['cases'] }}</span>
             <span class="report-chart-track"><span class="report-chart-bar" style="height: {{ max(0, min(100, $point['cases'] / $maximum * 100)) }}%"></span></span>
-            <span class="report-chart-label">{{ $pointLabel }}</span>
+            <span class="report-chart-label">{{ $axisLabel }}</span>
         </div>
         @endforeach
     </div>

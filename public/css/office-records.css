@@ -21,19 +21,19 @@
     font-size: .875rem;
 }
 .office-records .office-record-meta dt {
-    color: #666;
+    color: var(--ink-muted);
     font-weight: 400;
 }
 .office-records .office-record-meta dd {
     margin: .15rem 0 0;
-    font-weight: 600;
+    font-weight: 700;
 }
 .office-records .office-record-text {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
 .office-records .office-record-message {
-    border-left: 3px solid #ced6d2;
+    border-left: 3px solid var(--border-strong);
     padding-left: .8rem;
 }
 .office-records .office-record-action > summary {
@@ -41,8 +41,8 @@
     cursor: pointer;
 }
 .office-records .office-record-action > summary:focus-visible {
-    outline: 3px solid #507966;
-    outline-offset: 3px;
+    outline: 2px solid var(--sanctuary-deep);
+    outline-offset: 2px;
 }
 .office-records [hidden] {
     display: none !important;

@@ -13,10 +13,12 @@
 </head>
 <body class="auth-split-body">
 @php
-    $showcaseEyebrow = trim($__env->yieldContent('showcase_eyebrow')) ?: 'CONSULTATION WORKSPACE';
-    $showcaseTitle = trim($__env->yieldContent('showcase_title')) ?: 'Every consultation,';
-    $showcaseAccent = trim($__env->yieldContent('showcase_accent')) ?: 'clearly guided.';
-    $showcaseCopy = trim($__env->yieldContent('showcase_copy')) ?: 'Sign in to review requests, confirm conflict-free slots, and keep every consultation record organized.';
+    $readSection = static fn (string $name, string $default): string =>
+        html_entity_decode(trim($__env->yieldContent($name)) ?: $default, ENT_QUOTES, 'UTF-8');
+    $showcaseEyebrow = $readSection('showcase_eyebrow', 'CONSULTATION WORKSPACE');
+    $showcaseTitle = $readSection('showcase_title', 'Every consultation,');
+    $showcaseAccent = $readSection('showcase_accent', 'clearly guided.');
+    $showcaseCopy = $readSection('showcase_copy', 'Sign in to review requests, confirm conflict-free slots, and keep every consultation record organized.');
 @endphp
 <div class="auth-split">
     <main class="auth-form-pane">

@@ -158,6 +158,14 @@ class LoginEntryTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_forgot_password_renders_clean_showcase_heading_without_double_escaping(): void
+    {
+        $this->get(route('password.request'))
+            ->assertOk()
+            ->assertSee('Let&#039;s get you back in.', false)
+            ->assertDontSee('&amp;#039;', false);
+    }
+
     public function test_public_registration_stays_student_only_and_returns_to_student_signin(): void
     {
         $this->get(route('register'))->assertOk()->assertSee(route('login'));
