@@ -1,5 +1,9 @@
 @extends('layouts.auth')
 @section('title', 'Email verification - CONSULTA.AI')
+@section('showcase_eyebrow', 'EMAIL VERIFICATION')
+@section('showcase_title', 'Confirm your address,')
+@section('showcase_accent', 'unlock your workspace.')
+@section('showcase_copy', 'Verified addresses keep consultation schedules, appointment confirmations, and reminders reliable.')
 
 @section('content')
 <h1>Email verification</h1>

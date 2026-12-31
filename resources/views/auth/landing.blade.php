@@ -8,159 +8,311 @@
 <div class="landing-page">
     <section class="landing-hero">
         <div class="landing-hero-copy">
-            <span class="type-badge mb-3">Student–faculty consultation platform</span>
-            <h1>A clearer path to student support.</h1>
-            <p>From the first concern to the next follow-up, CONSULTA.AI connects students, faculty, the Dean, and Guidance / SAO through consultation requests, scheduling, and case records.</p>
+            <span class="landing-hero-eyebrow">Student–Faculty Consultation Platform</span>
+            <h1>A clearer path to <span>student consultation.</span></h1>
+            <p>Connect students, faculty, the Dean, and Guidance / SAO through verified consultation requests, conflict-aware scheduling, and human-reviewed case records.</p>
             <div class="action-row">
-                <a class="btn btn-charcoal btn-lg px-4" href="{{ route('login') }}">Sign in</a>
-                <a class="btn btn-outline-charcoal btn-lg" href="#walkthrough">Explore the pages <span aria-hidden="true">↗</span></a>
+                @guest
+                    <a class="btn btn-charcoal btn-lg btn-arrow px-4" href="{{ route('register') }}">
+                        <span>Get started</span>
+                        @include('partials.icon', ['name' => 'arrow-right'])
+                    </a>
+                @else
+                    <a class="btn btn-charcoal btn-lg btn-arrow px-4" href="{{ route('dashboard.redirect') }}">
+                        <span>Open dashboard</span>
+                        @include('partials.icon', ['name' => 'arrow-right'])
+                    </a>
+                @endguest
+                <a class="btn btn-outline-charcoal btn-lg" href="#how-it-works">See how it works</a>
             </div>
-            <div class="landing-proof-row" aria-label="Platform highlights">
-                <span><i class="proof-dot"></i>Role-based access</span>
-                <span><i class="proof-dot"></i>Verified routing</span>
-                <span><i class="proof-dot"></i>Smart scheduling</span>
-            </div>
+            @guest
+                <p class="landing-hero-sublink">Already have an account? <a href="{{ route('login') }}">Sign in</a></p>
+            @endguest
         </div>
-        <div class="landing-hero-visual" aria-label="Consultation workflow preview">
-            <div class="workflow-card">
-                <div class="workflow-card-head">
-                    <div><span class="eyebrow">CONSULTATION WORKFLOW</span><strong>Request to appointment</strong></div>
-                    <span class="status-badge status-confirmed">On track</span>
+
+        <div class="hero-preview-shell" aria-label="Sample consultation workflow preview">
+            <div class="auth-preview-head">
+                <div>
+                    <span class="code-mono auth-preview-ref">CR-2026-014 · BSIT 3B</span>
+                    <strong>Systems Analysis Consultation</strong>
                 </div>
-                <div class="workflow-track">
-                    <div class="workflow-step is-complete"><span>01</span><div><strong>Submit concern</strong><small>Student request received</small></div></div>
-                    <div class="workflow-step is-complete"><span>02</span><div><strong>Verify and route</strong><small>Academic context matched</small></div></div>
-                    <div class="workflow-step is-current"><span>03</span><div><strong>Find a clear slot</strong><small>Conflicts checked automatically</small></div></div>
-                    <div class="workflow-step"><span>04</span><div><strong>Confirm appointment</strong><small>Both sides see the final schedule</small></div></div>
-                </div>
-                <div class="workflow-foot"><span>People make the decisions.</span><strong>The workspace connects the steps.</strong></div>
+                <span class="auth-preview-status">0 conflicts</span>
             </div>
-            <div class="hero-orbit orbit-one"></div>
-            <div class="hero-orbit orbit-two"></div>
+            <div class="auth-preview-steps">
+                <div class="auth-preview-row auth-drop-1">
+                    <span class="auth-preview-dot is-sage"></span>
+                    <div>
+                        <strong>Verified academic routing</strong>
+                        <small>Matched to assigned subject instructor</small>
+                    </div>
+                    <span class="auth-preview-tag">Verified</span>
+                </div>
+                <div class="auth-preview-row auth-drop-2">
+                    <span class="auth-preview-dot is-amber"></span>
+                    <div>
+                        <strong>Priority suggestion ready</strong>
+                        <small>Moderate · Awaiting faculty confirmation</small>
+                    </div>
+                    <span class="auth-preview-tag is-amber">HITL</span>
+                </div>
+                <div class="auth-preview-row auth-drop-3">
+                    <span class="auth-preview-dot is-sage"></span>
+                    <div>
+                        <strong>Tue, 1:30 PM – 2:00 PM (UTC+8)</strong>
+                        <small>Checked against classes &amp; bookings</small>
+                    </div>
+                    <span class="auth-preview-tag">Open slot</span>
+                </div>
+            </div>
         </div>
     </section>
 
-    <section class="landing-trust" aria-label="Platform principles">
-        <span>Designed around the complete institutional transaction</span>
-        <div><strong>Request</strong><b>→</b><strong>Review</strong><b>→</b><strong>Schedule</strong><b>→</b><strong>Confirm</strong></div>
+    <div class="landing-band-subtle" id="how-it-works">
+        <section class="landing-section" aria-labelledby="how-it-works-title">
+            <div class="landing-section-heading is-centered">
+                <span class="eyebrow">HOW IT WORKS</span>
+                <h2 id="how-it-works-title">From first concern to confirmed follow-up.</h2>
+                <p>Four clear handoffs keep students, faculty, and support offices aligned without scattered messages.</p>
+            </div>
+            <div class="steps-grid-4">
+                <article class="step-card">
+                    <span class="step-card-num">01</span>
+                    <h3>Submit concern</h3>
+                    <p>Describe an academic, advising, or office concern and choose a preferred time or open instructor slot.</p>
+                </article>
+                <article class="step-card">
+                    <span class="step-card-num">02</span>
+                    <h3>Verify &amp; route</h3>
+                    <p>Verified enrollment and teaching assignments direct each request to the right instructor or office.</p>
+                </article>
+                <article class="step-card">
+                    <span class="step-card-num">03</span>
+                    <h3>Schedule conflict-free</h3>
+                    <p>Class schedules, open availability, and booked meetings are checked before a slot is proposed and confirmed.</p>
+                </article>
+                <article class="step-card">
+                    <span class="step-card-num">04</span>
+                    <h3>Review &amp; follow through</h3>
+                    <p>Record outcomes, publish action plans, or arrange confidential referrals to the Dean or Guidance / SAO.</p>
+                </article>
+            </div>
+        </section>
+    </div>
+
+    <section class="landing-section" id="capabilities" aria-labelledby="capabilities-title">
+        <div class="engine-split">
+            <div class="engine-split-copy">
+                <span class="eyebrow">HUMAN-IN-THE-LOOP TRIAGE</span>
+                <h2 id="capabilities-title">Assisted review. Humans make every decision.</h2>
+                <p>CONSULTA.AI organizes academic context, flags scheduling conflicts, and prepares provisional concern suggestions—while faculty and office staff approve every classification, booking, and referral.</p>
+                <ul class="engine-checks">
+                    <li>
+                        <span class="engine-check-icon">@include('partials.icon', ['name' => 'check'])</span>
+                        <span>Conflict-aware slot checks across class blocks, availability, and existing appointments (UTC+8)</span>
+                    </li>
+                    <li>
+                        <span class="engine-check-icon">@include('partials.icon', ['name' => 'check'])</span>
+                        <span>Rule-based priority aids plus optional local mDeBERTa category and XLM-RoBERTa sentiment previews</span>
+                    </li>
+                    <li>
+                        <span class="engine-check-icon">@include('partials.icon', ['name' => 'check'])</span>
+                        <span>Study-load and teaching-load OCR drafts with side-by-side review before saving</span>
+                    </li>
+                    <li>
+                        <span class="engine-check-icon">@include('partials.icon', ['name' => 'check'])</span>
+                        <span>Private office notes kept separate from updates shared with students and referring staff</span>
+                    </li>
+                </ul>
+                <div class="engine-pills" aria-label="Core assurances">
+                    <span>Verified Routing</span>
+                    <span>Zero Slot Overlap</span>
+                    <span>Human-Approved Triage</span>
+                    <span>Audit-Ready History</span>
+                </div>
+            </div>
+
+            <div class="triage-proof-card" aria-label="Provisional review aid example">
+                <div class="triage-proof-head">
+                    <div>
+                        <span class="code-mono text-muted">CR-2026-014</span>
+                        <strong class="d-block">Faculty review summary</strong>
+                    </div>
+                    <span class="priority-badge priority-moderate">Moderate</span>
+                </div>
+                <div class="triage-proof-body">
+                    <div class="triage-proof-row">
+                        <span>Academic routing</span>
+                        <strong>Verified subject instructor</strong>
+                    </div>
+                    <div class="triage-proof-row">
+                        <span>Suggested priority</span>
+                        <strong>Provisional · Pending faculty review</strong>
+                    </div>
+                    <div class="triage-proof-row">
+                        <span>Schedule conflict check</span>
+                        <strong>Tue, 1:30 PM – 2:00 PM · 0 conflicts</strong>
+                    </div>
+                </div>
+                <div class="triage-proof-foot">
+                    <span>Suggestions never auto-route or auto-book</span>
+                    <strong>Mandatory Human Approval</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="capabilities-grid-6">
+            <article class="capability-card">
+                <span class="capability-icon">@include('partials.icon', ['name' => 'routing'])</span>
+                <h3>Verified Academic Routing</h3>
+                <p>Matches subject requests to verified instructors, advising requests to assigned advisers, and office concerns to designated intake accounts.</p>
+            </article>
+            <article class="capability-card">
+                <span class="capability-icon">@include('partials.icon', ['name' => 'calendar'])</span>
+                <h3>Conflict-Aware Scheduling</h3>
+                <p>Checks every class meeting block, faculty availability window, and existing appointment before proposing a slot for student confirmation.</p>
+            </article>
+            <article class="capability-card">
+                <span class="capability-icon">@include('partials.icon', ['name' => 'ocr'])</span>
+                <h3>Study &amp; Teaching Load OCR</h3>
+                <p>Reads printed English images or single PDF pages (up to 8 MB) into private editable drafts—always verified separately by an administrator.</p>
+            </article>
+            <article class="capability-card">
+                <span class="capability-icon">@include('partials.icon', ['name' => 'cases'])</span>
+                <h3>Connected Case History</h3>
+                <p>Tracks multi-meeting consultations, attendance, published action plans, and due-date reminders inside one continuous record.</p>
+            </article>
+            <article class="capability-card">
+                <span class="capability-icon">@include('partials.icon', ['name' => 'referrals'])</span>
+                <h3>Confidential Office Referrals</h3>
+                <p>Supports Dean decisions and Guidance / SAO interventions with private office notes and separately shared updates.</p>
+            </article>
+            <article class="capability-card">
+                <span class="capability-icon">@include('partials.icon', ['name' => 'reports'])</span>
+                <h3>Scoped Activity Reports</h3>
+                <p>Exports Philippine date-range Excel workbooks of recorded totals by role scope, excluding student names and private notes.</p>
+            </article>
+        </div>
     </section>
 
-    <section class="landing-section landing-features" id="features">
-        <div class="landing-section-heading">
-            <span class="eyebrow">EVERYTHING IN ONE PLACE</span>
-            <h2>A clearer way to coordinate student support.</h2>
-            <p>Each part of the workspace is organized around the people, records, and decisions that move a consultation forward.</p>
-        </div>
-        <div class="landing-feature-grid">
-            <article class="landing-feature-card">
-                <span class="feature-number">01</span>
-                <h3>Structured consultation requests</h3>
-                <p>Students submit concerns with verified academic context. Faculty can also initiate a consultation for an eligible class student or assigned advisee, then request clarification when needed.</p>
-                <a href="{{ route('register') }}">Start a request <span>→</span></a>
-            </article>
-            <article class="landing-feature-card feature-card-accent">
-                <span class="feature-number">02</span>
-                <h3>Conflict-aware smart scheduling</h3>
-                <p>Students can browse their verified subject instructor’s open times and choose a preference. Class schedules and appointments are checked for both participants; Faculty review and Student confirmation complete the booking.</p>
-                <a href="{{ route('login') }}">View the workspace <span>→</span></a>
-            </article>
-            <article class="landing-feature-card">
-                <span class="feature-number">03</span>
-                <h3>Visible progress and records</h3>
-                <p>Students and authorized staff can follow request status, numbered meetings, appointment decisions and consultation history. Each follow-up retains the earlier meeting’s schedule and attendance.</p>
-                <a href="#workflow">See how it works <span>→</span></a>
-            </article>
-            <article class="landing-feature-card">
-                <span class="feature-number">04</span>
-                <h3>Study-load and teaching-load OCR</h3>
-                <p>Students review study-load details and subjects; faculty review teaching assignments and class sections. Read an image or a selected PDF page, correct the result, and keep a private draft.</p>
-                <a href="#ocr-guide">Learn about OCR <span>→</span></a>
-            </article>
-            <article class="landing-feature-card">
-                <span class="feature-number">05</span>
-                <h3>Connected case follow-up</h3>
-                <p>Keep consultation notes and case status together. The Dean records decisions and Guidance / SAO records interventions and follow-up, with private office notes and separately shared messages.</p>
-                <a href="#walkthrough" data-tour-shortcut="faculty-case-show">Explore a case <span>→</span></a>
-            </article>
-            <article class="landing-feature-card">
-                <span class="feature-number">06</span>
-                <h3>A workspace for every role</h3>
-                <p>Students track their consultations, staff manage their work, and administrators maintain academic records, verified enrollment, and accounts.</p>
-                <a href="#walkthrough" data-tour-shortcut="admin-users">See account management <span>→</span></a>
-            </article>
-        </div>
-    </section>
-
-    <section class="landing-section landing-process" id="workflow">
-        <div class="landing-process-intro">
-            <span class="eyebrow">HOW IT WORKS</span>
-            <h2>One shared flow from concern to resolution.</h2>
-            <p>The workspace keeps each handoff visible while leaving important decisions with the authorized people responsible for them.</p>
-            <a class="text-link" href="{{ route('login') }}">Open your workspace <span>→</span></a>
-        </div>
-        <div class="process-list">
-            <div class="process-item"><span>01</span><div><strong>Student submits</strong><p>The student describes a concern and chooses an open subject-instructor time or enters a meeting preference.</p></div></div>
-            <div class="process-item"><span>02</span><div><strong>Faculty reviews</strong><p>Verified academic context supports the assigned faculty member’s review.</p></div></div>
-            <div class="process-item"><span>03</span><div><strong>Schedule together</strong><p>A conflict-free slot is proposed, accepted, or sent back for rescheduling.</p></div></div>
-            <div class="process-item"><span>04</span><div><strong>Confirm and follow through</strong><p>The student confirms the appointment. Staff record the consultation, update the case, and arrange a referral or follow-up when needed.</p></div></div>
-        </div>
-    </section>
+    <div class="landing-band-subtle" id="roles">
+        <section class="landing-section" aria-labelledby="roles-title">
+            <div class="landing-section-heading is-centered">
+                <span class="eyebrow">ROLE-BASED ACCESS</span>
+                <h2 id="roles-title">One workspace, five focused roles.</h2>
+                <p>Your assigned account role loads the right tools and record boundaries automatically on sign-in.</p>
+            </div>
+            <div class="roles-grid-5">
+                <article class="role-card">
+                    <span class="role-card-icon">@include('partials.icon', ['name' => 'graduation'])</span>
+                    <h3>Student</h3>
+                    <p>Submit concerns, confirm bookings, acknowledge action plans, and draft study-load OCR.</p>
+                </article>
+                <article class="role-card">
+                    <span class="role-card-icon">@include('partials.icon', ['name' => 'queue'])</span>
+                    <h3>Faculty</h3>
+                    <p>Review assigned concerns, propose conflict-free slots, log sessions, and initiate referrals.</p>
+                </article>
+                <article class="role-card">
+                    <span class="role-card-icon">@include('partials.icon', ['name' => 'audit'])</span>
+                    <h3>Dean</h3>
+                    <p>Review escalated academic referrals, record formal office decisions, and share updates.</p>
+                </article>
+                <article class="role-card">
+                    <span class="role-card-icon">@include('partials.icon', ['name' => 'shield'])</span>
+                    <h3>Guidance / SAO</h3>
+                    <p>Manage student-support referrals, interventions, follow-up dates, and private office notes.</p>
+                </article>
+                <article class="role-card">
+                    <span class="role-card-icon">@include('partials.icon', ['name' => 'settings'])</span>
+                    <h3>Administrator</h3>
+                    <p>Verify enrollment, configure schedules, review audit logs, and provision staff accounts.</p>
+                </article>
+            </div>
+        </section>
+    </div>
 
     @include('partials.page-tour')
 
-    <section class="landing-section landing-ocr" id="ocr-guide" aria-labelledby="ocr-guide-title">
-        <div class="landing-section-heading">
-            <span class="eyebrow">DOCUMENT REVIEW</span>
-            <h2 id="ocr-guide-title">Read. Review. Keep the details.</h2>
-            <p>OCR converts printed study loads and teaching loads into editable details from an image or selected PDF page. Students and faculty compare the preview, correct the extracted fields, and retain a private, unverified draft.</p>
-            <div class="action-row"><a class="text-link" href="#walkthrough" data-tour-shortcut="student-study-load-ocr">Preview study-load OCR <span>→</span></a><a class="text-link" href="#walkthrough" data-tour-shortcut="faculty-teaching-load-ocr">Preview teaching-load OCR <span>→</span></a></div>
-            <div class="landing-ocr-specs"><strong>Supported now</strong><br>Printed English · PDF, JPG, PNG, WebP · up to 8 MB<br>PDFs: 1-20 pages, read one selected page at a time<br>Images: up to 24 megapixels · drafts: up to 40 subjects</div>
+    <div class="landing-band-subtle" id="faq">
+        <section class="landing-section" aria-labelledby="questions-title">
+            <div class="landing-faq-grid">
+                <div class="landing-section-heading">
+                    <span class="eyebrow">ESSENTIAL DETAILS</span>
+                    <h2 id="questions-title">Account access, privacy, and scope.</h2>
+                    <p>Clear answers on who can register, how suggestions are reviewed, and which capabilities remain planned.</p>
+                </div>
+                <div class="landing-faq-list">
+                    <details id="account-access" open>
+                        <summary>How do students and staff get an account?</summary>
+                        <p>Students can sign in with Google or register a student account from Get started or Sign in. Faculty, Dean and Guidance / SAO accounts are created by an administrator. Administrator access requires an existing institutionally authorized account; contact the system owner for access. Each account's assigned role determines its workspace automatically upon sign-in.</p>
+                    </details>
+                    <details>
+                        <summary>How are routing, triage suggestions, and scheduling decided?</summary>
+                        <p>Academic routing uses verified subject and faculty assignments. Initial category and priority suggestions use classification rules, and assigned faculty can run optional local mDeBERTa category and XLM-RoBERTa sentiment aids on pending student concerns. All suggestions are provisional and saved only after human review; they never auto-route or diagnose a condition. Scheduling checks availability, class blocks, and existing bookings in Philippine time (UTC+8).</p>
+                    </details>
+                    <details>
+                        <summary>Does an OCR draft verify enrollment or teaching assignments?</summary>
+                        <p>No. Standard browser Tesseract (and optional local TrOCR) reads printed English images or a single selected PDF page (up to 8 MB, 1–20 pages) into one private, unverified draft. Administrators separately match reviewed drafts against institutional records to save verified enrollment or teaching assignments.</p>
+                    </details>
+                    <details>
+                        <summary>How are confidential notes, referrals, and reports handled?</summary>
+                        <p>The Dean records office decisions and Guidance / SAO records interventions and follow-up dates with private office notes kept separate from messages shared with students or referring faculty. Role-scoped Excel reports export aggregate counts by Philippine date range without student names, case transcripts, or private notes.</p>
+                    </details>
+                    <details>
+                        <summary>Which capabilities remain in development?</summary>
+                        <p>AI-generated case summaries and intervention recommendations, semantic case retrieval, learned trend grouping, live transcription, and speaker identification remain unavailable. OCR drafts, local concern-analysis previews, and recorded WAV English transcription always require human review; official institutional forms still await evaluation.</p>
+                    </details>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <section class="landing-cta-band" aria-labelledby="landing-cta-title">
+        <div class="landing-cta-card">
+            <span class="eyebrow">READY TO BEGIN</span>
+            <h2 id="landing-cta-title">Start with a calmer consultation workflow.</h2>
+            <p>Students get started in under a minute with Google or email. Provisioned faculty and office staff sign in straight to their role workspace.</p>
+            <div class="action-row justify-content-center">
+                @guest
+                    <a class="btn btn-sanctuary-light btn-arrow" href="{{ route('register') }}">
+                        <span>Get started</span>
+                        @include('partials.icon', ['name' => 'arrow-right'])
+                    </a>
+                @else
+                    <a class="btn btn-sanctuary-light btn-arrow" href="{{ route('dashboard.redirect') }}">
+                        <span>Open dashboard</span>
+                        @include('partials.icon', ['name' => 'arrow-right'])
+                    </a>
+                @endguest
+            </div>
+            @guest
+                <p class="landing-cta-sublink">Already have an account? <a href="{{ route('login') }}">Sign in</a></p>
+            @endguest
         </div>
-        <ol class="landing-ocr-steps">
-            <li><span>01</span><div><h3>Choose a file and read</h3><p>Open <strong>Study-load OCR</strong> in the Student workspace or <strong>Teaching-load OCR</strong> in the Faculty workspace. Choose an image and press <strong>Read image</strong>, or choose a PDF, select its page and press <strong>Read page</strong>. <strong>Try the sample</strong> reads a fictional image automatically. Standard is the default reader; optional TrOCR uses a locally installed model.</p></div></li>
-            <li><span>02</span><div><h3>Check the result against the original</h3><p>Compare identity, term and every class row with the document. Check EDP and subject codes, units, days, times and rooms; faculty should also check each class section. Open the original image or extracted text to resolve missing or uncertain fields.</p></div></li>
-            <li><span>03</span><div><h3>Correct, confirm, and save</h3><p>Edit a field or subject, confirm that you reviewed it, and choose <strong>Save reviewed draft</strong>. Reopen the page to check the saved details, or choose <strong>Download draft</strong> to export them. Editing again requires another review confirmation.</p></div></li>
-            <li><span>04</span><div><h3>Verify academic records</h3><p>Students can supply their downloaded review draft and original study load to an administrator. The administrator loads the draft, matches the corrected details to academic records and confirms the institutional source before saving verified enrollment. Teaching assignments use their own reviewed import.</p></div></li>
-        </ol>
     </section>
 
-    <section class="landing-section landing-questions" aria-labelledby="questions-title">
-        <div class="landing-section-heading"><span class="eyebrow">BEFORE YOU START</span><h2 id="questions-title">Know what each result means.</h2><p>Understand document review, privacy, academic verification and the responsibilities behind each workflow.</p></div>
-        <div class="landing-question-list">
-            <details id="account-access"><summary>How do students and staff get an account?</summary><p>Students can sign in with Google or register a student account from Sign in. Faculty, Dean and Guidance / SAO accounts are created by an administrator. Administrator access requires an existing institutionally authorized account; contact the system owner for access. Each account's assigned role determines its workspace automatically upon sign-in.</p></details>
-            <details><summary>Does an OCR draft verify enrollment or teaching assignments?</summary><p>No. The draft is a personal review copy. It does not change a verified study load, profile, enrollment, faculty assignment, class schedule, consultation availability or record permissions. Faculty routing continues to use verified EDP codes and academic-term assignments. The sample documents are fictional; official institutional formats still require evaluation.</p></details>
-            <details><summary>What is saved when I read a document?</summary><p>PDFs are opened and rendered in your browser; the original file is not uploaded. Standard reads the image or selected PDF page in the browser and sends extracted text to CONSULTA.AI. TrOCR sends only the prepared image to the application server for local recognition without an external inference service; its temporary image is removed after processing. Saving keeps one private, unverified draft for the account's document type: a student study load or faculty teaching load. A later save replaces that draft. Reviewed fields and extracted text return when you reopen the page, but the document preview does not.</p></details>
-            <details><summary>How are PDF pages handled?</summary><p>Choose an unlocked PDF of up to 8 MB with 1-20 pages, select the required page, and read its preview. Scanned pages and pages with printed text both pass through image recognition. Each reading produces one review; pages are not combined automatically. Review and save or download any details you need before replacing them with another page.</p></details>
-            <details><summary>Which reader can I use?</summary><p>Standard uses Tesseract and is selected by default. It rereads uncertain text regions and uses agreement between stronger readings to improve the result. TrOCR is an optional printed-text reader available when its local model is installed. Both readers can misread names, numbers or subject codes, so compare every field with the document before saving. Handwriting is not supported. Verified academic import requires a separate administrator review.</p></details>
-            <details><summary>How are routing and scheduling decisions made?</summary><p>Academic routing uses verified subject and faculty assignments. Initial category and priority suggestions use classification rules. Assigned faculty can also run local mDeBERTa category analysis on pending academic requests. XLM-RoBERTa sentiment analysis applies to Student-authored concerns; Faculty-authored concerns omit sentiment and its priority contribution. Uncertain results require manual selection; usable suggestions fill a review form and are saved only after faculty review. Priority scores are provisional review aids, and sentiment does not diagnose a condition or establish an emergency. Analysis does not change routing. Scheduling considers consultation availability, every class meeting block, existing appointments and meeting mode before offering a slot.</p></details>
-            <details><summary>Who verifies academic records?</summary><p>An administrator maintains academic terms, subjects, EDP offerings with multiple meeting days and times, instructor assignments, and enrollment. Study-load and teaching-load imports match reviewed document details against those records before saving. Verification requires a source reference and an explicit confirmation against institutional records. Verified enrollment updates the student's academic profile; the dashboard and Profile show current approved details. Removing a class preserves its historical enrollment record. Student and faculty personal OCR drafts remain separate and unverified.</p></details>
-            <details><summary>How do I keep track of updates?</summary><p>Every role has a personal notification inbox with an unread count. Open an available record from a notice, filter unread items, or mark notices as read. Delivery and read times show the notice’s history, while record access follows your assigned responsibilities.</p></details>
-            <details><summary>Which time zone do schedules use?</summary><p>Appointment schedules, class times, availability, and new reminders use Philippine time (UTC+8). Historical schedule changes retain their original time-zone label.</p></details>
-            <details><summary>Can a case have more than one meeting?</summary><p>Yes. After a meeting finishes, the assigned faculty member can choose an earliest available time or select a specific date for a follow-up in the same open case. Each proposal requires a reason and a fresh conflict check; the student confirms every new meeting. Earlier schedules, attendance and activity remain in the case history. Rescheduling changes the current meeting; it does not create a new meeting.</p></details>
-            <details><summary>What do the reports include?</summary><p>Faculty, Dean, Guidance / SAO, and Administrator accounts can select a Philippine date range and download an Excel workbook of totals, status, priority, and daily activity. Cases are selected by opening date and referrals by referral date. Status counts show the selected cases’ current status. Staff see only their permitted case scope; administrators see system totals. Excel sheets exclude student names, individual case records, and private notes. These are recorded-activity reports, not AI-generated forecasts or an approved institutional compliance form.</p></details>
-            <details><summary>How do action plans work?</summary><p>Authorized case staff prepare a private draft with task deadlines, then publish it to the student. Students acknowledge the plan; staff record completed or cancelled tasks and keep their results private. Published tasks produce due-day and overdue reminders for the student and current case owner. Outstanding plans must be finished or cancelled before case closure, and cancelling an appointment keeps a case open when a plan remains unfinished. Plans are written by staff; AI-generated recommendations remain planned.</p></details>
-            <details><summary>How do office decisions and follow-up work?</summary><p>The Dean drafts a decision with its reason. Guidance / SAO records an intervention and, when needed, a follow-up date and outcome. Staff choose separate messages to share with the student and referring staff; office notes remain private. Due and overdue follow-up reminders reach only the responsible authorized office account. Published history is retained, and outstanding work must be finished or cancelled before closing the case or linked referral. A follow-up date does not book another appointment. Official institutional forms still await evaluation.</p></details>
-            <details><summary>Who receives a general or office request?</summary><p>Administrators designate intake recipients and can assign a current-term adviser to an individual student. General advising requests use that student's assignment when applicable; subject requests use verified instructor assignments, and office concerns follow the appropriate office route. An ambiguous or unavailable assignment requires administration to resolve it before submission. Existing cases keep their recorded owner.</p></details>
-            <details><summary>Can I recover my account?</summary><p>When email delivery is configured, Forgot password sends an expiring link for resetting an active account. Email verification uses a signed link or an eight-digit code and can be required by the institution. Codes expire after ten minutes and have resend and attempt limits. Password changes invalidate sessions carrying the previous password. If sending is unavailable, the access pages show the current status; a previously delivered, unexpired code can still be used.</p></details>
-            <details><summary>Can a recorded consultation be transcribed?</summary><p>The current Faculty case owner can preview an English transcript from a supported WAV recording of a completed meeting they conducted. Permission from everyone recorded is required. The transcript can be corrected, reviewed and appended to a note before a separate documentation save. Audio is temporary. Live recording and speaker identification are not provided.</p></details>
-            <details><summary>Who controls scheduling settings?</summary><p>Administrators set the scheduling horizon, allowed weekdays, default duration for new availability and appointment reminder timing. Saved availability and existing bookings retain their recorded values. New proposals still check class and appointment conflicts and require student confirmation.</p></details>
-            <details><summary>Which capabilities remain in development?</summary><p>AI-generated summaries and intervention recommendations, semantic case retrieval, learned trend grouping, live transcription and speaker identification remain unavailable. Document recognition, local concern-analysis previews and recorded English transcription require human review. Official forms and representative language evaluation remain pending.</p></details>
+    <footer class="site-footer">
+        <div class="site-footer-inner">
+            <div class="site-footer-brand">
+                <span class="public-brand-mark">@include('partials.icon', ['name' => 'shield'])</span>
+                <span><strong>CONSULTA.AI</strong> · Academic Consultation, Advising &amp; Case Management</span>
+            </div>
+            <nav class="site-footer-links" aria-label="Footer navigation">
+                <a href="#how-it-works">How it works</a>
+                <a href="#capabilities">Capabilities</a>
+                <a href="#roles">Roles</a>
+                <a href="#walkthrough">Walkthrough</a>
+                <a href="#account-access">Account access</a>
+                @guest
+                    <a href="{{ route('login') }}">Sign in</a>
+                    <a href="{{ route('register') }}">Get started</a>
+                @else
+                    <a href="{{ route('dashboard.redirect') }}">Dashboard</a>
+                @endguest
+            </nav>
+            <div class="site-footer-copy">© {{ now()->year }} CONSULTA.AI · University of Cebu Lapu-Lapu and Mandaue Context · Public walkthrough uses fictional demonstration records.</div>
         </div>
-    </section>
-
-    <section class="landing-security" id="security">
-        <div class="security-mark">✓</div>
-        <div><span class="eyebrow">A WORKSPACE FOR EACH ROLE</span><h2>Sign in to the tools for your responsibilities.</h2><p>Your assigned role controls the available workspace and actions automatically. This public walkthrough uses fictional records; your consultation work takes place after sign-in.</p></div>
-        <a class="btn btn-charcoal" href="{{ route('login') }}">Sign in</a>
-    </section>
-
-    <section class="landing-cta">
-        <span class="eyebrow">READY WHEN YOU ARE</span>
-        <h2>Start with a clearer consultation workflow.</h2>
-        <p>Students sign in with Google to get started. Faculty, Dean, Guidance / SAO, and Admin accounts route automatically to their assigned workspace.</p>
-        <div class="action-row justify-content-center"><a class="btn btn-charcoal btn-lg px-4" href="{{ route('login') }}">Sign in</a><a class="btn btn-outline-charcoal btn-lg" href="#walkthrough">Explore the pages</a></div>
-    </section>
-    <footer class="landing-footer"><span>CONSULTA.AI · Consultation, Advising & Case Management</span><a href="#walkthrough">Explore the workspace ↑</a></footer>
+    </footer>
 </div>
 @endsection
 @push('scripts')

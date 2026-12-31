@@ -12,47 +12,135 @@
     @stack('styles')
 </head>
 <body class="auth-split-body">
+@php
+    $showcaseEyebrow = trim($__env->yieldContent('showcase_eyebrow')) ?: 'CONSULTATION WORKSPACE';
+    $showcaseTitle = trim($__env->yieldContent('showcase_title')) ?: 'Every consultation,';
+    $showcaseAccent = trim($__env->yieldContent('showcase_accent')) ?: 'clearly guided.';
+    $showcaseCopy = trim($__env->yieldContent('showcase_copy')) ?: 'Sign in to review requests, confirm conflict-free slots, and keep every consultation record organized.';
+@endphp
 <div class="auth-split">
-    <aside class="auth-sanctuary-panel" aria-label="Institutional portal branding">
-        <div class="auth-sanctuary-top">
-            <a class="auth-sanctuary-badge" href="{{ route('landing') }}">
-                <span class="auth-shield-mark">@include('partials.icon', ['name' => 'shield'])</span>
-                <span>UNIVERSITY PORTAL</span>
-            </a>
-        </div>
-        <div class="auth-sanctuary-brand">
-            <div class="auth-brand-wordmark">CONSULTA.AI</div>
-            <p class="auth-brand-tagline">Academic Consultation, Advising &amp; Case Management</p>
-        </div>
-        <div class="auth-sanctuary-foot">
-            <span>Role-verified institutional access · Philippine time (UTC+8)</span>
-        </div>
-    </aside>
-
-    <main class="auth-workspace-pane">
-        <header class="auth-workspace-topbar">
+    <main class="auth-form-pane">
+        <header class="auth-pane-top">
             <a class="auth-back-link" href="{{ route('landing') }}">
                 @include('partials.icon', ['name' => 'arrow-left'])
-                <span>Back to system overview</span>
+                <span>Back to home</span>
             </a>
         </header>
 
-        <div class="auth-center-wrap">
-            <section class="auth-panel">
-                @if(session('status'))
-                    <div class="alert alert-{{ session('status_type') === 'warning' ? 'warning' : 'success' }} app-alert mb-3" role="status">{{ session('status') }}</div>
-                @endif
-                @if($errors->any())
-                    <div class="alert alert-danger app-alert mb-3" role="alert">
-                        <ul class="mb-0 ps-3">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
-                    </div>
-                @endif
+        <div class="auth-form-wrap">
+            <a class="auth-brand-lockup" href="{{ route('landing') }}">
+                <span class="auth-lockup-mark">@include('partials.icon', ['name' => 'shield'])</span>
+                <span>
+                    <strong>CONSULTA.AI</strong>
+                    <small>Academic Consultation &amp; Advising</small>
+                </span>
+            </a>
 
-                @yield('content')
-            </section>
+            @if(session('status'))
+                <div class="alert alert-{{ session('status_type') === 'warning' ? 'warning' : 'success' }} app-alert mb-3" role="status">{{ session('status') }}</div>
+            @endif
+            @if($errors->any())
+                <div class="alert alert-danger app-alert mb-3" role="alert">
+                    <ul class="mb-0 ps-3">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+                </div>
+            @endif
+
+            @yield('content')
         </div>
     </main>
+
+    <aside class="auth-showcase-pane" aria-label="CONSULTA.AI workspace overview">
+        <div class="auth-showcase-glow" aria-hidden="true"></div>
+        <div class="auth-showcase-inner">
+            <div class="auth-showcase-head">
+                <span class="auth-showcase-eyebrow">{{ $showcaseEyebrow }}</span>
+                <h2>{{ $showcaseTitle }} <span>{{ $showcaseAccent }}</span></h2>
+                <p>{{ $showcaseCopy }}</p>
+            </div>
+
+            <div class="auth-preview-card" aria-hidden="true">
+                <div class="auth-preview-head">
+                    <div>
+                        <span class="code-mono auth-preview-ref">CR-2026-014 · BSIT 3B</span>
+                        <strong>Systems Analysis Consultation</strong>
+                    </div>
+                    <span class="auth-preview-status">0 conflicts</span>
+                </div>
+                <div class="auth-preview-steps">
+                    <div class="auth-preview-row auth-drop-1">
+                        <span class="auth-preview-dot is-sage"></span>
+                        <div>
+                            <strong>Verified academic routing</strong>
+                            <small>Matched to assigned subject instructor</small>
+                        </div>
+                        <span class="auth-preview-tag">Verified</span>
+                    </div>
+                    <div class="auth-preview-row auth-drop-2">
+                        <span class="auth-preview-dot is-amber"></span>
+                        <div>
+                            <strong>Priority suggestion ready</strong>
+                            <small>Moderate · Awaiting faculty confirmation</small>
+                        </div>
+                        <span class="auth-preview-tag is-amber">HITL</span>
+                    </div>
+                    <div class="auth-preview-row auth-drop-3">
+                        <span class="auth-preview-dot is-sage"></span>
+                        <div>
+                            <strong>Tue, 1:30 PM – 2:00 PM (UTC+8)</strong>
+                            <small>Checked against classes &amp; bookings</small>
+                        </div>
+                        <span class="auth-preview-tag">Open slot</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="auth-pillars">
+                @hasSection('showcase_pillars')
+                    @yield('showcase_pillars')
+                @else
+                    <div class="auth-pillar">
+                        <span class="auth-pillar-icon">@include('partials.icon', ['name' => 'routing'])</span>
+                        <strong>Verified routing</strong>
+                        <small>Connects concerns to the right instructor or office.</small>
+                    </div>
+                    <div class="auth-pillar">
+                        <span class="auth-pillar-icon">@include('partials.icon', ['name' => 'calendar'])</span>
+                        <strong>Conflict-free slots</strong>
+                        <small>Every proposal checks classes and booked meetings.</small>
+                    </div>
+                    <div class="auth-pillar">
+                        <span class="auth-pillar-icon">@include('partials.icon', ['name' => 'shield'])</span>
+                        <strong>Human-reviewed AI</strong>
+                        <small>Staff validate every tag, priority, and referral.</small>
+                    </div>
+                @endif
+            </div>
+
+            <div class="auth-showcase-foot">
+                <span>© 2026 CONSULTA.AI · University of Cebu Lapu-Lapu and Mandaue Context</span>
+            </div>
+        </div>
+    </aside>
 </div>
+
+<script>
+document.querySelectorAll('[data-password-toggle]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+        var input = document.getElementById(btn.getAttribute('data-password-toggle'));
+        if (!input) return;
+        var reveal = input.type === 'password';
+        input.type = reveal ? 'text' : 'password';
+        btn.setAttribute('aria-pressed', reveal ? 'true' : 'false');
+        btn.setAttribute('aria-label', reveal ? 'Hide password' : 'Show password');
+        var showIcon = btn.querySelector('[data-icon-show]');
+        var hideIcon = btn.querySelector('[data-icon-hide]');
+        if (showIcon && hideIcon) {
+            showIcon.hidden = reveal;
+            hideIcon.hidden = !reveal;
+        }
+    });
+});
+</script>
 @stack('scripts')
 </body>
 </html>

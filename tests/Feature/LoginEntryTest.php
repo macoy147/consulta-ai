@@ -36,6 +36,9 @@ class LoginEntryTest extends TestCase
             ->assertOk()
             ->assertSee('Sign in')
             ->assertSee(route('login'))
+            ->assertSee('Get started')
+            ->assertSee(route('register'))
+            ->assertSee('<footer class="site-footer">', false)
             ->assertSee('Faculty, Dean and Guidance / SAO accounts are created by an administrator.')
             ->assertSee('Administrator access requires an existing institutionally authorized account; contact the system owner for access.');
         $this->assertDatabaseCount('users', 0);
@@ -59,7 +62,7 @@ class LoginEntryTest extends TestCase
             ->assertSee('<h1>'.$heading.'</h1>', false)
             ->assertSee('Continue with Google')
             ->assertSee(route('auth.google.redirect'))
-            ->assertSee('Sign in with institutional password')
+            ->assertSee('Sign in with password')
             ->assertSee('action="'.route('login.submit').'"', false)
             ->assertSee('name="_token"', false)
             ->assertSee('for="email"', false)
@@ -81,14 +84,14 @@ class LoginEntryTest extends TestCase
         $this->assertDatabaseCount('users', 0);
     }
 
-    public function test_unconfigured_google_hides_google_cta_and_auto_opens_password_disclosure(): void
+    public function test_unconfigured_google_hides_google_cta_and_shows_local_password_form(): void
     {
         config(['services.google.client_id' => '']);
 
         $this->get(route('login'))
             ->assertOk()
             ->assertDontSee(route('auth.google.redirect'))
-            ->assertSee('<details class="auth-password-disclosure" open>', false)
+            ->assertSee('Google sign-in is not configured in this local environment.')
             ->assertSee('action="'.route('login.submit').'"', false);
     }
 
@@ -148,7 +151,7 @@ class LoginEntryTest extends TestCase
         $this->get(route('staff.login'))
             ->assertOk()
             ->assertSee('<h1>Staff sign in</h1>', false)
-            ->assertSee('<details class="auth-password-disclosure" open>', false)
+            ->assertSee('action="'.route('login.submit').'"', false)
             ->assertSee('Invalid email or password.');
         $this->assertGuest();
     }
