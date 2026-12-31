@@ -523,4 +523,59 @@
         });
         window.setInterval(refreshSummary, 25000);
     }
+
+    /* ------------------------------------------------------------------
+       6. Custom Sign-Out Confirmation Modal
+       ------------------------------------------------------------------ */
+    const signoutForm = document.querySelector('[data-signout-form]');
+    const signoutModal = document.getElementById('signout-confirm-modal');
+    if (signoutForm && signoutModal) {
+        const cancelBtn = signoutModal.querySelector('[data-signout-cancel]');
+        const confirmBtn = signoutModal.querySelector('[data-signout-confirm]');
+        let signoutOpen = false;
+        let lastSignoutFocus = null;
+
+        function openSignoutModal() {
+            lastSignoutFocus = document.activeElement;
+            signoutOpen = true;
+            signoutModal.hidden = false;
+            if (cancelBtn) cancelBtn.focus();
+        }
+
+        function closeSignoutModal() {
+            if (!signoutOpen) return;
+            signoutOpen = false;
+            signoutModal.hidden = true;
+            if (lastSignoutFocus && typeof lastSignoutFocus.focus === 'function') {
+                lastSignoutFocus.focus();
+            }
+        }
+
+        signoutForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            openSignoutModal();
+        });
+
+        if (cancelBtn) {
+            cancelBtn.addEventListener('click', closeSignoutModal);
+        }
+
+        if (confirmBtn) {
+            confirmBtn.addEventListener('click', () => {
+                confirmBtn.disabled = true;
+                HTMLFormElement.prototype.submit.call(signoutForm);
+            });
+        }
+
+        signoutModal.addEventListener('click', (e) => {
+            if (e.target === signoutModal) closeSignoutModal();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && signoutOpen) {
+                e.preventDefault();
+                closeSignoutModal();
+            }
+        });
+    }
 })();

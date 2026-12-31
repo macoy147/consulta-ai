@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'CONSULTA.AI')</title>
+    <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
+    <link rel="icon" type="image/jpeg" href="{{ asset('images/consulta-logo.jpg') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/consulta-logo.jpg') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Gelasio:wght@500;600;700&family=Lato:wght@400;700&family=Spline+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -266,9 +269,6 @@ try {
                 @include('partials.icon', ['name' => 'overview'])
                 <span class="nav-label">{{ $overviewLabel }}</span>
             </a>
-            <a class="sidebar-settings-gear {{ $settingsActive ? 'active' : '' }}" href="{{ route('settings.index') }}" data-guide-target="nav-settings-gear" title="Settings" aria-label="Settings">
-                @include('partials.icon', ['name' => 'settings'])
-            </a>
         </div>
 
         <nav class="sidebar-nav" id="sidebar-nav">
@@ -306,9 +306,9 @@ try {
         </nav>
 
         <div class="sidebar-footer">
-            <form method="POST" action="{{ route('logout') }}" class="sidebar-logout" onsubmit="return confirm('Are you sure you want to sign out of CONSULTA.AI?')">
+            <form method="POST" action="{{ route('logout') }}" class="sidebar-logout" id="sidebar-logout-form" data-signout-form>
                 @csrf
-                <button type="submit" title="Sign out">
+                <button type="submit" data-signout-trigger title="Sign out">
                     @include('partials.icon', ['name' => 'logout'])
                     <span class="sidebar-logout-label">Sign out</span>
                 </button>
@@ -426,6 +426,26 @@ try {
                 <button type="button" class="btn btn-sm btn-outline-charcoal" data-guide-prev>Back</button>
                 <button type="button" class="btn btn-sm btn-charcoal" data-guide-next>Next</button>
             </div>
+        </div>
+    </div>
+</div>
+
+<div class="signout-modal-backdrop" id="signout-confirm-modal" hidden>
+    <div class="signout-modal-card" role="dialog" aria-modal="true" aria-labelledby="signout-modal-title" aria-describedby="signout-modal-desc" tabindex="-1">
+        <div class="signout-modal-head">
+            <img src="{{ asset('images/consulta-logo.jpg') }}" class="signout-modal-logo" alt="">
+            <span class="signout-modal-badge" aria-hidden="true">@include('partials.icon', ['name' => 'logout'])</span>
+        </div>
+        <h2 class="signout-modal-title" id="signout-modal-title">Sign out of CONSULTA.AI?</h2>
+        <p class="signout-modal-desc" id="signout-modal-desc">
+            You are currently signed in as <strong>{{ $u->display_name ?? $u->name }}</strong> ({{ $u->roleLabel() }}). Signing out ends your active session and returns you to the home page.
+        </p>
+        <div class="signout-modal-actions">
+            <button type="button" class="btn btn-outline-charcoal" data-signout-cancel>Stay signed in</button>
+            <button type="button" class="btn btn-signout-confirm" data-signout-confirm>
+                @include('partials.icon', ['name' => 'logout'])
+                <span>Sign out</span>
+            </button>
         </div>
     </div>
 </div>

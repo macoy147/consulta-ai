@@ -49,6 +49,8 @@ class WorkspaceNavigationAndSettingsTest extends TestCase
             ->get(route($dashboardRoute))
             ->assertOk()
             ->assertSee('images/consulta-logo.jpg')
+            ->assertSee('rel="icon"', false)
+            ->assertSee('favicon.ico')
             ->assertSee('sidebar-quickbar')
             ->assertSee('data-sidebar-collapse', false)
             ->assertSee('data-guide-trigger', false)
@@ -56,8 +58,10 @@ class WorkspaceNavigationAndSettingsTest extends TestCase
             ->assertSee('Workspace guide')
             ->assertSee('data-notif-widget', false)
             ->assertSee('id="topbar-notif-popover"', false)
+            ->assertSee('id="signout-confirm-modal"', false)
             ->assertSee(route('notifications.summary'))
             ->assertSee(route('settings.index'))
+            ->assertDontSee('sidebar-settings-gear', false)
             ->assertDontSee('data-guide-target="nav-notifications"', false)
             ->assertDontSee(route('landing').'#walkthrough');
 
