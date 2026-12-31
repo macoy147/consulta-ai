@@ -12,8 +12,7 @@
             <h1>A clearer path to student support.</h1>
             <p>From the first concern to the next follow-up, CONSULTA.AI connects students, faculty, the Dean, and Guidance / SAO through consultation requests, scheduling, and case records.</p>
             <div class="action-row">
-                <a class="btn btn-charcoal btn-lg" href="{{ route('student.login') }}">Student sign in</a>
-                <a class="btn btn-outline-charcoal btn-lg" href="{{ route('staff.login') }}">Staff sign in</a>
+                <a class="btn btn-charcoal btn-lg px-4" href="{{ route('login') }}">Sign in</a>
                 <a class="btn btn-outline-charcoal btn-lg" href="#walkthrough">Explore the pages <span aria-hidden="true">↗</span></a>
             </div>
             <div class="landing-proof-row" aria-label="Platform highlights">
@@ -128,7 +127,7 @@
     <section class="landing-section landing-questions" aria-labelledby="questions-title">
         <div class="landing-section-heading"><span class="eyebrow">BEFORE YOU START</span><h2 id="questions-title">Know what each result means.</h2><p>Understand document review, privacy, academic verification and the responsibilities behind each workflow.</p></div>
         <div class="landing-question-list">
-            <details id="account-access"><summary>How do students and staff get an account?</summary><p>Students can create an account through Student sign in. Faculty, Dean and Guidance / SAO accounts are created by an administrator. Administrator access requires an existing institutionally authorized account; contact the system owner for access. Each account's assigned role determines its workspace, and required email verification applies to students and staff.</p></details>
+            <details id="account-access"><summary>How do students and staff get an account?</summary><p>Students can sign in with Google or register a student account from Sign in. Faculty, Dean and Guidance / SAO accounts are created by an administrator. Administrator access requires an existing institutionally authorized account; contact the system owner for access. Each account's assigned role determines its workspace automatically upon sign-in.</p></details>
             <details><summary>Does an OCR draft verify enrollment or teaching assignments?</summary><p>No. The draft is a personal review copy. It does not change a verified study load, profile, enrollment, faculty assignment, class schedule, consultation availability or record permissions. Faculty routing continues to use verified EDP codes and academic-term assignments. The sample documents are fictional; official institutional formats still require evaluation.</p></details>
             <details><summary>What is saved when I read a document?</summary><p>PDFs are opened and rendered in your browser; the original file is not uploaded. Standard reads the image or selected PDF page in the browser and sends extracted text to CONSULTA.AI. TrOCR sends only the prepared image to the application server for local recognition without an external inference service; its temporary image is removed after processing. Saving keeps one private, unverified draft for the account's document type: a student study load or faculty teaching load. A later save replaces that draft. Reviewed fields and extracted text return when you reopen the page, but the document preview does not.</p></details>
             <details><summary>How are PDF pages handled?</summary><p>Choose an unlocked PDF of up to 8 MB with 1-20 pages, select the required page, and read its preview. Scanned pages and pages with printed text both pass through image recognition. Each reading produces one review; pages are not combined automatically. Review and save or download any details you need before replacing them with another page.</p></details>
@@ -151,15 +150,15 @@
 
     <section class="landing-security" id="security">
         <div class="security-mark">✓</div>
-        <div><span class="eyebrow">A WORKSPACE FOR EACH ROLE</span><h2>Sign in to the tools for your responsibilities.</h2><p>Your assigned role controls the available workspace and actions. This public walkthrough uses fictional records; your consultation work takes place after sign-in.</p></div>
-        <a class="btn btn-outline-charcoal" href="{{ route('staff.login') }}">Staff sign in</a>
+        <div><span class="eyebrow">A WORKSPACE FOR EACH ROLE</span><h2>Sign in to the tools for your responsibilities.</h2><p>Your assigned role controls the available workspace and actions automatically. This public walkthrough uses fictional records; your consultation work takes place after sign-in.</p></div>
+        <a class="btn btn-charcoal" href="{{ route('login') }}">Sign in</a>
     </section>
 
     <section class="landing-cta">
         <span class="eyebrow">READY WHEN YOU ARE</span>
-        <h2>Start with a better consultation workflow.</h2>
-        <p>Students can sign in or register. Faculty, Dean, Guidance / SAO and Admin use Staff sign in.</p>
-        <div class="action-row justify-content-center"><a class="btn btn-charcoal btn-lg" href="{{ route('student.login') }}">Student sign in</a><a class="btn btn-outline-charcoal btn-lg" href="{{ route('staff.login') }}">Staff sign in</a><a class="btn btn-outline-charcoal btn-lg" href="{{ route('register') }}">Create student account</a></div>
+        <h2>Start with a clearer consultation workflow.</h2>
+        <p>Students sign in with Google to get started. Faculty, Dean, Guidance / SAO, and Admin accounts route automatically to their assigned workspace.</p>
+        <div class="action-row justify-content-center"><a class="btn btn-charcoal btn-lg px-4" href="{{ route('login') }}">Sign in</a><a class="btn btn-outline-charcoal btn-lg" href="#walkthrough">Explore the pages</a></div>
     </section>
     <footer class="landing-footer"><span>CONSULTA.AI · Consultation, Advising & Case Management</span><a href="#walkthrough">Explore the workspace ↑</a></footer>
 </div>

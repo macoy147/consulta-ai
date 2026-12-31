@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\AccountEmailService;
 use App\Services\AuditService;
+use App\Services\GoogleAuthService;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -16,6 +18,7 @@ use Illuminate\Support\Str;
 class AuthController extends Controller
 {
     private const MAX_LOGIN_ATTEMPTS = 5;
+
     private const LOGIN_DECAY_SECONDS = 60;
 
     public function landing()
@@ -30,12 +33,16 @@ class AuthController extends Controller
             'staff.login' => 'staff',
             default => 'all',
         };
-        return view('auth.login', compact('portal'));
+        $googleConfigured = app(GoogleAuthService::class)->isConfigured();
+
+        return view('auth.login', compact('portal', 'googleConfigured'));
     }
 
     public function showRegister()
     {
-        return view('auth.register');
+        $googleConfigured = app(GoogleAuthService::class)->isConfigured();
+
+        return view('auth.register', compact('googleConfigured'));
     }
 
     public function register(Request $request)
@@ -64,15 +71,16 @@ class AuthController extends Controller
 
         $user = DB::transaction(function () use ($data) {
             $user = User::create([
-            'name' => $data['name'],
-            'display_name' => $data['name'],
-            'institutional_id' => $data['school_id_number'],
-            'email' => $data['email'],
-            'password' => Hash::make($data['password']),
-            'role' => User::ROLE_STUDENT,
-            'account_status' => 'active',
+                'name' => $data['name'],
+                'display_name' => $data['name'],
+                'institutional_id' => $data['school_id_number'],
+                'email' => $data['email'],
+                'password' => Hash::make($data['password']),
+                'role' => User::ROLE_STUDENT,
+                'account_status' => 'active',
             ]);
             app(AuditService::class)->log('account.registered', $user, $user, ['role' => $user->role]);
+
             return $user;
         });
 
@@ -80,7 +88,7 @@ class AuthController extends Controller
         $request->session()->regenerate();
         $request->session()->put('password_hash_web', $user->getAuthPassword());
 
-        $email = app(\App\Services\AccountEmailService::class);
+        $email = app(AccountEmailService::class);
         if ($email->verificationAvailable()) {
             $result = $email->sendVerification($user);
             $request->session()->flash('status', $result === 'sent'
@@ -88,7 +96,9 @@ class AuthController extends Controller
                 : 'The verification email could not be sent. Try again from your profile.');
             $request->session()->flash('status_type', $result === 'sent' ? 'success' : 'warning');
         }
-        if ($email->verificationRequired()) return redirect()->route('verification.notice');
+        if ($email->verificationRequired()) {
+            return redirect()->route('verification.notice');
+        }
 
         return redirect()->route('student.dashboard');
     }
@@ -167,7 +177,9 @@ class AuthController extends Controller
     public function logout(Request $request)
     {
         try {
-            if ($request->user()) app(AuditService::class)->log('account.logged_out', $request->user(), $request->user());
+            if ($request->user()) {
+                app(AuditService::class)->log('account.logged_out', $request->user(), $request->user());
+            }
         } finally {
             Auth::logout();
             $request->session()->invalidate();
