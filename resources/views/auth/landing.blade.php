@@ -30,38 +30,38 @@
             @endguest
         </div>
 
-        <div class="hero-preview-shell" aria-label="Sample consultation workflow preview">
+        <div class="hero-preview-shell" aria-label="Illustrative consultation workflow sample">
             <div class="auth-preview-head">
                 <div>
-                    <span class="code-mono auth-preview-ref">CR-2026-014 · BSIT 3B</span>
-                    <strong>Systems Analysis Consultation</strong>
+                    <span class="code-mono auth-preview-ref">SAMPLE · CR-260918-0001 · IT311</span>
+                    <strong>Subject Consultation — Systems Analysis</strong>
                 </div>
-                <span class="auth-preview-status">0 conflicts</span>
+                <span class="auth-preview-status">Submitted</span>
             </div>
             <div class="auth-preview-steps">
                 <div class="auth-preview-row auth-drop-1">
                     <span class="auth-preview-dot is-sage"></span>
                     <div>
-                        <strong>Verified academic routing</strong>
-                        <small>Matched to assigned subject instructor</small>
+                        <strong>Verified study-load routing</strong>
+                        <small>Matched via EDP-311-A to assigned instructor</small>
                     </div>
                     <span class="auth-preview-tag">Verified</span>
                 </div>
                 <div class="auth-preview-row auth-drop-2">
                     <span class="auth-preview-dot is-amber"></span>
                     <div>
-                        <strong>Priority suggestion ready</strong>
-                        <small>Moderate · Awaiting faculty confirmation</small>
+                        <strong>Provisional triage suggestion</strong>
+                        <small>Subject Consultation · Moderate (needs approval)</small>
                     </div>
-                    <span class="auth-preview-tag is-amber">HITL</span>
+                    <span class="auth-preview-tag is-amber">Pending review</span>
                 </div>
                 <div class="auth-preview-row auth-drop-3">
                     <span class="auth-preview-dot is-sage"></span>
                     <div>
-                        <strong>Tue, 1:30 PM – 2:00 PM (UTC+8)</strong>
-                        <small>Checked against classes &amp; bookings</small>
+                        <strong>Tue, 1:00 PM – 1:30 PM (PHT)</strong>
+                        <small>Face-to-face · Checked against classes &amp; bookings</small>
                     </div>
-                    <span class="auth-preview-tag">Open slot</span>
+                    <span class="auth-preview-tag">Conflict-free</span>
                 </div>
             </div>
         </div>
@@ -131,31 +131,31 @@
                 </div>
             </div>
 
-            <div class="triage-proof-card" aria-label="Provisional review aid example">
+            <div class="triage-proof-card" aria-label="Illustrative faculty intake review example">
                 <div class="triage-proof-head">
                     <div>
-                        <span class="code-mono text-muted">CR-2026-014</span>
-                        <strong class="d-block">Faculty review summary</strong>
+                        <span class="code-mono text-muted">SAMPLE · CR-260918-0001</span>
+                        <strong class="d-block">Faculty intake review</strong>
                     </div>
-                    <span class="priority-badge priority-moderate">Moderate</span>
+                    <span class="priority-badge priority-pending">Pending review</span>
                 </div>
                 <div class="triage-proof-body">
                     <div class="triage-proof-row">
-                        <span>Academic routing</span>
-                        <strong>Verified subject instructor</strong>
+                        <span>Verified subject / EDP</span>
+                        <strong>IT311 · EDP-311-A</strong>
                     </div>
                     <div class="triage-proof-row">
                         <span>Suggested priority</span>
-                        <strong>Provisional · Pending faculty review</strong>
+                        <strong>Moderate · Provisional rule aid</strong>
                     </div>
                     <div class="triage-proof-row">
-                        <span>Schedule conflict check</span>
-                        <strong>Tue, 1:30 PM – 2:00 PM · 0 conflicts</strong>
+                        <span>Scheduling gate</span>
+                        <strong>Review required before proposing slot</strong>
                     </div>
                 </div>
                 <div class="triage-proof-foot">
-                    <span>Suggestions never auto-route or auto-book</span>
-                    <strong>Mandatory Human Approval</strong>
+                    <span>Suggestions never auto-book or finalize</span>
+                    <strong>Human review &amp; confirmation</strong>
                 </div>
             </div>
         </div>

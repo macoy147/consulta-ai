@@ -63,35 +63,35 @@
             <div class="auth-preview-card" aria-hidden="true">
                 <div class="auth-preview-head">
                     <div>
-                        <span class="code-mono auth-preview-ref">CR-2026-014 · BSIT 3B</span>
-                        <strong>Systems Analysis Consultation</strong>
+                        <span class="code-mono auth-preview-ref">SAMPLE · CR-260918-0001 · IT311</span>
+                        <strong>Subject Consultation — Systems Analysis</strong>
                     </div>
-                    <span class="auth-preview-status">0 conflicts</span>
+                    <span class="auth-preview-status">Submitted</span>
                 </div>
                 <div class="auth-preview-steps">
                     <div class="auth-preview-row auth-drop-1">
                         <span class="auth-preview-dot is-sage"></span>
                         <div>
-                            <strong>Verified academic routing</strong>
-                            <small>Matched to assigned subject instructor</small>
+                            <strong>Verified study-load routing</strong>
+                            <small>Matched via EDP-311-A to assigned instructor</small>
                         </div>
                         <span class="auth-preview-tag">Verified</span>
                     </div>
                     <div class="auth-preview-row auth-drop-2">
                         <span class="auth-preview-dot is-amber"></span>
                         <div>
-                            <strong>Priority suggestion ready</strong>
-                            <small>Moderate · Awaiting faculty confirmation</small>
+                            <strong>Provisional triage suggestion</strong>
+                            <small>Subject Consultation · Moderate (needs approval)</small>
                         </div>
-                        <span class="auth-preview-tag is-amber">HITL</span>
+                        <span class="auth-preview-tag is-amber">Pending review</span>
                     </div>
                     <div class="auth-preview-row auth-drop-3">
                         <span class="auth-preview-dot is-sage"></span>
                         <div>
-                            <strong>Tue, 1:30 PM – 2:00 PM (UTC+8)</strong>
-                            <small>Checked against classes &amp; bookings</small>
+                            <strong>Tue, 1:00 PM – 1:30 PM (PHT)</strong>
+                            <small>Face-to-face · Checked against classes &amp; bookings</small>
                         </div>
-                        <span class="auth-preview-tag">Open slot</span>
+                        <span class="auth-preview-tag">Conflict-free</span>
                     </div>
                 </div>
             </div>
