@@ -19,7 +19,9 @@ use Illuminate\Support\Str;
 class PasswordRecoveryController extends Controller
 {
     private const GENERIC_STATUS = 'If an active account matches and delivery is available, a reset link will be sent.';
+
     private const UNAVAILABLE = 'Password recovery is currently unavailable. Contact administration.';
+
     private const INVALID_LINK = 'This reset link is invalid or has expired. Request a new link.';
 
     public function create()
@@ -32,7 +34,9 @@ class PasswordRecoveryController extends Controller
     {
         $this->normalizeEmail($request);
         $data = $request->validate(['email' => ['required', 'string', 'email', 'max:255']]);
-        if (! $this->available()) return back()->withErrors(['email' => self::UNAVAILABLE])->onlyInput('email');
+        if (! $this->available()) {
+            return back()->withErrors(['email' => self::UNAVAILABLE])->onlyInput('email');
+        }
 
         $key = 'password-recovery:'.hash('sha256', $data['email']);
         if (! RateLimiter::tooManyAttempts($key, 3)) {
@@ -53,6 +57,7 @@ class PasswordRecoveryController extends Controller
         abort_if(strlen($token) > 128, 404);
         $email = $request->query('email', '');
         abort_unless(is_string($email) && strlen($email) <= 255, 404);
+
         return response()->view('auth.reset-password', compact('token', 'email'))
             ->header('Cache-Control', 'no-store, private')->header('Referrer-Policy', 'no-referrer');
     }
@@ -66,11 +71,15 @@ class PasswordRecoveryController extends Controller
             'password' => [
                 'bail', 'required', 'string', 'confirmed', 'min:8', 'max:72',
                 function (string $attribute, mixed $value, Closure $fail): void {
-                    if (strlen($value) > 72 || str_contains($value, "\0")) $fail('Please choose a different password.');
+                    if (strlen($value) > 72 || str_contains($value, "\0")) {
+                        $fail('Please choose a different password.');
+                    }
                 },
             ],
         ]);
-        if ($validator->fails()) return back()->withErrors($validator)->onlyInput('email');
+        if ($validator->fails()) {
+            return back()->withErrors($validator)->onlyInput('email');
+        }
         $data = $validator->validated();
         if (! Schema::hasTable(config('auth.passwords.users.table'))) {
             return back()->withErrors(['email' => self::UNAVAILABLE])->onlyInput('email');
@@ -80,7 +89,9 @@ class PasswordRecoveryController extends Controller
         $status = DB::transaction(function () use ($data, &$resetUser) {
             // Serialize two uses of the same token, including re-checking account state.
             $user = User::whereRaw('LOWER(email) = ?', [$data['email']])->lockForUpdate()->first();
-            if (! $user || $user->account_status !== 'active' || ! in_array($user->role, User::ROLES, true)) return Password::INVALID_USER;
+            if (! $user || $user->account_status !== 'active' || ! in_array($user->role, User::ROLES, true) || ! $user->usesLocalPassword()) {
+                return Password::INVALID_USER;
+            }
 
             return Password::broker()->reset([
                 ...$data, 'email' => $user->email, 'account_status' => 'active', 'role' => User::ROLES,
@@ -104,14 +115,19 @@ class PasswordRecoveryController extends Controller
     private function credentials(string $email): array
     {
         return [
-            'email' => fn (Builder $query) => $query->whereRaw('LOWER(email) = ?', [$email]),
-            'account_status' => 'active', 'role' => User::ROLES,
+            'email' => fn (Builder $query) => $query
+                ->whereRaw('LOWER(email) = ?', [$email])
+                ->where('has_local_password', true),
+            'account_status' => 'active',
+            'role' => User::ROLES,
         ];
     }
 
     private function normalizeEmail(Request $request): void
     {
-        if (is_string($request->input('email'))) $request->merge(['email' => Str::lower(trim($request->input('email')))]);
+        if (is_string($request->input('email'))) {
+            $request->merge(['email' => Str::lower(trim($request->input('email')))]);
+        }
     }
 
     private function available(): bool

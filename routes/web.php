@@ -1,17 +1,27 @@
 <?php
 
-use App\Http\Controllers\ClarificationController;
-use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ActionPlanController;
-use App\Http\Controllers\OfficeRecordController;
+use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ClarificationController;
+use App\Http\Controllers\ConcernAnalysisController;
+use App\Http\Controllers\DeanIntakeReviewController;
+use App\Http\Controllers\GoogleAuthController;
+use App\Http\Controllers\GuidanceIntakeReviewController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\OfficeRecordController;
+use App\Http\Controllers\PriorityAiController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ProposalDemoController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SessionSummaryController;
+use App\Http\Controllers\SessionTranscriptionController;
+use App\Http\Controllers\StudentSlotPreferenceController;
 use App\Http\Controllers\StudyLoadOcrController;
 use App\Http\Controllers\StudyLoadSubmissionController;
 use App\Http\Controllers\TeachingLoadOcrController;
-use App\Http\Controllers\ProposalDemoController;
 use App\Http\Controllers\WorkflowExtensionController;
+use App\Http\Middleware\EnsureConfiguredEmailIsVerified;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [AuthController::class, 'landing'])->name('landing');
@@ -23,9 +33,23 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->name('login.submit');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register'])->name('register.submit');
+
+    Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])
+        ->middleware('throttle:20,1')
+        ->name('auth.google.redirect');
+    Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])
+        ->middleware('throttle:20,1')
+        ->name('auth.google.callback');
+    Route::get('/auth/google/complete-profile', [GoogleAuthController::class, 'showOnboarding'])
+        ->name('auth.google.onboarding');
+    Route::post('/auth/google/complete-profile', [GoogleAuthController::class, 'storeOnboarding'])
+        ->middleware('throttle:10,1')
+        ->name('auth.google.onboarding.store');
+    Route::post('/auth/google/complete-profile/cancel', [GoogleAuthController::class, 'cancelOnboarding'])
+        ->name('auth.google.onboarding.cancel');
 });
 
-Route::middleware(['auth', 'active', 'auth.session', \App\Http\Middleware\EnsureConfiguredEmailIsVerified::class])->group(function () {
+Route::middleware(['auth', 'active', 'auth.session', EnsureConfiguredEmailIsVerified::class])->group(function () {
     Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
     Route::post('/notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
 
@@ -37,8 +61,8 @@ Route::middleware(['auth', 'active', 'auth.session', \App\Http\Middleware\Ensure
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password.update');
 
     Route::post('/workflow/cases/{consultationCase}/notes', [WorkflowExtensionController::class, 'storeNote'])->name('workflow.cases.notes.store');
-    Route::post('/workflow/cases/{consultationCase}/transcription-preview', \App\Http\Controllers\SessionTranscriptionController::class)->middleware('throttle:6,1')->name('workflow.cases.transcription.preview');
-    Route::post('/workflow/cases/{consultationCase}/summary-preview', \App\Http\Controllers\SessionSummaryController::class)->middleware('throttle:6,1')->name('workflow.cases.summary.preview');
+    Route::post('/workflow/cases/{consultationCase}/transcription-preview', SessionTranscriptionController::class)->middleware('throttle:6,1')->name('workflow.cases.transcription.preview');
+    Route::post('/workflow/cases/{consultationCase}/summary-preview', SessionSummaryController::class)->middleware('throttle:6,1')->name('workflow.cases.summary.preview');
     Route::post('/workflow/cases/{consultationCase}/action-plans', [ActionPlanController::class, 'store'])->name('workflow.action-plans.store');
     Route::patch('/workflow/action-plans/{caseActionPlan}', [ActionPlanController::class, 'update'])->name('workflow.action-plans.update');
     Route::post('/workflow/action-plans/{caseActionPlan}/publish', [ActionPlanController::class, 'publish'])->name('workflow.action-plans.publish');
@@ -59,14 +83,14 @@ Route::middleware(['auth', 'active', 'auth.session', \App\Http\Middleware\Ensure
     Route::prefix('student')->name('student.')->middleware('role:student')->group(function () {
         Route::get('/dashboard', [ProposalDemoController::class, 'dashboard'])->name('dashboard');
         Route::get('/study-load', [StudyLoadSubmissionController::class, 'indexStudent'])->name('study-load');
-        Route::post('/study-load/submissions', [StudyLoadSubmissionController::class, 'storeStudent'])->middleware('throttle:10,1')->block(20,20)->name('study-load.submissions.store');
+        Route::post('/study-load/submissions', [StudyLoadSubmissionController::class, 'storeStudent'])->middleware('throttle:10,1')->block(20, 20)->name('study-load.submissions.store');
         Route::get('/study-load/ocr', [StudyLoadOcrController::class, 'index'])->name('study-load.ocr');
         Route::post('/study-load/ocr/recognize', [StudyLoadOcrController::class, 'recognize'])->middleware('throttle:6,1')->name('study-load.ocr.recognize');
         Route::post('/study-load/ocr/parse', [StudyLoadOcrController::class, 'parse'])->middleware('throttle:30,1')->name('study-load.ocr.parse');
         Route::post('/study-load/ocr/draft', [StudyLoadOcrController::class, 'saveDraft'])->middleware('throttle:20,1')->name('study-load.ocr.draft');
         Route::get('/requests', [ProposalDemoController::class, 'requests'])->name('requests.index');
         Route::get('/requests/create', [ProposalDemoController::class, 'createRequest'])->name('requests.create');
-        Route::get('/requests/open-times', \App\Http\Controllers\StudentSlotPreferenceController::class)->middleware('throttle:30,1')->name('requests.open-times');
+        Route::get('/requests/open-times', StudentSlotPreferenceController::class)->middleware('throttle:30,1')->name('requests.open-times');
         Route::post('/requests', [ProposalDemoController::class, 'storeRequest'])->name('requests.store');
         Route::get('/requests/{consultationRequest}', [ProposalDemoController::class, 'studentShow'])->name('requests.show');
         Route::post('/requests/{consultationRequest}/clarifications/{clarification}/reply', [ClarificationController::class, 'reply'])->middleware('throttle:20,1')->name('requests.clarifications.reply');
@@ -90,10 +114,10 @@ Route::middleware(['auth', 'active', 'auth.session', \App\Http\Middleware\Ensure
         Route::get('/requests/{consultationRequest}', [ProposalDemoController::class, 'facultyShow'])->name('requests.show');
         Route::post('/requests/{consultationRequest}/clarifications', [ClarificationController::class, 'ask'])->middleware('throttle:20,1')->name('requests.clarifications.ask');
         Route::post('/requests/{consultationRequest}/clarifications/{clarification}/cancel', [ClarificationController::class, 'cancel'])->middleware('throttle:20,1')->name('requests.clarifications.cancel');
-        Route::post('/requests/{consultationRequest}/analyze', \App\Http\Controllers\ConcernAnalysisController::class)->middleware('throttle:6,1')->name('requests.analyze');
-        Route::get('/requests/{consultationRequest}/priority-analysis', [\App\Http\Controllers\PriorityAiController::class, 'show'])->name('requests.priority.show');
-        Route::post('/requests/{consultationRequest}/priority-analysis', [\App\Http\Controllers\PriorityAiController::class, 'analyze'])->middleware('throttle:6,1')->name('requests.priority.analyze');
-        Route::post('/requests/{consultationRequest}/priority-review', [\App\Http\Controllers\PriorityAiController::class, 'review'])->middleware('throttle:10,1')->name('requests.priority.review');
+        Route::post('/requests/{consultationRequest}/analyze', ConcernAnalysisController::class)->middleware('throttle:6,1')->name('requests.analyze');
+        Route::get('/requests/{consultationRequest}/priority-analysis', [PriorityAiController::class, 'show'])->name('requests.priority.show');
+        Route::post('/requests/{consultationRequest}/priority-analysis', [PriorityAiController::class, 'analyze'])->middleware('throttle:6,1')->name('requests.priority.analyze');
+        Route::post('/requests/{consultationRequest}/priority-review', [PriorityAiController::class, 'review'])->middleware('throttle:10,1')->name('requests.priority.review');
         Route::post('/requests/{consultationRequest}/accept', [ProposalDemoController::class, 'acceptSuggestion'])->name('requests.accept');
         Route::post('/requests/{consultationRequest}/review', [ProposalDemoController::class, 'review'])->name('requests.review');
         Route::post('/requests/{consultationRequest}/propose', [ProposalDemoController::class, 'propose'])->name('requests.propose');
@@ -124,13 +148,13 @@ Route::middleware(['auth', 'active', 'auth.session', \App\Http\Middleware\Ensure
         require __DIR__.'/intake.php';
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
-        Route::get('/audit-logs', [\App\Http\Controllers\AuditLogController::class, 'index'])->name('audit.index');
+        Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit.index');
         require __DIR__.'/scheduling-settings.php';
         Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     });
 
     Route::prefix('dean')->name('dean.')->middleware('role:dean')->group(function () {
-        Route::post('/cases/{consultationCase}/assessment-review', [\App\Http\Controllers\DeanIntakeReviewController::class, 'store'])->name('cases.assessment.review');
+        Route::post('/cases/{consultationCase}/assessment-review', [DeanIntakeReviewController::class, 'store'])->name('cases.assessment.review');
         Route::get('/cases', [WorkflowExtensionController::class, 'cases'])->name('cases.index');
         Route::get('/cases/{consultationCase}', [WorkflowExtensionController::class, 'showCase'])->name('cases.show');
         Route::get('/referrals', [WorkflowExtensionController::class, 'referrals'])->name('referrals.index');
@@ -140,7 +164,7 @@ Route::middleware(['auth', 'active', 'auth.session', \App\Http\Middleware\Ensure
     });
 
     Route::prefix('guidance-sao')->name('guidance.')->middleware('role:guidance_sao')->group(function () {
-        Route::post('/cases/{consultationCase}/assessment-review', [\App\Http\Controllers\GuidanceIntakeReviewController::class, 'store'])->name('cases.assessment.review');
+        Route::post('/cases/{consultationCase}/assessment-review', [GuidanceIntakeReviewController::class, 'store'])->name('cases.assessment.review');
         Route::get('/cases', [WorkflowExtensionController::class, 'cases'])->name('cases.index');
         Route::get('/cases/{consultationCase}', [WorkflowExtensionController::class, 'showCase'])->name('cases.show');
         Route::get('/referrals', [WorkflowExtensionController::class, 'referrals'])->name('referrals.index');
