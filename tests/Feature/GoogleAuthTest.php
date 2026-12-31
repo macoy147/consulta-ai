@@ -7,6 +7,7 @@ use Database\Seeders\ConsultaDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Laravel\Socialite\Contracts\Provider;
@@ -69,6 +70,26 @@ class GoogleAuthTest extends TestCase
             ->assertSessionHasErrors('google');
         $this->assertGuest();
         $this->assertDatabaseHas('audit_logs', ['action' => 'account.google_login_rejected']);
+    }
+
+    public function test_callback_logs_unexpected_provider_transport_errors_and_redirects_cleanly(): void
+    {
+        Log::spy();
+
+        $provider = Mockery::mock(Provider::class);
+        $provider->shouldReceive('user')->once()->andThrow(new \RuntimeException('cURL error 60: SSL certificate problem'));
+        Socialite::shouldReceive('driver')->with('google')->once()->andReturn($provider);
+
+        $this->get(route('auth.google.callback', ['code' => 'ok']))
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors('google');
+        $this->assertGuest();
+
+        Log::shouldHaveReceived('warning')
+            ->once()
+            ->withArgs(fn (string $message, array $context): bool => $message === 'Google OAuth callback failed.'
+                && ($context['exception'] ?? null) === \RuntimeException::class
+                && str_contains((string) ($context['message'] ?? ''), 'cURL error 60'));
     }
 
     public function test_callback_rejects_unverified_google_email(): void

@@ -7,6 +7,7 @@ use App\Services\GoogleAuthService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Laravel\Socialite\Facades\Socialite;
@@ -63,7 +64,11 @@ class GoogleAuthController extends Controller
             return redirect()->route('login')->withErrors([
                 'google' => 'Your Google sign-in session expired. Please try again.',
             ]);
-        } catch (\Throwable) {
+        } catch (\Throwable $exception) {
+            Log::warning('Google OAuth callback failed.', [
+                'exception' => $exception::class,
+                'message' => $exception->getMessage(),
+            ]);
             $this->audit->log('account.google_login_rejected', null, null, [
                 'auth_method' => 'google',
                 'rejection_reason' => 'invalid_state',
