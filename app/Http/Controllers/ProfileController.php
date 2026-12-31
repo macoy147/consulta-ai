@@ -7,6 +7,8 @@ use App\Models\User;
 use App\Services\AuditService;
 use App\Services\IntakeEligibilityService;
 use App\Services\NotificationService;
+use App\Services\SchedulingPolicyService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -21,11 +23,75 @@ class ProfileController extends Controller
 {
     public function edit(Request $request)
     {
+        return $this->renderSettingsView($request, 'profile');
+    }
+
+    public function settings(Request $request)
+    {
+        $requestedTab = (string) $request->query('tab', 'profile');
+
+        return $this->renderSettingsView($request, $requestedTab);
+    }
+
+    public function updatePreferences(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'notification_email_enabled' => ['nullable', 'boolean'],
+        ]);
+
+        DB::transaction(function () use ($request): void {
+            $user = User::whereKey($request->user()->id)->lockForUpdate()->first();
+            abort_unless($user && $user->account_status === 'active' && in_array($user->role, User::ROLES, true), 403);
+            $user->update([
+                'notification_email_enabled' => $request->boolean('notification_email_enabled'),
+            ]);
+            if ($user->wasChanged()) {
+                app(NotificationService::class)->accountChanged($user, 'profile_updated', $user);
+                app(AuditService::class)->log('account.profile_updated', $user, $user, ['changed_fields' => array_keys($user->getChanges())]);
+            }
+        }, 3);
+
+        return redirect()->route('settings.index', ['tab' => 'notifications'])
+            ->with('success', 'Notification preferences saved.');
+    }
+
+    private function renderSettingsView(Request $request, string $requestedTab)
+    {
         $user = $request->user();
+        $allowedTabs = ['profile', 'security', 'notifications'];
+        $schedulingData = null;
+
+        if ($user->isAdmin()) {
+            $allowedTabs[] = 'scheduling';
+            $policies = app(SchedulingPolicyService::class);
+            $policy = $policies->current()->load('updater');
+            $schedulingData = [
+                'policy' => $policy,
+                'days' => SchedulingPolicyService::DAYS,
+                'durations' => SchedulingPolicyService::DURATIONS,
+                'allowedDays' => $policies->allowedDays($policy),
+            ];
+        }
+
+        $activeTab = in_array($requestedTab, $allowedTabs, true) ? $requestedTab : 'profile';
+        if ($request->session()->get('errors')?->hasAny(['current_password', 'password', 'password_confirmation'])) {
+            $activeTab = 'security';
+        } elseif ($user->isAdmin() && $request->session()->get('errors')?->hasAny(['availability_preview_days', 'appointment_suggestion_days', 'default_slot_duration_minutes', 'appointment_reminder_hours', 'allowed_weekdays', 'revision'])) {
+            $activeTab = 'scheduling';
+        }
 
         return view('profile.edit', [
             'user' => $user,
+            'activeTab' => $activeTab,
             'academicStudyLoad' => StudyLoad::currentVerifiedForStudent($user),
+            'schedulingData' => $schedulingData,
+            'notificationsRoute' => match (true) {
+                $user->isStudent() => 'student.notifications.index',
+                $user->isFaculty() => 'faculty.notifications.index',
+                $user->isDean() => 'dean.notifications.index',
+                $user->isGuidanceSao() => 'guidance.notifications.index',
+                default => 'admin.notifications.index',
+            },
         ]);
     }
 

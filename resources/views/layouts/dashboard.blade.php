@@ -13,8 +13,16 @@
     @stack('styles')
 </head>
 <body class="app-body">
+<script>
+try {
+    if (window.innerWidth > 980 && localStorage.getItem('consulta_sidebar_collapsed') === '1') {
+        document.body.classList.add('sidebar-collapsed');
+    }
+} catch (e) {}
+</script>
 @php
     $u = auth()->user();
+    $unreadCount = (int) ($notificationUnreadCount ?? 0);
     $workspaceSubtitle = match (true) {
         $u->isStudent() => 'Student Workspace',
         $u->isFaculty() => 'Faculty Workspace',
@@ -23,80 +31,297 @@
         $u->isAdmin() => 'Administration',
         default => 'Workspace',
     };
+
+    $overviewRoute = match (true) {
+        $u->isStudent() => 'student.dashboard',
+        $u->isFaculty() => 'faculty.dashboard',
+        $u->isDean() => 'dean.dashboard',
+        $u->isGuidanceSao() => 'guidance.dashboard',
+        default => 'admin.dashboard',
+    };
+    $overviewLabel = $u->isAdmin() ? 'System overview' : 'Overview';
+    $overviewActive = request()->routeIs($overviewRoute);
+    $settingsActive = request()->routeIs('settings.*', 'profile.*');
+
+    if ($u->isStudent()) {
+        $navGroups = [
+            [
+                'key' => 'student-consultations',
+                'label' => 'Consultations',
+                'icon' => 'queue',
+                'items' => [
+                    ['label' => 'New consultation request', 'route' => 'student.requests.create', 'active' => request()->routeIs('student.requests.create'), 'icon' => 'plus', 'guide' => 'nav-student-new'],
+                    ['label' => 'My requests & cases', 'route' => 'student.requests.index', 'active' => request()->routeIs('student.requests.index', 'student.requests.show'), 'icon' => 'queue', 'guide' => 'nav-student-requests'],
+                    ['label' => 'Case history', 'route' => 'student.cases.index', 'active' => request()->routeIs('student.cases.*'), 'icon' => 'cases', 'guide' => 'nav-student-cases'],
+                ],
+            ],
+            [
+                'key' => 'student-schedule',
+                'label' => 'Schedule & Records',
+                'icon' => 'calendar',
+                'items' => [
+                    ['label' => 'Appointments', 'route' => 'student.appointments.index', 'active' => request()->routeIs('student.appointments.*'), 'icon' => 'calendar', 'guide' => 'nav-student-appointments'],
+                    ['label' => 'Study load', 'route' => 'student.study-load', 'active' => request()->routeIs('student.study-load'), 'icon' => 'verify', 'guide' => 'nav-student-studyload'],
+                    ['label' => 'Study-load OCR', 'route' => 'student.study-load.ocr', 'active' => request()->routeIs('student.study-load.ocr*'), 'icon' => 'ocr', 'guide' => 'nav-student-ocr'],
+                ],
+            ],
+            [
+                'key' => 'student-account',
+                'label' => 'Updates & Settings',
+                'icon' => 'settings',
+                'items' => [
+                    ['label' => 'Notifications', 'route' => 'student.notifications.index', 'active' => request()->routeIs('student.notifications.*'), 'icon' => 'bell', 'count' => $unreadCount, 'guide' => 'nav-notifications'],
+                    ['label' => 'Settings', 'route' => 'settings.index', 'active' => $settingsActive, 'icon' => 'sliders', 'guide' => 'nav-settings'],
+                    ['type' => 'guide', 'label' => 'Workspace guide', 'icon' => 'compass', 'guide' => 'nav-guide'],
+                ],
+            ],
+        ];
+        $guideSteps = [
+            ['target' => 'nav-overview', 'title' => 'Your Student Overview', 'body' => 'Track open consultation requests, upcoming appointments, and your verified study-load status at a glance.', 'url' => route('student.dashboard'), 'action' => 'Open overview'],
+            ['target' => 'nav-student-new', 'title' => 'Submit a Consultation Request', 'body' => 'Describe a subject, advising, or office concern and pick a verified instructor open slot checked against your classes.', 'url' => route('student.requests.create'), 'action' => 'New request'],
+            ['target' => 'nav-student-ocr', 'title' => 'Study Load & OCR Drafts', 'body' => 'View your verified classes under Study load, or scan a printed image/PDF in Study-load OCR to prepare a reviewed draft.', 'url' => route('student.study-load.ocr'), 'action' => 'Open OCR'],
+            ['target' => 'nav-student-appointments', 'title' => 'Confirm & Manage Appointments', 'body' => 'Confirm slots proposed by faculty, request rescheduling if needed, and check meeting times in Philippine time (UTC+8).', 'url' => route('student.appointments.index'), 'action' => 'View appointments'],
+            ['target' => 'nav-notifications', 'title' => 'Stay Updated with Notifications', 'body' => 'Receive alerts for proposed schedules, action plans, due-date reminders, and case updates in one inbox.', 'url' => route('student.notifications.index'), 'action' => 'Open inbox'],
+            ['target' => 'nav-settings', 'title' => 'Account Settings & Security', 'body' => 'Update profile info, set or change your password, toggle email alerts, or replay this guide anytime from Settings.', 'url' => route('settings.index'), 'action' => 'Open settings'],
+        ];
+    } elseif ($u->isFaculty()) {
+        $navGroups = [
+            [
+                'key' => 'faculty-consultations',
+                'label' => 'Consultations',
+                'icon' => 'queue',
+                'items' => [
+                    ['label' => 'Consultation queue', 'route' => 'faculty.queue.index', 'active' => request()->routeIs('faculty.queue.*', 'faculty.requests.*'), 'icon' => 'queue', 'guide' => 'nav-faculty-queue'],
+                    ['label' => 'Case documentation', 'route' => 'faculty.cases.index', 'active' => request()->routeIs('faculty.cases.*'), 'icon' => 'cases', 'guide' => 'nav-faculty-cases'],
+                    ['label' => 'Referrals', 'route' => 'faculty.referrals.index', 'active' => request()->routeIs('faculty.referrals.*'), 'icon' => 'referrals', 'guide' => 'nav-faculty-referrals'],
+                ],
+            ],
+            [
+                'key' => 'faculty-scheduling',
+                'label' => 'Scheduling',
+                'icon' => 'calendar',
+                'items' => [
+                    ['label' => 'Availability & slots', 'route' => 'faculty.availability.index', 'active' => request()->routeIs('faculty.availability.*'), 'icon' => 'clock', 'guide' => 'nav-faculty-availability'],
+                    ['label' => 'Appointment schedule', 'route' => 'faculty.appointments.index', 'active' => request()->routeIs('faculty.appointments.*'), 'icon' => 'calendar', 'guide' => 'nav-faculty-appointments'],
+                ],
+            ],
+            [
+                'key' => 'faculty-academic',
+                'label' => 'Academic & Reports',
+                'icon' => 'reports',
+                'items' => [
+                    ['label' => 'Teaching-load OCR', 'route' => 'faculty.teaching-load.ocr', 'active' => request()->routeIs('faculty.teaching-load.ocr*'), 'icon' => 'ocr', 'guide' => 'nav-faculty-ocr'],
+                    ['label' => 'Reports', 'route' => 'faculty.reports.index', 'active' => request()->routeIs('faculty.reports.*'), 'icon' => 'reports', 'guide' => 'nav-faculty-reports'],
+                ],
+            ],
+            [
+                'key' => 'faculty-account',
+                'label' => 'Updates & Settings',
+                'icon' => 'settings',
+                'items' => [
+                    ['label' => 'Notifications', 'route' => 'faculty.notifications.index', 'active' => request()->routeIs('faculty.notifications.*'), 'icon' => 'bell', 'count' => $unreadCount, 'guide' => 'nav-notifications'],
+                    ['label' => 'Settings', 'route' => 'settings.index', 'active' => $settingsActive, 'icon' => 'sliders', 'guide' => 'nav-settings'],
+                    ['type' => 'guide', 'label' => 'Workspace guide', 'icon' => 'compass', 'guide' => 'nav-guide'],
+                ],
+            ],
+        ];
+        $guideSteps = [
+            ['target' => 'nav-overview', 'title' => 'Your Faculty Overview', 'body' => 'See requests awaiting review, today\'s confirmed meetings, active cases, and open availability windows.', 'url' => route('faculty.dashboard'), 'action' => 'Open overview'],
+            ['target' => 'nav-faculty-queue', 'title' => 'Review Consultation Queue', 'body' => 'Validate provisional priority/category suggestions, request clarification, or propose conflict-free slots.', 'url' => route('faculty.queue.index'), 'action' => 'Open queue'],
+            ['target' => 'nav-faculty-cases', 'title' => 'Document Cases & Referrals', 'body' => 'Record session notes, publish student action plans, schedule follow-ups, or refer cases to the Dean or Guidance / SAO.', 'url' => route('faculty.cases.index'), 'action' => 'View cases'],
+            ['target' => 'nav-faculty-availability', 'title' => 'Manage Availability & Slots', 'body' => 'Publish recurring or date-specific windows checked automatically against your verified class schedule.', 'url' => route('faculty.availability.index'), 'action' => 'Set availability'],
+            ['target' => 'nav-faculty-reports', 'title' => 'Teaching-Load OCR & Reports', 'body' => 'Scan teaching loads into private review drafts and export date-range Excel summaries of your recorded cases.', 'url' => route('faculty.reports.index'), 'action' => 'View reports'],
+            ['target' => 'nav-settings', 'title' => 'Account Settings & Security', 'body' => 'Manage your office location, password/Google sign-in security, email notifications, and replay this guide anytime.', 'url' => route('settings.index'), 'action' => 'Open settings'],
+        ];
+    } elseif ($u->isDean()) {
+        $navGroups = [
+            [
+                'key' => 'dean-oversight',
+                'label' => 'Case Oversight',
+                'icon' => 'cases',
+                'items' => [
+                    ['label' => 'Academic cases', 'route' => 'dean.cases.index', 'active' => request()->routeIs('dean.cases.*'), 'icon' => 'cases', 'guide' => 'nav-dean-cases'],
+                    ['label' => 'Referral inbox', 'route' => 'dean.referrals.index', 'active' => request()->routeIs('dean.referrals.*'), 'icon' => 'referrals', 'guide' => 'nav-dean-referrals'],
+                ],
+            ],
+            [
+                'key' => 'dean-analytics',
+                'label' => 'Analytics',
+                'icon' => 'reports',
+                'items' => [
+                    ['label' => 'Department reports', 'route' => 'dean.reports.index', 'active' => request()->routeIs('dean.reports.*'), 'icon' => 'reports', 'guide' => 'nav-dean-reports'],
+                ],
+            ],
+            [
+                'key' => 'dean-account',
+                'label' => 'Updates & Settings',
+                'icon' => 'settings',
+                'items' => [
+                    ['label' => 'Notifications', 'route' => 'dean.notifications.index', 'active' => request()->routeIs('dean.notifications.*'), 'icon' => 'bell', 'count' => $unreadCount, 'guide' => 'nav-notifications'],
+                    ['label' => 'Settings', 'route' => 'settings.index', 'active' => $settingsActive, 'icon' => 'sliders', 'guide' => 'nav-settings'],
+                    ['type' => 'guide', 'label' => 'Workspace guide', 'icon' => 'compass', 'guide' => 'nav-guide'],
+                ],
+            ],
+        ];
+        $guideSteps = [
+            ['target' => 'nav-overview', 'title' => 'Dean Workspace Overview', 'body' => 'Monitor escalated academic cases, pending referrals, and recent department consultation activity.', 'url' => route('dean.dashboard'), 'action' => 'Open overview'],
+            ['target' => 'nav-dean-cases', 'title' => 'Review Academic Cases', 'body' => 'Inspect authorized cases, draft formal Dean decisions with reasons, and separate private notes from shared updates.', 'url' => route('dean.cases.index'), 'action' => 'Open cases'],
+            ['target' => 'nav-dean-referrals', 'title' => 'Manage Referral Inbox', 'body' => 'Track incoming referrals from faculty and respond with structured decisions and status updates.', 'url' => route('dean.referrals.index'), 'action' => 'Open referrals'],
+            ['target' => 'nav-dean-reports', 'title' => 'Department Reports', 'body' => 'Filter Philippine date ranges to review totals and download aggregate Excel workbooks.', 'url' => route('dean.reports.index'), 'action' => 'Open reports'],
+            ['target' => 'nav-settings', 'title' => 'Account Settings & Security', 'body' => 'Update your office details, password or Google sign-in method, and notification preferences.', 'url' => route('settings.index'), 'action' => 'Open settings'],
+        ];
+    } elseif ($u->isGuidanceSao()) {
+        $navGroups = [
+            [
+                'key' => 'guidance-cases',
+                'label' => 'Support Cases',
+                'icon' => 'shield',
+                'items' => [
+                    ['label' => 'Authorized cases', 'route' => 'guidance.cases.index', 'active' => request()->routeIs('guidance.cases.*'), 'icon' => 'cases', 'guide' => 'nav-guidance-cases'],
+                    ['label' => 'Referral inbox', 'route' => 'guidance.referrals.index', 'active' => request()->routeIs('guidance.referrals.*'), 'icon' => 'referrals', 'guide' => 'nav-guidance-referrals'],
+                ],
+            ],
+            [
+                'key' => 'guidance-analytics',
+                'label' => 'Analytics',
+                'icon' => 'reports',
+                'items' => [
+                    ['label' => 'Restricted reports', 'route' => 'guidance.reports.index', 'active' => request()->routeIs('guidance.reports.*'), 'icon' => 'reports', 'guide' => 'nav-guidance-reports'],
+                ],
+            ],
+            [
+                'key' => 'guidance-account',
+                'label' => 'Updates & Settings',
+                'icon' => 'settings',
+                'items' => [
+                    ['label' => 'Notifications', 'route' => 'guidance.notifications.index', 'active' => request()->routeIs('guidance.notifications.*'), 'icon' => 'bell', 'count' => $unreadCount, 'guide' => 'nav-notifications'],
+                    ['label' => 'Settings', 'route' => 'settings.index', 'active' => $settingsActive, 'icon' => 'sliders', 'guide' => 'nav-settings'],
+                    ['type' => 'guide', 'label' => 'Workspace guide', 'icon' => 'compass', 'guide' => 'nav-guide'],
+                ],
+            ],
+        ];
+        $guideSteps = [
+            ['target' => 'nav-overview', 'title' => 'Guidance / SAO Overview', 'body' => 'Track authorized student-support cases, pending referrals, and follow-up reminders securely.', 'url' => route('guidance.dashboard'), 'action' => 'Open overview'],
+            ['target' => 'nav-guidance-cases', 'title' => 'Confidential Case Interventions', 'body' => 'Record interventions, private office notes, follow-up dates, and separate updates shared with students or staff.', 'url' => route('guidance.cases.index'), 'action' => 'Open cases'],
+            ['target' => 'nav-guidance-referrals', 'title' => 'Referral Inbox', 'body' => 'Review incoming student welfare referrals and track outcomes while protecting private counseling notes.', 'url' => route('guidance.referrals.index'), 'action' => 'Open referrals'],
+            ['target' => 'nav-guidance-reports', 'title' => 'Restricted Reports', 'body' => 'Export aggregate date-range activity totals for your office without student names or confidential notes.', 'url' => route('guidance.reports.index'), 'action' => 'Open reports'],
+            ['target' => 'nav-settings', 'title' => 'Account Settings & Security', 'body' => 'Manage profile details, sign-in security, email alert preferences, and replay this guide anytime.', 'url' => route('settings.index'), 'action' => 'Open settings'],
+        ];
+    } else {
+        $navGroups = [
+            [
+                'key' => 'admin-users',
+                'label' => 'Users & Access',
+                'icon' => 'users',
+                'items' => [
+                    ['label' => 'Users & roles', 'route' => 'admin.users.index', 'active' => request()->routeIs('admin.users.*'), 'icon' => 'users', 'guide' => 'nav-admin-users'],
+                    ['label' => 'Audit logs', 'route' => 'admin.audit.index', 'active' => request()->routeIs('admin.audit.*'), 'icon' => 'audit', 'guide' => 'nav-admin-audit'],
+                ],
+            ],
+            [
+                'key' => 'admin-academic',
+                'label' => 'Academic Operations',
+                'icon' => 'routing',
+                'items' => [
+                    ['label' => 'Academic routing data', 'route' => 'admin.academic.index', 'active' => request()->routeIs('admin.academic.*', 'admin.intake.*', 'admin.advisers.*'), 'icon' => 'routing', 'guide' => 'nav-admin-academic'],
+                    ['label' => 'Study-load verification', 'route' => 'admin.study-load.submissions.index', 'active' => request()->routeIs('admin.study-load.submissions.*'), 'icon' => 'verify', 'guide' => 'nav-admin-verify'],
+                    ['label' => 'Reports', 'route' => 'admin.reports.index', 'active' => request()->routeIs('admin.reports.*'), 'icon' => 'reports', 'guide' => 'nav-admin-reports'],
+                ],
+            ],
+            [
+                'key' => 'admin-system',
+                'label' => 'System & Settings',
+                'icon' => 'settings',
+                'items' => [
+                    ['label' => 'Settings', 'route' => 'settings.index', 'active' => $settingsActive, 'icon' => 'sliders', 'guide' => 'nav-settings'],
+                    ['label' => 'Scheduling settings', 'route' => 'admin.settings', 'active' => request()->routeIs('admin.settings'), 'icon' => 'clock', 'guide' => 'nav-admin-scheduling'],
+                    ['label' => 'Notifications', 'route' => 'admin.notifications.index', 'active' => request()->routeIs('admin.notifications.*'), 'icon' => 'bell', 'count' => $unreadCount, 'guide' => 'nav-notifications'],
+                    ['type' => 'guide', 'label' => 'Workspace guide', 'icon' => 'compass', 'guide' => 'nav-guide'],
+                ],
+            ],
+        ];
+        $guideSteps = [
+            ['target' => 'nav-overview', 'title' => 'System Overview', 'body' => 'Monitor platform-wide consultation totals and jump straight to user management, routing, and reports.', 'url' => route('admin.dashboard'), 'action' => 'Open overview'],
+            ['target' => 'nav-admin-users', 'title' => 'Provision Users & Roles', 'body' => 'Create Google Sign-In or institutional password accounts for Faculty, Dean, Guidance / SAO, and Students.', 'url' => route('admin.users.index'), 'action' => 'Manage users'],
+            ['target' => 'nav-admin-academic', 'title' => 'Academic Routing & Schedules', 'body' => 'Configure academic terms, subjects, EDP offerings, instructor assignments, student advisers, and intake recipients.', 'url' => route('admin.academic.index'), 'action' => 'Open routing'],
+            ['target' => 'nav-admin-verify', 'title' => 'Verify Student Study Loads', 'body' => 'Match submitted study-load drafts against institutional records before activating verified enrollment.', 'url' => route('admin.study-load.submissions.index'), 'action' => 'Review queue'],
+            ['target' => 'nav-admin-audit', 'title' => 'Reports & Audit Trails', 'body' => 'Inspect security and workflow audit logs and export anonymized system-wide activity workbooks.', 'url' => route('admin.audit.index'), 'action' => 'View audit logs'],
+            ['target' => 'nav-settings', 'title' => 'Settings & Scheduling Policy', 'body' => 'Manage your profile, password security, notification preferences, and global scheduling policy rules in one Settings hub.', 'url' => route('settings.index'), 'action' => 'Open settings'],
+        ];
+    }
 @endphp
+
 <button class="mobile-menu-button" type="button" onclick="document.body.classList.toggle('sidebar-open')" aria-label="Toggle navigation menu">Menu</button>
 <div class="sidebar-scrim" onclick="document.body.classList.remove('sidebar-open')"></div>
 
 <div class="dashboard-shell">
-    <aside class="sidebar" aria-label="Workspace navigation">
+    <aside class="sidebar" id="app-sidebar" aria-label="Workspace navigation" data-role-label="{{ $u->roleLabel() }}" data-guide-steps='@json($guideSteps)'>
         <div class="sidebar-header">
-            <a class="brand" href="{{ route('dashboard.redirect') }}">
+            <a class="brand" href="{{ route('dashboard.redirect') }}" title="CONSULTA.AI">
                 <img src="{{ asset('images/consulta-logo.jpg') }}" class="brand-logo" alt="">
-                <span>
+                <span class="brand-text">
                     <strong>CONSULTA.AI</strong>
                     <small>{{ $workspaceSubtitle }}</small>
                 </span>
             </a>
         </div>
 
-        <nav class="sidebar-nav">
-            @if($u->isStudent())
-                <span class="nav-heading">Student workspace</span>
-                <a class="{{ request()->routeIs('student.dashboard') ? 'active' : '' }}" href="{{ route('student.dashboard') }}">@include('partials.icon', ['name' => 'overview'])<span class="nav-label">Overview</span></a>
-                <a class="{{ request()->routeIs('student.requests.create') ? 'active' : '' }}" href="{{ route('student.requests.create') }}">@include('partials.icon', ['name' => 'plus'])<span class="nav-label">New consultation request</span></a>
-                <a class="{{ request()->routeIs('student.requests.index','student.requests.show') ? 'active' : '' }}" href="{{ route('student.requests.index') }}">@include('partials.icon', ['name' => 'queue'])<span class="nav-label">My requests &amp; cases</span></a>
-                <a class="{{ request()->routeIs('student.cases.*') ? 'active' : '' }}" href="{{ route('student.cases.index') }}">@include('partials.icon', ['name' => 'cases'])<span class="nav-label">Case history</span></a>
-                <a class="{{ request()->routeIs('student.study-load') ? 'active' : '' }}" href="{{ route('student.study-load') }}">@include('partials.icon', ['name' => 'verify'])<span class="nav-label">Study load</span></a>
-                <a class="{{ request()->routeIs('student.study-load.ocr*') ? 'active' : '' }}" href="{{ route('student.study-load.ocr') }}">@include('partials.icon', ['name' => 'ocr'])<span class="nav-label">Study-load OCR</span></a>
-                <a class="{{ request()->routeIs('student.appointments.*') ? 'active' : '' }}" href="{{ route('student.appointments.index') }}">@include('partials.icon', ['name' => 'calendar'])<span class="nav-label">Appointments</span></a>
-                <a class="{{ request()->routeIs('student.notifications.*') ? 'active' : '' }}" href="{{ route('student.notifications.index') }}">@include('partials.icon', ['name' => 'bell'])<span class="nav-label">Notifications</span>@if(($notificationUnreadCount ?? 0) > 0)<span class="nav-count"><span aria-hidden="true">{{ $notificationUnreadCount }}</span><span class="visually-hidden">{{ $notificationUnreadCount }} unread notifications</span></span>@endif</a>
-            @elseif($u->isFaculty())
-                <span class="nav-heading">Faculty workspace</span>
-                <a class="{{ request()->routeIs('faculty.dashboard') ? 'active' : '' }}" href="{{ route('faculty.dashboard') }}">@include('partials.icon', ['name' => 'overview'])<span class="nav-label">Overview</span></a>
-                <a class="{{ request()->routeIs('faculty.queue.*','faculty.requests.*') ? 'active' : '' }}" href="{{ route('faculty.queue.index') }}">@include('partials.icon', ['name' => 'queue'])<span class="nav-label">Consultation queue</span></a>
-                <a class="{{ request()->routeIs('faculty.cases.*') ? 'active' : '' }}" href="{{ route('faculty.cases.index') }}">@include('partials.icon', ['name' => 'cases'])<span class="nav-label">Case documentation</span></a>
-                <a class="{{ request()->routeIs('faculty.referrals.*') ? 'active' : '' }}" href="{{ route('faculty.referrals.index') }}">@include('partials.icon', ['name' => 'referrals'])<span class="nav-label">Referrals</span></a>
-                <a class="{{ request()->routeIs('faculty.reports.*') ? 'active' : '' }}" href="{{ route('faculty.reports.index') }}">@include('partials.icon', ['name' => 'reports'])<span class="nav-label">Reports</span></a>
-                <a class="{{ request()->routeIs('faculty.teaching-load.ocr*') ? 'active' : '' }}" href="{{ route('faculty.teaching-load.ocr') }}">@include('partials.icon', ['name' => 'ocr'])<span class="nav-label">Teaching-load OCR</span></a>
-                <a class="{{ request()->routeIs('faculty.availability.*') ? 'active' : '' }}" href="{{ route('faculty.availability.index') }}">@include('partials.icon', ['name' => 'clock'])<span class="nav-label">Availability &amp; slots</span></a>
-                <a class="{{ request()->routeIs('faculty.appointments.*') ? 'active' : '' }}" href="{{ route('faculty.appointments.index') }}">@include('partials.icon', ['name' => 'calendar'])<span class="nav-label">Appointment schedule</span></a>
-                <a class="{{ request()->routeIs('faculty.notifications.*') ? 'active' : '' }}" href="{{ route('faculty.notifications.index') }}">@include('partials.icon', ['name' => 'bell'])<span class="nav-label">Notifications</span>@if(($notificationUnreadCount ?? 0) > 0)<span class="nav-count"><span aria-hidden="true">{{ $notificationUnreadCount }}</span><span class="visually-hidden">{{ $notificationUnreadCount }} unread notifications</span></span>@endif</a>
-            @elseif($u->isDean())
-                <span class="nav-heading">Dean workspace</span>
-                <a class="{{ request()->routeIs('dean.dashboard') ? 'active' : '' }}" href="{{ route('dean.dashboard') }}">@include('partials.icon', ['name' => 'overview'])<span class="nav-label">Overview</span></a>
-                <a class="{{ request()->routeIs('dean.cases.*') ? 'active' : '' }}" href="{{ route('dean.cases.index') }}">@include('partials.icon', ['name' => 'cases'])<span class="nav-label">Academic cases</span></a>
-                <a class="{{ request()->routeIs('dean.referrals.*') ? 'active' : '' }}" href="{{ route('dean.referrals.index') }}">@include('partials.icon', ['name' => 'referrals'])<span class="nav-label">Referral inbox</span></a>
-                <a class="{{ request()->routeIs('dean.reports.*') ? 'active' : '' }}" href="{{ route('dean.reports.index') }}">@include('partials.icon', ['name' => 'reports'])<span class="nav-label">Department reports</span></a>
-                <a class="{{ request()->routeIs('dean.notifications.*') ? 'active' : '' }}" href="{{ route('dean.notifications.index') }}">@include('partials.icon', ['name' => 'bell'])<span class="nav-label">Notifications</span>@if(($notificationUnreadCount ?? 0) > 0)<span class="nav-count"><span aria-hidden="true">{{ $notificationUnreadCount }}</span><span class="visually-hidden">{{ $notificationUnreadCount }} unread notifications</span></span>@endif</a>
-            @elseif($u->isGuidanceSao())
-                <span class="nav-heading">Restricted support workspace</span>
-                <a class="{{ request()->routeIs('guidance.dashboard') ? 'active' : '' }}" href="{{ route('guidance.dashboard') }}">@include('partials.icon', ['name' => 'overview'])<span class="nav-label">Overview</span></a>
-                <a class="{{ request()->routeIs('guidance.cases.*') ? 'active' : '' }}" href="{{ route('guidance.cases.index') }}">@include('partials.icon', ['name' => 'cases'])<span class="nav-label">Authorized cases</span></a>
-                <a class="{{ request()->routeIs('guidance.referrals.*') ? 'active' : '' }}" href="{{ route('guidance.referrals.index') }}">@include('partials.icon', ['name' => 'referrals'])<span class="nav-label">Referral inbox</span></a>
-                <a class="{{ request()->routeIs('guidance.reports.*') ? 'active' : '' }}" href="{{ route('guidance.reports.index') }}">@include('partials.icon', ['name' => 'reports'])<span class="nav-label">Restricted reports</span></a>
-                <a class="{{ request()->routeIs('guidance.notifications.*') ? 'active' : '' }}" href="{{ route('guidance.notifications.index') }}">@include('partials.icon', ['name' => 'bell'])<span class="nav-label">Notifications</span>@if(($notificationUnreadCount ?? 0) > 0)<span class="nav-count"><span aria-hidden="true">{{ $notificationUnreadCount }}</span><span class="visually-hidden">{{ $notificationUnreadCount }} unread notifications</span></span>@endif</a>
-            @elseif($u->isAdmin())
-                <span class="nav-heading">Administration</span>
-                <a class="{{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}">@include('partials.icon', ['name' => 'overview'])<span class="nav-label">System overview</span></a>
-                <a class="{{ request()->routeIs('admin.users.*') ? 'active' : '' }}" href="{{ route('admin.users.index') }}">@include('partials.icon', ['name' => 'users'])<span class="nav-label">Users &amp; roles</span></a>
-                <a class="{{ request()->routeIs('admin.academic.*','admin.intake.*','admin.advisers.*') ? 'active' : '' }}" href="{{ route('admin.academic.index') }}">@include('partials.icon', ['name' => 'routing'])<span class="nav-label">Academic routing data</span></a>
-                <a class="{{ request()->routeIs('admin.study-load.submissions.*') ? 'active' : '' }}" href="{{ route('admin.study-load.submissions.index') }}">@include('partials.icon', ['name' => 'verify'])<span class="nav-label">Study-load verification</span></a>
-                <a class="{{ request()->routeIs('admin.reports.*') ? 'active' : '' }}" href="{{ route('admin.reports.index') }}">@include('partials.icon', ['name' => 'reports'])<span class="nav-label">Reports</span></a>
-                <a class="{{ request()->routeIs('admin.audit.*') ? 'active' : '' }}" href="{{ route('admin.audit.index') }}">@include('partials.icon', ['name' => 'audit'])<span class="nav-label">Audit logs</span></a>
-                <a class="{{ request()->routeIs('admin.settings') ? 'active' : '' }}" href="{{ route('admin.settings') }}">@include('partials.icon', ['name' => 'settings'])<span class="nav-label">Scheduling settings</span></a>
-                <a class="{{ request()->routeIs('admin.notifications.*') ? 'active' : '' }}" href="{{ route('admin.notifications.index') }}">@include('partials.icon', ['name' => 'bell'])<span class="nav-label">Notifications</span>@if(($notificationUnreadCount ?? 0) > 0)<span class="nav-count"><span aria-hidden="true">{{ $notificationUnreadCount }}</span><span class="visually-hidden">{{ $notificationUnreadCount }} unread notifications</span></span>@endif</a>
-            @endif
+        <div class="sidebar-quickbar">
+            <a class="sidebar-overview-link {{ $overviewActive ? 'active' : '' }}" href="{{ route($overviewRoute) }}" data-guide-target="nav-overview" title="{{ $overviewLabel }}">
+                @include('partials.icon', ['name' => 'overview'])
+                <span class="nav-label">{{ $overviewLabel }}</span>
+            </a>
+            <a class="sidebar-settings-gear {{ $settingsActive ? 'active' : '' }}" href="{{ route('settings.index') }}" data-guide-target="nav-settings-gear" title="Settings" aria-label="Settings">
+                @include('partials.icon', ['name' => 'settings'])
+            </a>
+        </div>
 
-            <span class="nav-heading nav-heading-secondary">Account</span>
-            <a class="{{ request()->routeIs('profile.*') ? 'active' : '' }}" href="{{ route('profile.edit') }}">@include('partials.icon', ['name' => 'user'])<span class="nav-label">Profile &amp; preferences</span></a>
-            <a href="{{ route('landing') }}#walkthrough">@include('partials.icon', ['name' => 'book'])<span class="nav-label">System guide</span></a>
+        <nav class="sidebar-nav" id="sidebar-nav">
+            @foreach($navGroups as $group)
+                @php
+                    $groupHasActive = collect($group['items'])->contains(fn (array $item): bool => (bool) ($item['active'] ?? false));
+                @endphp
+                <div class="nav-group" data-nav-group="{{ $group['key'] }}" data-has-active="{{ $groupHasActive ? 'true' : 'false' }}">
+                    <button type="button" class="nav-group-toggle" data-nav-group-toggle="{{ $group['key'] }}" aria-expanded="true" aria-controls="nav-group-{{ $group['key'] }}">
+                        <span class="nav-group-icon">@include('partials.icon', ['name' => $group['icon']])</span>
+                        <span class="nav-group-label">{{ $group['label'] }}</span>
+                        <span class="nav-group-chevron">@include('partials.icon', ['name' => 'chevron-down'])</span>
+                    </button>
+                    <div class="nav-group-divider" aria-hidden="true"></div>
+                    <div class="nav-group-items" id="nav-group-{{ $group['key'] }}">
+                        @foreach($group['items'] as $item)
+                            @if(($item['type'] ?? 'link') === 'guide')
+                                <button type="button" class="sidebar-nav-item sidebar-nav-action" data-guide-trigger data-guide-target="{{ $item['guide'] }}" title="{{ $item['label'] }}">
+                                    @include('partials.icon', ['name' => $item['icon']])
+                                    <span class="nav-label">{{ $item['label'] }}</span>
+                                </button>
+                            @else
+                                <a class="sidebar-nav-item {{ ($item['active'] ?? false) ? 'active' : '' }}" href="{{ route($item['route']) }}" data-guide-target="{{ $item['guide'] }}" title="{{ $item['label'] }}">
+                                    @include('partials.icon', ['name' => $item['icon']])
+                                    <span class="nav-label">{{ $item['label'] }}</span>
+                                    @if(($item['count'] ?? 0) > 0)
+                                        <span class="nav-count"><span aria-hidden="true">{{ $item['count'] }}</span><span class="visually-hidden">{{ $item['count'] }} unread notifications</span></span>
+                                    @endif
+                                </a>
+                            @endif
+                        @endforeach
+                    </div>
+                </div>
+            @endforeach
         </nav>
 
         <div class="sidebar-footer">
             <form method="POST" action="{{ route('logout') }}" class="sidebar-logout" onsubmit="return confirm('Are you sure you want to sign out of CONSULTA.AI?')">
                 @csrf
-                <button type="submit">@include('partials.icon', ['name' => 'logout'])<span>Sign out</span></button>
+                <button type="submit" title="Sign out">
+                    @include('partials.icon', ['name' => 'logout'])
+                    <span class="sidebar-logout-label">Sign out</span>
+                </button>
             </form>
+            <button type="button" class="sidebar-collapse-btn" data-sidebar-collapse aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar">
+                <span data-collapse-icon-close>@include('partials.icon', ['name' => 'panel-left-close'])</span>
+                <span data-collapse-icon-open hidden>@include('partials.icon', ['name' => 'panel-left-open'])</span>
+            </button>
         </div>
     </aside>
 
@@ -116,6 +341,36 @@
         @yield('content')
     </main>
 </div>
+
+<div class="guide-overlay" id="workspace-guide-overlay" hidden>
+    <div class="guide-spotlight" id="workspace-guide-spotlight" aria-hidden="true"></div>
+    <div class="guide-popover" id="workspace-guide-popover" role="dialog" aria-modal="true" aria-labelledby="guide-step-title" aria-describedby="guide-step-body" tabindex="-1">
+        <div class="guide-popover-head">
+            <div class="guide-popover-meta">
+                <span class="guide-step-counter code-mono" id="guide-step-counter">STEP 1 OF 6</span>
+                <span class="guide-role-pill" id="guide-role-pill">{{ $u->roleLabel() }}</span>
+            </div>
+            <button type="button" class="guide-close-btn" data-guide-close aria-label="Close workspace guide">×</button>
+        </div>
+        <h2 class="guide-step-title" id="guide-step-title"></h2>
+        <p class="guide-step-body" id="guide-step-body"></p>
+        <div class="guide-popover-link-row" id="guide-link-row" hidden>
+            <a class="guide-step-link" id="guide-step-link" href="#">
+                <span id="guide-step-link-label">Open page</span>
+                @include('partials.icon', ['name' => 'arrow-right'])
+            </a>
+        </div>
+        <div class="guide-popover-foot">
+            <div class="guide-dots" id="guide-step-dots" aria-hidden="true"></div>
+            <div class="guide-popover-actions">
+                <button type="button" class="btn btn-sm btn-outline-charcoal" data-guide-prev>Back</button>
+                <button type="button" class="btn btn-sm btn-charcoal" data-guide-next>Next</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{{ asset('js/workspace-guide.js') }}" defer></script>
 @stack('scripts')
 </body>
 </html>

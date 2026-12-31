@@ -56,6 +56,8 @@ Route::middleware(['auth', 'active', 'auth.session', EnsureConfiguredEmailIsVeri
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/dashboard', [AuthController::class, 'redirectAfterLogin'])->name('dashboard.redirect');
     Route::get('/study-load/submissions/{studyLoad}/{submissionId}/document', [StudyLoadSubmissionController::class, 'document'])->name('study-load.submissions.document');
+    Route::get('/settings', [ProfileController::class, 'settings'])->name('settings.index');
+    Route::put('/settings/preferences', [ProfileController::class, 'updatePreferences'])->name('settings.preferences.update');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password.update');
