@@ -8,6 +8,7 @@ use App\Services\EmailVerificationCodeService;
 use App\Services\GoogleAuthService;
 use App\Services\IntakeEligibilityService;
 use App\Services\ManagedAccountService;
+use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -81,6 +82,7 @@ class AdminAccountController extends Controller
                 $auditFacts['auth_method'] = 'google';
             }
             app(AuditService::class)->log('account.created', $actor, $user, $auditFacts);
+            app(NotificationService::class)->accountChanged($user, 'account_created', $actor);
         }, 3);
 
         return redirect()->route('admin.users.index')->with('success', 'Account created.');
@@ -139,6 +141,7 @@ class AdminAccountController extends Controller
             }
             if ($changed) {
                 app(AuditService::class)->log('account.updated', $request->user(), $locked, ['role' => $locked->role, 'changed_fields' => $changed]);
+                app(NotificationService::class)->accountChanged($locked, 'profile_updated', $request->user());
             }
         }, 3);
 
@@ -160,6 +163,9 @@ class AdminAccountController extends Controller
             $this->accounts->revokeResetTokens([$locked->email]);
             app(EmailVerificationCodeService::class)->revokeLocked($locked);
             app(AuditService::class)->log('account.status_changed', $request->user(), $locked, ['role' => $locked->role, 'account_status' => $locked->account_status]);
+            if ($locked->account_status === 'active') {
+                app(NotificationService::class)->accountChanged($locked, 'account_status_changed', $request->user());
+            }
         }, 3);
 
         return back()->with('success', 'Account status updated.');

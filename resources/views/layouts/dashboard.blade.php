@@ -67,10 +67,9 @@ try {
             ],
             [
                 'key' => 'student-account',
-                'label' => 'Updates & Settings',
+                'label' => 'Workspace & Settings',
                 'icon' => 'settings',
                 'items' => [
-                    ['label' => 'Notifications', 'route' => 'student.notifications.index', 'active' => request()->routeIs('student.notifications.*'), 'icon' => 'bell', 'count' => $unreadCount, 'guide' => 'nav-notifications'],
                     ['label' => 'Settings', 'route' => 'settings.index', 'active' => $settingsActive, 'icon' => 'sliders', 'guide' => 'nav-settings'],
                     ['type' => 'guide', 'label' => 'Workspace guide', 'icon' => 'compass', 'guide' => 'nav-guide'],
                 ],
@@ -81,7 +80,7 @@ try {
             ['target' => 'nav-student-new', 'title' => 'Submit a Consultation Request', 'body' => 'Describe a subject, advising, or office concern and pick a verified instructor open slot checked against your classes.', 'url' => route('student.requests.create'), 'action' => 'New request'],
             ['target' => 'nav-student-ocr', 'title' => 'Study Load & OCR Drafts', 'body' => 'View your verified classes under Study load, or scan a printed image/PDF in Study-load OCR to prepare a reviewed draft.', 'url' => route('student.study-load.ocr'), 'action' => 'Open OCR'],
             ['target' => 'nav-student-appointments', 'title' => 'Confirm & Manage Appointments', 'body' => 'Confirm slots proposed by faculty, request rescheduling if needed, and check meeting times in Philippine time (UTC+8).', 'url' => route('student.appointments.index'), 'action' => 'View appointments'],
-            ['target' => 'nav-notifications', 'title' => 'Stay Updated with Notifications', 'body' => 'Receive alerts for proposed schedules, action plans, due-date reminders, and case updates in one inbox.', 'url' => route('student.notifications.index'), 'action' => 'Open inbox'],
+            ['target' => 'topbar-notifications', 'title' => 'Top-Right Notifications', 'body' => 'Open the bell anytime to see alerts from faculty, offices, or administrators, mark them read, or open your full inbox.', 'url' => route('student.notifications.index'), 'action' => 'Open inbox'],
             ['target' => 'nav-settings', 'title' => 'Account Settings & Security', 'body' => 'Update profile info, set or change your password, toggle email alerts, or replay this guide anytime from Settings.', 'url' => route('settings.index'), 'action' => 'Open settings'],
         ];
     } elseif ($u->isFaculty()) {
@@ -116,10 +115,9 @@ try {
             ],
             [
                 'key' => 'faculty-account',
-                'label' => 'Updates & Settings',
+                'label' => 'Workspace & Settings',
                 'icon' => 'settings',
                 'items' => [
-                    ['label' => 'Notifications', 'route' => 'faculty.notifications.index', 'active' => request()->routeIs('faculty.notifications.*'), 'icon' => 'bell', 'count' => $unreadCount, 'guide' => 'nav-notifications'],
                     ['label' => 'Settings', 'route' => 'settings.index', 'active' => $settingsActive, 'icon' => 'sliders', 'guide' => 'nav-settings'],
                     ['type' => 'guide', 'label' => 'Workspace guide', 'icon' => 'compass', 'guide' => 'nav-guide'],
                 ],
@@ -130,7 +128,7 @@ try {
             ['target' => 'nav-faculty-queue', 'title' => 'Review Consultation Queue', 'body' => 'Validate provisional priority/category suggestions, request clarification, or propose conflict-free slots.', 'url' => route('faculty.queue.index'), 'action' => 'Open queue'],
             ['target' => 'nav-faculty-cases', 'title' => 'Document Cases & Referrals', 'body' => 'Record session notes, publish student action plans, schedule follow-ups, or refer cases to the Dean or Guidance / SAO.', 'url' => route('faculty.cases.index'), 'action' => 'View cases'],
             ['target' => 'nav-faculty-availability', 'title' => 'Manage Availability & Slots', 'body' => 'Publish recurring or date-specific windows checked automatically against your verified class schedule.', 'url' => route('faculty.availability.index'), 'action' => 'Set availability'],
-            ['target' => 'nav-faculty-reports', 'title' => 'Teaching-Load OCR & Reports', 'body' => 'Scan teaching loads into private review drafts and export date-range Excel summaries of your recorded cases.', 'url' => route('faculty.reports.index'), 'action' => 'View reports'],
+            ['target' => 'topbar-notifications', 'title' => 'Top-Right Notifications', 'body' => 'Check incoming student requests, confirmations, referral updates, and administrator account notices from the top-right bell.', 'url' => route('faculty.notifications.index'), 'action' => 'Open inbox'],
             ['target' => 'nav-settings', 'title' => 'Account Settings & Security', 'body' => 'Manage your office location, password/Google sign-in security, email notifications, and replay this guide anytime.', 'url' => route('settings.index'), 'action' => 'Open settings'],
         ];
     } elseif ($u->isDean()) {
@@ -154,10 +152,9 @@ try {
             ],
             [
                 'key' => 'dean-account',
-                'label' => 'Updates & Settings',
+                'label' => 'Workspace & Settings',
                 'icon' => 'settings',
                 'items' => [
-                    ['label' => 'Notifications', 'route' => 'dean.notifications.index', 'active' => request()->routeIs('dean.notifications.*'), 'icon' => 'bell', 'count' => $unreadCount, 'guide' => 'nav-notifications'],
                     ['label' => 'Settings', 'route' => 'settings.index', 'active' => $settingsActive, 'icon' => 'sliders', 'guide' => 'nav-settings'],
                     ['type' => 'guide', 'label' => 'Workspace guide', 'icon' => 'compass', 'guide' => 'nav-guide'],
                 ],
@@ -167,7 +164,7 @@ try {
             ['target' => 'nav-overview', 'title' => 'Dean Workspace Overview', 'body' => 'Monitor escalated academic cases, pending referrals, and recent department consultation activity.', 'url' => route('dean.dashboard'), 'action' => 'Open overview'],
             ['target' => 'nav-dean-cases', 'title' => 'Review Academic Cases', 'body' => 'Inspect authorized cases, draft formal Dean decisions with reasons, and separate private notes from shared updates.', 'url' => route('dean.cases.index'), 'action' => 'Open cases'],
             ['target' => 'nav-dean-referrals', 'title' => 'Manage Referral Inbox', 'body' => 'Track incoming referrals from faculty and respond with structured decisions and status updates.', 'url' => route('dean.referrals.index'), 'action' => 'Open referrals'],
-            ['target' => 'nav-dean-reports', 'title' => 'Department Reports', 'body' => 'Filter Philippine date ranges to review totals and download aggregate Excel workbooks.', 'url' => route('dean.reports.index'), 'action' => 'Open reports'],
+            ['target' => 'topbar-notifications', 'title' => 'Top-Right Notifications', 'body' => 'Receive instant alerts for new referrals, case updates, and administrator account notices from the top-right bell.', 'url' => route('dean.notifications.index'), 'action' => 'Open inbox'],
             ['target' => 'nav-settings', 'title' => 'Account Settings & Security', 'body' => 'Update your office details, password or Google sign-in method, and notification preferences.', 'url' => route('settings.index'), 'action' => 'Open settings'],
         ];
     } elseif ($u->isGuidanceSao()) {
@@ -191,10 +188,9 @@ try {
             ],
             [
                 'key' => 'guidance-account',
-                'label' => 'Updates & Settings',
+                'label' => 'Workspace & Settings',
                 'icon' => 'settings',
                 'items' => [
-                    ['label' => 'Notifications', 'route' => 'guidance.notifications.index', 'active' => request()->routeIs('guidance.notifications.*'), 'icon' => 'bell', 'count' => $unreadCount, 'guide' => 'nav-notifications'],
                     ['label' => 'Settings', 'route' => 'settings.index', 'active' => $settingsActive, 'icon' => 'sliders', 'guide' => 'nav-settings'],
                     ['type' => 'guide', 'label' => 'Workspace guide', 'icon' => 'compass', 'guide' => 'nav-guide'],
                 ],
@@ -204,7 +200,7 @@ try {
             ['target' => 'nav-overview', 'title' => 'Guidance / SAO Overview', 'body' => 'Track authorized student-support cases, pending referrals, and follow-up reminders securely.', 'url' => route('guidance.dashboard'), 'action' => 'Open overview'],
             ['target' => 'nav-guidance-cases', 'title' => 'Confidential Case Interventions', 'body' => 'Record interventions, private office notes, follow-up dates, and separate updates shared with students or staff.', 'url' => route('guidance.cases.index'), 'action' => 'Open cases'],
             ['target' => 'nav-guidance-referrals', 'title' => 'Referral Inbox', 'body' => 'Review incoming student welfare referrals and track outcomes while protecting private counseling notes.', 'url' => route('guidance.referrals.index'), 'action' => 'Open referrals'],
-            ['target' => 'nav-guidance-reports', 'title' => 'Restricted Reports', 'body' => 'Export aggregate date-range activity totals for your office without student names or confidential notes.', 'url' => route('guidance.reports.index'), 'action' => 'Open reports'],
+            ['target' => 'topbar-notifications', 'title' => 'Top-Right Notifications', 'body' => 'View incoming welfare referrals, follow-up alerts, and account updates anytime from the top-right bell.', 'url' => route('guidance.notifications.index'), 'action' => 'Open inbox'],
             ['target' => 'nav-settings', 'title' => 'Account Settings & Security', 'body' => 'Manage profile details, sign-in security, email alert preferences, and replay this guide anytime.', 'url' => route('settings.index'), 'action' => 'Open settings'],
         ];
     } else {
@@ -235,7 +231,6 @@ try {
                 'items' => [
                     ['label' => 'Settings', 'route' => 'settings.index', 'active' => $settingsActive, 'icon' => 'sliders', 'guide' => 'nav-settings'],
                     ['label' => 'Scheduling settings', 'route' => 'admin.settings', 'active' => request()->routeIs('admin.settings'), 'icon' => 'clock', 'guide' => 'nav-admin-scheduling'],
-                    ['label' => 'Notifications', 'route' => 'admin.notifications.index', 'active' => request()->routeIs('admin.notifications.*'), 'icon' => 'bell', 'count' => $unreadCount, 'guide' => 'nav-notifications'],
                     ['type' => 'guide', 'label' => 'Workspace guide', 'icon' => 'compass', 'guide' => 'nav-guide'],
                 ],
             ],
@@ -245,7 +240,7 @@ try {
             ['target' => 'nav-admin-users', 'title' => 'Provision Users & Roles', 'body' => 'Create Google Sign-In or institutional password accounts for Faculty, Dean, Guidance / SAO, and Students.', 'url' => route('admin.users.index'), 'action' => 'Manage users'],
             ['target' => 'nav-admin-academic', 'title' => 'Academic Routing & Schedules', 'body' => 'Configure academic terms, subjects, EDP offerings, instructor assignments, student advisers, and intake recipients.', 'url' => route('admin.academic.index'), 'action' => 'Open routing'],
             ['target' => 'nav-admin-verify', 'title' => 'Verify Student Study Loads', 'body' => 'Match submitted study-load drafts against institutional records before activating verified enrollment.', 'url' => route('admin.study-load.submissions.index'), 'action' => 'Review queue'],
-            ['target' => 'nav-admin-audit', 'title' => 'Reports & Audit Trails', 'body' => 'Inspect security and workflow audit logs and export anonymized system-wide activity workbooks.', 'url' => route('admin.audit.index'), 'action' => 'View audit logs'],
+            ['target' => 'topbar-notifications', 'title' => 'Top-Right Notifications', 'body' => 'See incoming study-load verification submissions and account notices directly from the top-right bell.', 'url' => route('admin.notifications.index'), 'action' => 'Open inbox'],
             ['target' => 'nav-settings', 'title' => 'Settings & Scheduling Policy', 'body' => 'Manage your profile, password security, notification preferences, and global scheduling policy rules in one Settings hub.', 'url' => route('settings.index'), 'action' => 'Open settings'],
         ];
     }
@@ -333,6 +328,71 @@ try {
                 @if($u->institutional_id)<span class="topbar-user-id code-mono">{{ $u->institutional_id }}</span>@endif
                 <span class="topbar-role-chip">{{ $u->roleLabel() }}</span>
                 <span class="status-badge status-active">Active</span>
+
+                @php
+                    $inboxRouteName = $notificationInboxRoute ?? \App\Models\SystemNotification::inboxRoute($u);
+                    $recentItems = $recentNotifications ?? collect();
+                    $notificationsActive = request()->routeIs('*.notifications.*');
+                @endphp
+                <div class="topbar-notif" data-notif-widget data-summary-url="{{ route('notifications.summary') }}">
+                    <button
+                        type="button"
+                        class="topbar-notif-btn {{ $notificationsActive ? 'is-active' : '' }}"
+                        data-notif-toggle
+                        data-guide-target="topbar-notifications"
+                        aria-expanded="false"
+                        aria-haspopup="dialog"
+                        aria-controls="topbar-notif-popover"
+                        aria-label="Notifications{{ $unreadCount > 0 ? ' ('.$unreadCount.' unread)' : '' }}"
+                        title="Notifications"
+                    >
+                        @include('partials.icon', ['name' => 'bell'])
+                        <span class="topbar-notif-badge" data-notif-badge @if($unreadCount === 0) hidden @endif>{{ $unreadCount > 99 ? '99+' : $unreadCount }}</span>
+                    </button>
+
+                    <div class="topbar-notif-popover" id="topbar-notif-popover" role="dialog" aria-label="Notifications" hidden>
+                        <div class="topbar-notif-head">
+                            <div class="topbar-notif-title">
+                                <strong>Notifications</strong>
+                                <span class="topbar-notif-pill" data-notif-pill @if($unreadCount === 0) hidden @endif>{{ $unreadCount }} unread</span>
+                            </div>
+                            <form method="POST" action="{{ route('notifications.read-all') }}" class="topbar-notif-readall-form" data-notif-read-all @if($unreadCount === 0) hidden @endif>
+                                @csrf
+                                <button type="submit" class="topbar-notif-readall">Mark all read</button>
+                            </form>
+                        </div>
+
+                        <div class="topbar-notif-list" data-notif-list>
+                            @forelse($recentItems as $notice)
+                                <form method="POST" action="{{ route('notifications.read', $notice) }}" class="topbar-notif-form">
+                                    @csrf
+                                    <button type="submit" class="topbar-notif-item {{ $notice->is_read ? '' : 'is-unread' }}">
+                                        <span class="topbar-notif-dot" aria-hidden="true"></span>
+                                        <span class="topbar-notif-copy">
+                                            <span class="topbar-notif-item-title">{{ $notice->title }}</span>
+                                            <span class="topbar-notif-item-msg">{{ $notice->message }}</span>
+                                            @if($notice->delivered_at)
+                                                <span class="topbar-notif-item-time">{{ \App\Support\SchoolTime::display($notice->delivered_at, 'M j · g:i A') }} PHT</span>
+                                            @endif
+                                        </span>
+                                    </button>
+                                </form>
+                            @empty
+                                <div class="topbar-notif-empty">
+                                    <strong>All caught up</strong>
+                                    <span>New consultation, referral, and account alerts will appear here.</span>
+                                </div>
+                            @endforelse
+                        </div>
+
+                        <div class="topbar-notif-foot">
+                            <a class="topbar-notif-all" href="{{ route($inboxRouteName) }}">
+                                <span>View all notifications</span>
+                                @include('partials.icon', ['name' => 'arrow-right'])
+                            </a>
+                        </div>
+                    </div>
+                </div>
             </div>
         </header>
 

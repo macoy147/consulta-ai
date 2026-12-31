@@ -2,7 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\AcademicTerm;
+use App\Models\StudyLoad;
+use App\Models\SystemNotification;
 use App\Models\User;
+use App\Services\ManagedAccountService;
+use App\Services\NotificationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -23,10 +28,10 @@ class WorkspaceNavigationAndSettingsTest extends TestCase
     public static function roleWorkspaces(): array
     {
         return [
-            [User::ROLE_STUDENT, 'student.dashboard', ['Consultations', 'Schedule & Records', 'Updates & Settings']],
-            [User::ROLE_FACULTY, 'faculty.dashboard', ['Consultations', 'Scheduling', 'Academic & Reports', 'Updates & Settings']],
-            [User::ROLE_DEAN, 'dean.dashboard', ['Case Oversight', 'Analytics', 'Updates & Settings']],
-            [User::ROLE_GUIDANCE_SAO, 'guidance.dashboard', ['Support Cases', 'Analytics', 'Updates & Settings']],
+            [User::ROLE_STUDENT, 'student.dashboard', ['Consultations', 'Schedule & Records', 'Workspace & Settings']],
+            [User::ROLE_FACULTY, 'faculty.dashboard', ['Consultations', 'Scheduling', 'Academic & Reports', 'Workspace & Settings']],
+            [User::ROLE_DEAN, 'dean.dashboard', ['Case Oversight', 'Analytics', 'Workspace & Settings']],
+            [User::ROLE_GUIDANCE_SAO, 'guidance.dashboard', ['Support Cases', 'Analytics', 'Workspace & Settings']],
             [User::ROLE_ADMIN, 'admin.dashboard', ['Users & Access', 'Academic Operations', 'System & Settings']],
         ];
     }
@@ -49,7 +54,11 @@ class WorkspaceNavigationAndSettingsTest extends TestCase
             ->assertSee('data-guide-trigger', false)
             ->assertSee('id="workspace-guide-overlay"', false)
             ->assertSee('Workspace guide')
+            ->assertSee('data-notif-widget', false)
+            ->assertSee('id="topbar-notif-popover"', false)
+            ->assertSee(route('notifications.summary'))
             ->assertSee(route('settings.index'))
+            ->assertDontSee('data-guide-target="nav-notifications"', false)
             ->assertDontSee(route('landing').'#walkthrough');
 
         foreach ($expectedCategories as $category) {
@@ -122,5 +131,104 @@ class WorkspaceNavigationAndSettingsTest extends TestCase
             ->assertOk()
             ->assertSee('id="settings-tab-security"', false)
             ->assertSee('data-settings-tab="security" aria-selected="true"', false);
+    }
+
+    public function test_admin_account_updates_and_reactivation_appear_in_recipients_top_right_notifications(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'account_status' => 'active']);
+        $student = User::factory()->create([
+            'role' => User::ROLE_STUDENT,
+            'account_status' => 'active',
+            'institutional_id' => '20261234',
+            'name' => 'Student Before Update',
+        ]);
+
+        $revision = app(ManagedAccountService::class)->revision($student);
+        $this->actingAs($admin)
+            ->put(route('admin.users.update', $student), [
+                'account_revision' => $revision,
+                'name' => 'Student After Update',
+                'email' => $student->email,
+                'institutional_id' => $student->institutional_id,
+                'contact_number' => '09170001111',
+            ])
+            ->assertRedirect(route('admin.users.edit', $student));
+
+        $this->flushSession();
+        $this->actingAs($student->fresh())
+            ->getJson(route('notifications.summary'))
+            ->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertJsonPath('unread_count', 1)
+            ->assertJsonPath('items.0.title', 'Account updated by administrator')
+            ->assertJsonPath('items.0.is_read', false);
+
+        $this->get(route('student.dashboard'))
+            ->assertOk()
+            ->assertSee('Account updated by administrator')
+            ->assertSee('1 unread');
+
+        $notice = SystemNotification::visibleTo($student->fresh())->sole();
+        $this->post(route('notifications.read', $notice))
+            ->assertRedirect(route('settings.index', [], false));
+
+        $this->getJson(route('notifications.summary'))
+            ->assertOk()
+            ->assertJsonPath('unread_count', 0);
+    }
+
+    public function test_study_load_notifications_deliver_cleanly_between_student_and_admin_with_strict_isolation(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'account_status' => 'active']);
+        $student = User::factory()->create(['role' => User::ROLE_STUDENT, 'account_status' => 'active']);
+        $otherStudent = User::factory()->create(['role' => User::ROLE_STUDENT, 'account_status' => 'active']);
+        $term = AcademicTerm::create([
+            'term_name' => 'First Semester 2026-2027',
+            'academic_year' => '2026-2027',
+            'semester' => 'First Semester',
+            'start_date' => now()->subMonth()->toDateString(),
+            'end_date' => now()->addMonths(4)->toDateString(),
+            'is_active' => true,
+        ]);
+        $load = StudyLoad::create([
+            'student_user_id' => $student->id,
+            'academic_term_id' => $term->id,
+            'program_code' => 'BSIT',
+            'program_name' => 'BSIT',
+            'year_level' => 'Third Year',
+            'enrollment_status' => 'unverified',
+            'enrollment_revision' => 1,
+        ]);
+
+        $notifications = app(NotificationService::class);
+        $notifications->studyLoadSubmitted($load, 'sub-uuid-1');
+        $notifications->studyLoadReviewed($load, 'sub-uuid-1', 'approved');
+
+        $this->actingAs($admin)
+            ->getJson(route('notifications.summary'))
+            ->assertOk()
+            ->assertJsonPath('unread_count', 1)
+            ->assertJsonPath('items.0.title', 'Study-load submission awaiting review');
+
+        $adminNotice = SystemNotification::visibleTo($admin)->sole();
+        $this->post(route('notifications.read', $adminNotice))
+            ->assertRedirect(route('admin.study-load.submissions.index', [], false));
+
+        $this->flushSession();
+        $this->actingAs($student)
+            ->getJson(route('notifications.summary'))
+            ->assertOk()
+            ->assertJsonPath('unread_count', 1)
+            ->assertJsonPath('items.0.title', 'Study load verified');
+
+        $studentNotice = SystemNotification::visibleTo($student)->sole();
+        $this->post(route('notifications.read', $studentNotice))
+            ->assertRedirect(route('student.study-load', [], false));
+
+        $this->flushSession();
+        $this->actingAs($otherStudent)
+            ->getJson(route('notifications.summary'))
+            ->assertOk()
+            ->assertJsonPath('unread_count', 0);
     }
 }

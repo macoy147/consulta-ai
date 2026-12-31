@@ -217,16 +217,26 @@
             return;
         }
 
-        const sidebarRight = targetEl.closest('#app-sidebar') ? sidebar.getBoundingClientRect().right : rect.right;
-        let left = Math.max(rect.right, sidebarRight) + 18;
-        if (left + popW > vw - 16) {
-            left = Math.max(16, rect.left - popW - 18);
+        const inSidebar = Boolean(targetEl.closest('#app-sidebar'));
+        const inTopbar = Boolean(targetEl.closest('.topbar'));
+        let left;
+        let top;
+
+        if (inTopbar) {
+            left = Math.min(vw - popW - 16, Math.max(16, rect.right - popW));
+            top = Math.min(vh - popH - 16, rect.bottom + 14);
+        } else {
+            const sidebarRight = inSidebar ? sidebar.getBoundingClientRect().right : rect.right;
+            left = Math.max(rect.right, sidebarRight) + 18;
+            if (left + popW > vw - 16) {
+                left = Math.max(16, rect.left - popW - 18);
+            }
+            top = rect.top - 14;
+            if (top + popH > vh - 16) {
+                top = Math.max(16, vh - popH - 16);
+            }
+            if (top < 16) top = 16;
         }
-        let top = rect.top - 14;
-        if (top + popH > vh - 16) {
-            top = Math.max(16, vh - popH - 16);
-        }
-        if (top < 16) top = 16;
 
         popover.style.left = Math.round(left) + 'px';
         popover.style.top = Math.round(top) + 'px';
@@ -239,14 +249,19 @@
 
         clearHighlight();
 
-        // Ensure sidebar & containing category are visible before locating target
-        if (window.innerWidth <= 980) {
-            body.classList.add('sidebar-open');
-        } else if (body.classList.contains('sidebar-collapsed')) {
-            setSidebarCollapsed(false, false);
+        const targetEl = step.target ? document.querySelector('[data-guide-target="' + step.target + '"]') : null;
+        const inSidebar = Boolean(targetEl && targetEl.closest('#app-sidebar'));
+
+        if (inSidebar) {
+            if (window.innerWidth <= 980) {
+                body.classList.add('sidebar-open');
+            } else if (body.classList.contains('sidebar-collapsed')) {
+                setSidebarCollapsed(false, false);
+            }
+        } else if (window.innerWidth <= 980) {
+            body.classList.remove('sidebar-open');
         }
 
-        const targetEl = step.target ? sidebar.querySelector('[data-guide-target="' + step.target + '"]') : null;
         if (targetEl) {
             const parentGroup = targetEl.closest('[data-nav-group]');
             if (parentGroup) setGroupExpanded(parentGroup, true, false);
@@ -357,5 +372,155 @@
         sidebarNavEl.addEventListener('scroll', () => {
             if (isOpen) positionCoachMark(currentTargetEl);
         }, { passive: true });
+    }
+
+    /* ------------------------------------------------------------------
+       5. Top-Right Notification Bell Dropdown & Live Summary Polling
+       ------------------------------------------------------------------ */
+    const notifWidget = document.querySelector('[data-notif-widget]');
+    if (notifWidget) {
+        const toggleBtn = notifWidget.querySelector('[data-notif-toggle]');
+        const notifPopover = document.getElementById('topbar-notif-popover');
+        const badgeEl = notifWidget.querySelector('[data-notif-badge]');
+        const pillEl = notifWidget.querySelector('[data-notif-pill]');
+        const readAllForm = notifWidget.querySelector('[data-notif-read-all]');
+        const listEl = notifWidget.querySelector('[data-notif-list]');
+        const summaryUrl = notifWidget.getAttribute('data-summary-url');
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+        let notifOpen = false;
+        let inFlight = false;
+
+        function setNotifOpen(next) {
+            if (!toggleBtn || !notifPopover) return;
+            notifOpen = next;
+            notifPopover.hidden = !next;
+            toggleBtn.setAttribute('aria-expanded', next ? 'true' : 'false');
+            if (next) refreshSummary();
+        }
+
+        function renderSummary(data) {
+            const count = Number(data.unread_count || 0);
+            if (badgeEl) {
+                badgeEl.hidden = count <= 0;
+                badgeEl.textContent = count > 99 ? '99+' : String(count);
+            }
+            if (toggleBtn) {
+                toggleBtn.setAttribute('aria-label', count > 0 ? 'Notifications (' + count + ' unread)' : 'Notifications');
+            }
+            if (pillEl) {
+                pillEl.hidden = count <= 0;
+                pillEl.textContent = count + ' unread';
+            }
+            if (readAllForm) {
+                readAllForm.hidden = count <= 0;
+            }
+            if (!listEl || !Array.isArray(data.items)) return;
+
+            listEl.innerHTML = '';
+            if (data.items.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'topbar-notif-empty';
+                const strong = document.createElement('strong');
+                strong.textContent = 'All caught up';
+                const span = document.createElement('span');
+                span.textContent = 'New consultation, referral, and account alerts will appear here.';
+                empty.appendChild(strong);
+                empty.appendChild(span);
+                listEl.appendChild(empty);
+                return;
+            }
+
+            data.items.forEach((item) => {
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = item.read_url;
+                form.className = 'topbar-notif-form';
+
+                const tokenInput = document.createElement('input');
+                tokenInput.type = 'hidden';
+                tokenInput.name = '_token';
+                tokenInput.value = csrfToken;
+                form.appendChild(tokenInput);
+
+                const btn = document.createElement('button');
+                btn.type = 'submit';
+                btn.className = 'topbar-notif-item' + (item.is_read ? '' : ' is-unread');
+
+                const dot = document.createElement('span');
+                dot.className = 'topbar-notif-dot';
+                dot.setAttribute('aria-hidden', 'true');
+
+                const copy = document.createElement('span');
+                copy.className = 'topbar-notif-copy';
+
+                const title = document.createElement('span');
+                title.className = 'topbar-notif-item-title';
+                title.textContent = item.title || '';
+
+                const msg = document.createElement('span');
+                msg.className = 'topbar-notif-item-msg';
+                msg.textContent = item.message || '';
+
+                copy.appendChild(title);
+                copy.appendChild(msg);
+
+                if (item.delivered_display) {
+                    const time = document.createElement('span');
+                    time.className = 'topbar-notif-item-time';
+                    time.textContent = item.delivered_display + ' PHT';
+                    copy.appendChild(time);
+                }
+
+                btn.appendChild(dot);
+                btn.appendChild(copy);
+                form.appendChild(btn);
+                listEl.appendChild(form);
+            });
+        }
+
+        function refreshSummary() {
+            if (!summaryUrl || inFlight || document.visibilityState === 'hidden') return;
+            inFlight = true;
+            fetch(summaryUrl, {
+                method: 'GET',
+                credentials: 'same-origin',
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            })
+                .then((res) => (res.ok ? res.json() : null))
+                .then((data) => {
+                    if (data && typeof data.unread_count === 'number') renderSummary(data);
+                })
+                .catch(() => {})
+                .finally(() => {
+                    inFlight = false;
+                });
+        }
+
+        if (toggleBtn) {
+            toggleBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                setNotifOpen(!notifOpen);
+            });
+        }
+
+        document.addEventListener('click', (e) => {
+            if (notifOpen && !notifWidget.contains(e.target)) {
+                setNotifOpen(false);
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && notifOpen) {
+                setNotifOpen(false);
+                if (toggleBtn) toggleBtn.focus();
+            }
+        });
+
+        window.addEventListener('focus', refreshSummary);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') refreshSummary();
+        });
+        window.setInterval(refreshSummary, 25000);
     }
 })();

@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\SystemNotification;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -21,10 +23,24 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Paginator::useBootstrapFive();
-        \Illuminate\Support\Facades\View::composer('layouts.dashboard', function ($view) {
+        View::composer('layouts.dashboard', function ($view) {
             $user = auth()->user();
-            $view->with('notificationUnreadCount', $user
-                ? \App\Models\SystemNotification::visibleTo($user)->where('is_read', false)->count() : 0);
+            if (! $user) {
+                $view->with([
+                    'notificationUnreadCount' => 0,
+                    'recentNotifications' => collect(),
+                    'notificationInboxRoute' => 'login',
+                ]);
+
+                return;
+            }
+
+            $visible = SystemNotification::visibleTo($user);
+            $view->with([
+                'notificationUnreadCount' => (clone $visible)->where('is_read', false)->count(),
+                'recentNotifications' => (clone $visible)->latest('delivered_at')->orderByDesc('id')->limit(8)->get(),
+                'notificationInboxRoute' => SystemNotification::inboxRoute($user),
+            ]);
         });
     }
 }

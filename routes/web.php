@@ -50,6 +50,7 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware(['auth', 'active', 'auth.session', EnsureConfiguredEmailIsVerified::class])->group(function () {
+    Route::get('/notifications/summary', [NotificationController::class, 'summary'])->name('notifications.summary');
     Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
     Route::post('/notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
 
