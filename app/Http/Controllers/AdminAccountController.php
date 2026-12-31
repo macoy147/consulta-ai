@@ -73,11 +73,14 @@ class AdminAccountController extends Controller
             } else {
                 $this->accounts->syncStaffProfile($user);
             }
-            app(AuditService::class)->log('account.created', $actor, $user, [
+            $auditFacts = [
                 'role' => $user->role,
                 'account_status' => 'active',
-                'auth_method' => $isGoogleOnly ? 'google' : 'local',
-            ]);
+            ];
+            if ($isGoogleOnly) {
+                $auditFacts['auth_method'] = 'google';
+            }
+            app(AuditService::class)->log('account.created', $actor, $user, $auditFacts);
         }, 3);
 
         return redirect()->route('admin.users.index')->with('success', 'Account created.');
