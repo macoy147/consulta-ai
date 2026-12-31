@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Notifications\AccountPasswordReset;
+use App\Notifications\AccountVerifyEmail;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
-class User extends Authenticatable implements \Illuminate\Contracts\Auth\MustVerifyEmail
+class User extends Authenticatable implements MustVerifyEmail
 {
     use HasFactory, Notifiable, SoftDeletes;
 
@@ -57,8 +60,35 @@ class User extends Authenticatable implements \Illuminate\Contracts\Auth\MustVer
             'password' => 'hashed',
             'last_login_at' => 'datetime',
             'email_verified_at' => 'datetime',
+            'google_linked_at' => 'datetime',
+            'has_local_password' => 'boolean',
             'notification_email_enabled' => 'boolean',
         ];
+    }
+
+    public function hasGoogleLinked(): bool
+    {
+        return is_string($this->google_sub) && trim($this->google_sub) !== '';
+    }
+
+    public function usesLocalPassword(): bool
+    {
+        return (bool) ($this->has_local_password ?? true);
+    }
+
+    public function authMethodLabel(): string
+    {
+        if ($this->hasGoogleLinked() && $this->usesLocalPassword()) {
+            return 'Google + Password';
+        }
+        if ($this->hasGoogleLinked()) {
+            return 'Google';
+        }
+        if (! $this->usesLocalPassword()) {
+            return 'Google · Awaiting sign-in';
+        }
+
+        return 'Password';
     }
 
     public function isAdmin(): bool
@@ -68,12 +98,12 @@ class User extends Authenticatable implements \Illuminate\Contracts\Auth\MustVer
 
     public function sendPasswordResetNotification($token)
     {
-        $this->notify(new \App\Notifications\AccountPasswordReset($token));
+        $this->notify(new AccountPasswordReset($token));
     }
 
     public function sendEmailVerificationNotification()
     {
-        $this->notify(new \App\Notifications\AccountVerifyEmail);
+        $this->notify(new AccountVerifyEmail);
     }
 
     public function isFaculty(): bool
@@ -139,6 +169,13 @@ class User extends Authenticatable implements \Illuminate\Contracts\Auth\MustVer
         return $this->hasMany(ConsultationRequest::class, 'student_id');
     }
 
-    public function appointmentsAsStudent() { return $this->hasMany(AppointmentSchedule::class, 'student_id'); }
-    public function appointmentsAsProvider() { return $this->hasMany(AppointmentSchedule::class, 'provider_user_id'); }
+    public function appointmentsAsStudent()
+    {
+        return $this->hasMany(AppointmentSchedule::class, 'student_id');
+    }
+
+    public function appointmentsAsProvider()
+    {
+        return $this->hasMany(AppointmentSchedule::class, 'provider_user_id');
+    }
 }
