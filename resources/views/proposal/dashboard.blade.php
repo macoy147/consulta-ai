@@ -43,8 +43,9 @@
                     <td>{{ $item->faculty?->name }}</td>
                     <td class="col-priority">
                         <span class="priority-badge priority-{{ strtolower($item->validatedPriority() ?? $item->triageLog?->suggested_priority ?? 'pending') }}">
-                            {{ \App\Support\PriorityLabel::display($item->validatedPriority() ?? $item->triageLog?->suggested_priority ?? 'pending') }}@if(! $item->validatedPriority()) · Pending review @endif
+                            {{ \App\Support\PriorityLabel::display($item->validatedPriority() ?? $item->triageLog?->suggested_priority ?? 'pending') }}
                         </span>
+                        @if(! $item->validatedPriority())<small class="d-block text-muted mt-1">Suggested &middot; Pending review</small>@endif
                     </td>
                     <td class="col-status"><span class="status-badge status-{{ $item->request_status }}">{{ str($item->request_status)->replace('_',' ')->title() }}</span></td>
                     <td class="col-action"><a class="btn btn-sm btn-outline-charcoal" href="{{ route('student.requests.show',$item) }}">Open</a></td>
@@ -85,8 +86,9 @@
                             </td>
                             <td class="col-priority">
                                 <span class="priority-badge priority-{{ strtolower($item->validatedPriority() ?? $item->triageLog?->suggested_priority ?? 'pending') }}">
-                                    {{ \App\Support\PriorityLabel::display($item->validatedPriority() ?? $item->triageLog?->suggested_priority ?? 'pending') }}@if(! $item->validatedPriority()) · Pending review @endif
+                                    {{ \App\Support\PriorityLabel::display($item->validatedPriority() ?? $item->triageLog?->suggested_priority ?? 'pending') }}
                                 </span>
+                                @if(! $item->validatedPriority())<small class="d-block text-muted mt-1">Suggested &middot; Pending review</small>@endif
                             </td>
                             <td class="col-status"><span class="status-badge status-{{ $item->request_status }}">{{ str($item->request_status)->replace('_',' ')->title() }}</span></td>
                             <td class="col-action"><a class="btn btn-sm btn-charcoal" href="{{ route('faculty.requests.show',$item) }}">Review</a></td>

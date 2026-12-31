@@ -120,6 +120,36 @@ class GoogleSchemaAndConfigTest extends TestCase
         }
     }
 
+    public function test_services_google_config_normalizes_domains_with_spaces_and_at_signs(): void
+    {
+        $snapshot = $_ENV['GOOGLE_ALLOWED_DOMAINS'] ?? null;
+        $serverSnapshot = $_SERVER['GOOGLE_ALLOWED_DOMAINS'] ?? null;
+        $envSnapshot = getenv('GOOGLE_ALLOWED_DOMAINS');
+
+        try {
+            $_ENV['GOOGLE_ALLOWED_DOMAINS'] = $_SERVER['GOOGLE_ALLOWED_DOMAINS'] = ' uclm.edu.ph, @Student.UCLM.EDU.PH , ,  @faculty.uclm.edu.ph ';
+            putenv('GOOGLE_ALLOWED_DOMAINS= uclm.edu.ph, @Student.UCLM.EDU.PH , ,  @faculty.uclm.edu.ph ');
+
+            $config = require base_path('config/services.php');
+            $this->assertSame(
+                ['uclm.edu.ph', 'student.uclm.edu.ph', 'faculty.uclm.edu.ph'],
+                $config['google']['allowed_domains'],
+            );
+        } finally {
+            if ($snapshot === null) {
+                unset($_ENV['GOOGLE_ALLOWED_DOMAINS']);
+            } else {
+                $_ENV['GOOGLE_ALLOWED_DOMAINS'] = $snapshot;
+            }
+            if ($serverSnapshot === null) {
+                unset($_SERVER['GOOGLE_ALLOWED_DOMAINS']);
+            } else {
+                $_SERVER['GOOGLE_ALLOWED_DOMAINS'] = $serverSnapshot;
+            }
+            putenv($envSnapshot === false ? 'GOOGLE_ALLOWED_DOMAINS' : 'GOOGLE_ALLOWED_DOMAINS='.$envSnapshot);
+        }
+    }
+
     public function test_google_migration_can_roll_back_cleanly(): void
     {
         $this->assertTrue(Schema::hasColumn('users', 'google_sub'));

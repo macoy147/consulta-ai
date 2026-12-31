@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\User;
+use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -55,7 +57,7 @@ class GoogleAuthService
     {
         $sub = is_string($payload['sub'] ?? null) ? trim($payload['sub']) : '';
         $email = is_string($payload['email'] ?? null) ? Str::lower(trim($payload['email'])) : '';
-        $emailVerified = (bool) ($payload['email_verified'] ?? false);
+        $emailVerified = ($payload['email_verified'] ?? false) === true;
         $name = is_string($payload['name'] ?? null) && trim($payload['name']) !== ''
             ? trim($payload['name'])
             : Str::before($email, '@');
@@ -255,7 +257,55 @@ class GoogleAuthService
             ]);
         }
 
-        return DB::transaction(function () use ($pending, $validated): User {
+        try {
+            return DB::transaction(function () use ($pending, $validated): User {
+                if (User::withTrashed()->where('google_sub', $pending['google_sub'])->exists()
+                    || User::withTrashed()->whereRaw('LOWER(email) = ?', [$pending['email']])->exists()) {
+                    throw ValidationException::withMessages([
+                        'google' => 'This Google account is already registered. Please sign in again.',
+                    ]);
+                }
+
+                $studentId = trim($validated['school_id_number']);
+                $idUsedInUsers = User::withTrashed()->whereRaw('LOWER(institutional_id) = ?', [Str::lower($studentId)])->exists();
+                $idUsedInStaff = DB::table('staff_profiles')->whereRaw('LOWER(employee_number) = ?', [Str::lower($studentId)])->exists();
+                if ($idUsedInUsers || $idUsedInStaff) {
+                    throw ValidationException::withMessages([
+                        'school_id_number' => 'This Student ID is already in use.',
+                    ]);
+                }
+
+                $user = new User;
+                $user->forceFill([
+                    'name' => trim($validated['name']),
+                    'display_name' => trim($validated['name']),
+                    'institutional_id' => $studentId,
+                    'email' => $pending['email'],
+                    'password' => Hash::make(Str::random(64)),
+                    'role' => User::ROLE_STUDENT,
+                    'account_status' => 'active',
+                    'google_sub' => $pending['google_sub'],
+                    'google_avatar' => $pending['avatar'],
+                    'google_linked_at' => now(),
+                    'auth_provider' => 'google',
+                    'has_local_password' => false,
+                    'email_verified_at' => now(),
+                    'last_login_at' => now(),
+                ]);
+                $user->save();
+
+                $this->audit->log('account.registered_google', $user, $user, [
+                    'role' => User::ROLE_STUDENT,
+                    'auth_method' => 'google',
+                ]);
+                $this->audit->log('account.login_succeeded', $user, $user, ['auth_method' => 'google']);
+
+                return $user;
+            }, 3);
+        } catch (UniqueConstraintViolationException|QueryException $exception) {
+            if (! ($exception instanceof UniqueConstraintViolationException) && $exception->getCode() !== '23000') {
+                throw $exception;
+            }
             if (User::withTrashed()->where('google_sub', $pending['google_sub'])->exists()
                 || User::withTrashed()->whereRaw('LOWER(email) = ?', [$pending['email']])->exists()) {
                 throw ValidationException::withMessages([
@@ -263,41 +313,9 @@ class GoogleAuthService
                 ]);
             }
 
-            $studentId = trim($validated['school_id_number']);
-            $idUsedInUsers = User::withTrashed()->whereRaw('LOWER(institutional_id) = ?', [Str::lower($studentId)])->exists();
-            $idUsedInStaff = DB::table('staff_profiles')->whereRaw('LOWER(employee_number) = ?', [Str::lower($studentId)])->exists();
-            if ($idUsedInUsers || $idUsedInStaff) {
-                throw ValidationException::withMessages([
-                    'school_id_number' => 'This Student ID is already in use.',
-                ]);
-            }
-
-            $user = new User;
-            $user->forceFill([
-                'name' => trim($validated['name']),
-                'display_name' => trim($validated['name']),
-                'institutional_id' => $studentId,
-                'email' => $pending['email'],
-                'password' => Hash::make(Str::random(64)),
-                'role' => User::ROLE_STUDENT,
-                'account_status' => 'active',
-                'google_sub' => $pending['google_sub'],
-                'google_avatar' => $pending['avatar'],
-                'google_linked_at' => now(),
-                'auth_provider' => 'google',
-                'has_local_password' => false,
-                'email_verified_at' => now(),
-                'last_login_at' => now(),
+            throw ValidationException::withMessages([
+                'school_id_number' => 'This Student ID is already in use.',
             ]);
-            $user->save();
-
-            $this->audit->log('account.registered_google', $user, $user, [
-                'role' => User::ROLE_STUDENT,
-                'auth_method' => 'google',
-            ]);
-            $this->audit->log('account.login_succeeded', $user, $user, ['auth_method' => 'google']);
-
-            return $user;
-        }, 3);
+        }
     }
 }

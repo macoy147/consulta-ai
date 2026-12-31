@@ -75,7 +75,7 @@ class GoogleAuthController extends Controller
         }
 
         $raw = method_exists($socialiteUser, 'getRaw') ? (array) $socialiteUser->getRaw() : [];
-        $emailVerified = (bool) ($raw['email_verified'] ?? $raw['verified_email'] ?? false);
+        $emailVerified = ($raw['email_verified'] ?? $raw['verified_email'] ?? false) === true;
 
         $result = $this->googleAuth->resolveCallback([
             'sub' => $socialiteUser->getId(),

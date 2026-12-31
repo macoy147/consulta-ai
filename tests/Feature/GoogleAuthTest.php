@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Database\Seeders\ConsultaDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -405,6 +406,83 @@ class GoogleAuthTest extends TestCase
 
         $this->assertFalse($user->fresh()->has_local_password);
         $this->assertFalse(Hash::check('NewPassword123', $user->fresh()->password));
+    }
+
+    public function test_callback_rejects_string_false_email_verified_claim(): void
+    {
+        $socialiteUser = new SocialiteUser;
+        $socialiteUser->map([
+            'id' => 'google-sub-str-false',
+            'name' => 'String False',
+            'email' => 'string.false@gmail.com',
+        ]);
+        $socialiteUser->setRaw([
+            'sub' => 'google-sub-str-false',
+            'email' => 'string.false@gmail.com',
+            'email_verified' => 'false',
+            'name' => 'String False',
+        ]);
+
+        $provider = Mockery::mock(Provider::class);
+        $provider->shouldReceive('user')->once()->andReturn($socialiteUser);
+        Socialite::shouldReceive('driver')->with('google')->once()->andReturn($provider);
+
+        $this->get(route('auth.google.callback', ['code' => 'ok']))
+            ->assertRedirect(route('login'))
+            ->assertSessionHasErrors('google');
+        $this->assertGuest();
+        $this->assertDatabaseCount('users', 0);
+    }
+
+    public function test_onboarding_translates_concurrent_unique_constraint_collision_into_validation_error(): void
+    {
+        $pending = [
+            'google_sub' => 'sub-race-student',
+            'email' => 'race.student@gmail.com',
+            'name' => 'Race Student',
+            'avatar' => null,
+            'expires_at' => now()->addMinutes(10)->timestamp,
+        ];
+
+        // Simulate a concurrent writer inserting the same institutional_id between the exists() pre-check and User::save().
+        User::creating(function (User $model): void {
+            if ($model->email === 'race.student@gmail.com') {
+                DB::table('users')->insert([
+                    'institutional_id' => '20268888',
+                    'name' => 'Concurrent Winner',
+                    'display_name' => 'Concurrent Winner',
+                    'email' => 'winner@gmail.com',
+                    'password' => Hash::make('ConcurrentPass123'),
+                    'role' => User::ROLE_STUDENT,
+                    'account_status' => 'active',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+        });
+
+        try {
+            $this->withSession(['google_pending_registration' => $pending])
+                ->post(route('auth.google.onboarding.store'), [
+                    'name' => 'Race Student',
+                    'school_id_number' => '20268888',
+                ])
+                ->assertSessionHasErrors('school_id_number');
+        } finally {
+            User::flushEventListeners();
+        }
+    }
+
+    public function test_faculty_dashboard_displays_suggested_pending_review_below_priority_pill(): void
+    {
+        $this->seed(ConsultaDemoSeeder::class);
+        $faculty = User::where('email', 'faculty@consulta.ai')->sole();
+        $faculty->forceFill(['email_verified_at' => now()])->save();
+
+        $this->actingAs($faculty)->get(route('faculty.dashboard'))
+            ->assertOk()
+            ->assertSee('Suggested &middot; Pending review', false)
+            ->assertDontSee('Moderate · Pending review');
     }
 
     private function mockGoogleCallback(string $sub, string $email, string $name, bool $emailVerified, ?string $avatar = null): void

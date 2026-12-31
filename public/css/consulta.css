@@ -656,8 +656,9 @@ textarea.form-control { min-height: 112px; }
 }
 .table tbody tr:last-child td { border-bottom: 0; }
 .table tbody tr:hover { background: rgba(245, 243, 240, .65); }
+.table-queue > :not(caption) > * > * { padding: 12px 13px; }
 .table-queue .col-ref { width: 1%; white-space: nowrap; }
-.table-queue .col-concern { min-width: 220px; }
+.table-queue .col-concern { min-width: 190px; }
 .table-queue .col-priority, .table-queue .col-status, .table-queue .col-action { width: 1%; white-space: nowrap; }
 .concern-title-line { display: block; color: var(--ink-primary); font-weight: 700; line-height: 1.38; }
 .concern-meta-line { display: block; margin-top: 3px; color: var(--ink-muted); font-size: 12px; }
