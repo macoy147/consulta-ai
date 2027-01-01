@@ -159,7 +159,8 @@ class WorkspaceNavigationAndSettingsTest extends TestCase
             ->assertRedirect(route('admin.users.edit', $student));
 
         $this->flushSession();
-        $this->actingAs($student->fresh())
+        $student->refresh();
+        $this->actingAs($student)
             ->getJson(route('notifications.summary'))
             ->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private')
@@ -172,7 +173,7 @@ class WorkspaceNavigationAndSettingsTest extends TestCase
             ->assertSee('Account updated by administrator')
             ->assertSee('1 unread');
 
-        $notice = SystemNotification::visibleTo($student->fresh())->sole();
+        $notice = SystemNotification::visibleTo($student)->sole();
         $this->post(route('notifications.read', $notice))
             ->assertRedirect(route('settings.index', [], false));
 

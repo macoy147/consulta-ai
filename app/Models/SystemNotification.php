@@ -9,6 +9,11 @@ use App\Support\CaseAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @method static \Illuminate\Database\Eloquent\Builder<static> visibleTo(\App\Models\User $user)
+ *
+ * @mixin Builder<static>
+ */
 class SystemNotification extends Model
 {
     protected $guarded = [];
