@@ -2,11 +2,18 @@
 
 namespace App\Models;
 
+use App\Services\AftercareReminderService;
 use App\Services\CaseLifecycleService;
+use App\Services\ClarificationService;
 use App\Support\CaseAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @method static \Illuminate\Database\Eloquent\Builder<static> visibleTo(\App\Models\User $user)
+ *
+ * @mixin Builder<static>
+ */
 class SystemNotification extends Model
 {
     protected $guarded = [];
@@ -16,10 +23,25 @@ class SystemNotification extends Model
         return ['is_read' => 'boolean', 'read_at' => 'datetime', 'delivered_at' => 'datetime', 'invalidated_at' => 'datetime'];
     }
 
-    public function user() { return $this->belongsTo(User::class); }
-    public function consultationCase() { return $this->belongsTo(ConsultationCase::class); }
-    public function appointment() { return $this->belongsTo(AppointmentSchedule::class, 'appointment_id'); }
-    public function referral() { return $this->belongsTo(Referral::class); }
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function consultationCase()
+    {
+        return $this->belongsTo(ConsultationCase::class);
+    }
+
+    public function appointment()
+    {
+        return $this->belongsTo(AppointmentSchedule::class, 'appointment_id');
+    }
+
+    public function referral()
+    {
+        return $this->belongsTo(Referral::class);
+    }
 
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
@@ -27,9 +49,10 @@ class SystemNotification extends Model
         if ($user->account_status !== 'active' || $user->trashed() || ! in_array($user->role, User::ROLES, true)) {
             return $query->whereRaw('1 = 0');
         }
+
         return $query->where(function (Builder $access) use ($user) {
             $access->where(fn (Builder $account) => $account->whereNull('consultation_case_id')
-                ->whereNull('referral_id')->where('notification_type', 'account'));
+                ->whereNull('referral_id')->whereIn('notification_type', ['account', 'study_load']));
             if (! $user->isAdmin()) {
                 $access->orWhere(fn (Builder $case) => $case->whereNull('referral_id')
                     ->whereHas('consultationCase', fn (Builder $record) => CaseAccess::scopeFullCases($record, $user)));
@@ -50,7 +73,7 @@ class SystemNotification extends Model
                             ->whereColumn('consultation_cases.assigned_user_id', 'appointments.provider_user_id')
                             ->whereColumn('consultation_cases.student_id', 'appointments.student_id')))
                     ->whereHas('consultationCase', fn (Builder $case) => $case->whereNotIn('case_status', CaseLifecycleService::TERMINAL_CASES)));
-        })->where(fn (Builder $current) => \App\Services\AftercareReminderService::scopeCurrent($current, $user));
+        })->where(fn (Builder $current) => AftercareReminderService::scopeCurrent($current, $user));
     }
 
     public static function inboxRoute(User $user): string
@@ -61,16 +84,33 @@ class SystemNotification extends Model
     public function actionPath(): ?string
     {
         $user = auth()->user();
-        if (! $user || ! self::visibleTo($user)->whereKey($this->id)->exists()) return null;
+        if (! $user || ! self::visibleTo($user)->whereKey($this->id)->exists()) {
+            return null;
+        }
         if ($this->consultation_case_id) {
             if ($this->notification_type === 'clarification') {
                 $request = ConsultationRequest::whereHas('consultationCase', fn ($query) => $query->whereKey($this->consultation_case_id))->first();
-                if (! $request || ! app(\App\Services\ClarificationService::class)->canRead($request, $user)) return null;
+                if (! $request || ! app(ClarificationService::class)->canRead($request, $user)) {
+                    return null;
+                }
+
                 return route(($user->isStudent() ? 'student' : 'faculty').'.requests.show', $request, false).'#request-clarifications';
             }
             $prefix = $user->isGuidanceSao() ? 'guidance' : $user->role;
+
             return route($prefix.'.cases.show', $this->consultation_case_id, false);
         }
-        return $this->notification_type === 'account' ? route('profile.edit', [], false) : null;
+        if ($this->notification_type === 'study_load') {
+            if ($user->isAdmin()) {
+                return route('admin.study-load.submissions.index', [], false);
+            }
+            if ($user->isStudent()) {
+                return route('student.study-load', [], false);
+            }
+
+            return null;
+        }
+
+        return $this->notification_type === 'account' ? route('settings.index', [], false) : null;
     }
 }

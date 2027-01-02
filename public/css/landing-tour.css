@@ -11,8 +11,8 @@
 .tour-group + .tour-group { margin-top: 36px; }
 .tour-enhanced .tour-group { margin-top: 0; }
 .tour-group-heading { margin-bottom: 22px; }
-.tour-group-heading h3 { margin: 0 0 6px; color: var(--charcoal-dark); font-size: 20px; font-weight: 740; letter-spacing: -.02em; }
-.tour-group-heading p { margin: 0; color: var(--muted); font-size: 13px; }
+.tour-group-heading h3 { margin: 0 0 6px; font-family: var(--font-serif); color: var(--ink-primary); font-size: 21px; font-weight: 600; letter-spacing: -.018em; }
+.tour-group-heading p { margin: 0; color: var(--ink-muted); font-size: 13.5px; }
 .tour-enhanced .tour-browser { display: grid; grid-template-columns: 228px minmax(0, 1fr); gap: 24px; align-items: start; }
 .tour-page-picker { display: grid; gap: 5px; }
 .tour-page-picker button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 41px; padding: 9px 11px; border: 1px solid transparent; border-radius: 9px; color: var(--charcoal-soft); background: transparent; font-size: 12px; font-weight: 650; text-align: left; }
@@ -27,7 +27,7 @@
 .tour-image-link img { display: block; width: 100%; height: auto; aspect-ratio: 1440 / 1000; object-fit: contain; }
 .tour-page figcaption { padding: 20px 0 0; }
 .tour-caption-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
-.tour-caption-heading h4 { margin: 0; color: var(--charcoal-dark); font-size: 20px; font-weight: 740; letter-spacing: -.025em; }
+.tour-caption-heading h4 { margin: 0; font-family: var(--font-serif); color: var(--ink-primary); font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
 .tour-page figcaption p { margin: 0; max-width: 780px; color: var(--muted); font-size: 14px; line-height: 1.7; }
 .tour-position { display: block; margin-top: 12px; color: var(--muted); font-size: 11px; }
 .tour-pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 15px; border-top: 1px solid var(--line); }

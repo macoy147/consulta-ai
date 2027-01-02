@@ -53,7 +53,7 @@
         @include('proposal.partials.priority-ai-review')
         @if(!$item->reviewed_at && $canReview)
         <section id="concern-ai-review" class="app-card" data-analyze-url="{{ route('faculty.requests.analyze', $item) }}">
-            <div class="section-title"><div><h2>Category and sentiment preview</h2></div><span class="status-badge">Needs review</span></div>
+            <div class="section-title"><div><h2>Category and sentiment preview</h2></div><span class="status-badge status-pending">Needs review</span></div>
             <div class="action-row">
                 <button id="concern-ai-analyze" type="button" class="btn btn-outline-charcoal">Analyze concern</button>
                 <button id="concern-ai-cancel" type="button" class="btn btn-outline-secondary" hidden>Cancel</button>
