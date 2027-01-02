@@ -11,7 +11,8 @@ if (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)')
 
 @section('content')
 <div class="landing-page" id="top">
-    <section class="landing-hero">
+    <div class="landing-hero-band">
+        <section class="landing-hero">
         <div class="landing-hero-copy">
             <span class="landing-hero-eyebrow hero-enter hero-enter-1">University of Cebu Lapu-Lapu &amp; Mandaue · Consultation &amp; Advising</span>
             <h1 class="hero-enter hero-enter-2">A clearer path to <span>student consultation.</span></h1>
@@ -90,6 +91,13 @@ if (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)')
             </div>
         </div>
     </section>
+        <div class="hero-fold-cue hero-enter hero-enter-5">
+            <a href="#how-it-works" class="hero-scroll-cue">
+                <span>How CONSULTA.AI works</span>
+                @include('partials.icon', ['name' => 'chevron-down'])
+            </a>
+        </div>
+    </div>
 
     <div class="landing-band-subtle" id="how-it-works">
         <section class="landing-section" aria-labelledby="how-it-works-title">

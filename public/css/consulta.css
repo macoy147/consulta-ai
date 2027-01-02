@@ -1791,12 +1791,52 @@ html.has-motion [data-reveal].is-visible {
 .landing-hero, .landing-section, .landing-cta-band, .site-footer-inner { width: min(1160px, calc(100% - 40px)); margin: 0 auto; }
 
 /* Band 0: Calm Editorial Hero */
+.landing-hero-band {
+    position: relative;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    align-items: center;
+    min-height: clamp(560px, calc(100svh - 74px), 840px);
+}
 .landing-hero {
     display: grid;
     grid-template-columns: minmax(0, 1.05fr) minmax(380px, .95fr);
     gap: 56px;
     align-items: center;
-    padding: 64px 0 76px;
+    padding: 36px 0 24px;
+}
+.hero-fold-cue {
+    display: flex;
+    justify-content: center;
+    padding: 4px 0 22px;
+}
+.hero-scroll-cue {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 34px;
+    padding: 6px 12px 6px 14px;
+    border-radius: 999px;
+    color: var(--ink-muted);
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: .01em;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 150ms ease-out, background 150ms ease-out;
+}
+.hero-scroll-cue .ui-icon {
+    width: 15px;
+    height: 15px;
+    transition: transform 160ms ease-out;
+}
+@media (hover: hover) {
+    .hero-scroll-cue:hover {
+        color: var(--sanctuary-deep);
+        background: var(--bg-subtle);
+    }
+    .hero-scroll-cue:hover .ui-icon {
+        transform: translateY(2px);
+    }
 }
 .landing-hero-eyebrow {
     display: inline-flex;
@@ -1942,9 +1982,10 @@ html.has-motion [data-reveal].is-visible {
 /* Shared Section Rhythm */
 .landing-band-subtle {
     background: var(--bg-subtle);
-    border-top: 1px solid var(--border-hairline);
-    border-bottom: 1px solid var(--border-hairline);
+    border-top: 1px solid rgba(226, 224, 219, 0.78);
+    border-bottom: 1px solid rgba(226, 224, 219, 0.78);
 }
+#how-it-works .landing-section { padding: 64px 0 72px; }
 .landing-section { padding: 72px 0; }
 .landing-section-heading { max-width: 640px; margin-bottom: 36px; }
 .landing-section-heading.is-centered { margin-left: auto; margin-right: auto; text-align: center; }
@@ -2392,6 +2433,7 @@ html.has-motion .steps-grid-wrap:not(.is-active) .steps-progress-fill { transfor
     line-height: 1.35;
     color: var(--ink-muted);
     font-weight: 700;
+    text-wrap: balance;
 }
 .site-footer-summary {
     margin: 0 0 16px;
@@ -2639,7 +2681,10 @@ html.has-motion .steps-grid-wrap:not(.is-active) .steps-progress-fill { transfor
 
     .public-header { grid-template-columns: 1fr auto; padding: 12px 18px; }
     .public-nav-center { display: none; }
-    .landing-hero, .engine-split, .landing-faq-grid { grid-template-columns: 1fr; gap: 32px; }
+    .landing-hero-band { min-height: auto; display: block; }
+    .hero-fold-cue { display: none; }
+    .landing-hero, .engine-split, .landing-faq-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+    .landing-hero-copy, .hero-preview-wrap { min-width: 0; }
     .landing-hero { padding: 44px 0 52px; }
     .capabilities-grid-6 { grid-template-columns: repeat(2, 1fr); }
 
@@ -2708,6 +2753,20 @@ html.has-motion .steps-grid-wrap:not(.is-active) .steps-progress-fill { transfor
     .hero-stage { grid-template-columns: 18px minmax(0, 1fr); gap: 10px; }
     .hero-stage-card { grid-template-columns: 1fr; align-items: start; gap: 8px; padding: 11px 12px; }
     .hero-stage-card .auth-preview-tag { justify-self: start; }
+}
+
+@media (max-width: 400px) {
+    .public-header { padding: 8px 10px; gap: 6px; }
+    .public-brand { gap: 6px; }
+    .public-brand-logo { width: 30px; height: 30px; }
+    .public-brand strong { font-size: 14px; }
+    .public-nav-actions { gap: 4px; }
+    .public-nav-actions .btn { padding: 5px 8px; font-size: 11.5px; }
+    .public-nav-actions .btn-arrow { gap: 4px; padding-inline: 8px 7px; }
+    .landing-hero-copy h1 { font-size: clamp(27px, 8.4vw, 32px); }
+    .hero-assurances li { white-space: normal; }
+    .hero-preview-shell .auth-preview-head { flex-wrap: wrap; gap: 8px; }
+    .hero-preview-shell .auth-preview-ref { white-space: normal; }
 }
 
 @media (prefers-reduced-motion: reduce) {

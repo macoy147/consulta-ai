@@ -35,7 +35,7 @@
         const pending = [];
         revealEls.forEach((el) => {
             const rect = el.getBoundingClientRect();
-            if (rect.top < viewportBottom * 0.96) {
+            if (rect.top < viewportBottom * 0.99) {
                 showElement(el);
             } else {
                 pending.push(el);
@@ -50,8 +50,8 @@
                 }
             });
         }, {
-            rootMargin: '0px 0px -8% 0px',
-            threshold: 0.08,
+            rootMargin: '0px 0px -2% 0px',
+            threshold: 0.02,
         });
 
         pending.forEach((el) => revealObserver.observe(el));
