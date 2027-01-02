@@ -7,12 +7,20 @@
     const selection = new Map(groups.map(group => [group, 0]));
     let activeGroup = groups[0];
 
-    function selectPage(group, index) {
+    function selectPage(group, index, animate = false) {
         const pages = [...group.querySelectorAll('[data-tour-page]')];
         const buttons = [...group.querySelectorAll('[data-tour-page-button]')];
         index = Math.max(0, Math.min(index, pages.length - 1));
         selection.set(group, index);
-        pages.forEach((page, i) => { page.hidden = i !== index; });
+        pages.forEach((page, i) => {
+            const isActive = i === index;
+            page.hidden = !isActive;
+            page.classList.remove('is-entering');
+            if (isActive && animate) {
+                void page.offsetWidth;
+                page.classList.add('is-entering');
+            }
+        });
         buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
         group.querySelector('[data-tour-prev]').disabled = index === 0;
         group.querySelector('[data-tour-next]').disabled = index === pages.length - 1;
@@ -21,13 +29,13 @@
         pages[index].querySelector('img').loading = 'eager';
     }
 
-    function selectRole(role) {
+    function selectRole(role, animate = false) {
         const target = groups.find(group => group.dataset.tourGroup === role);
         if (!target) return;
         activeGroup = target;
         groups.forEach(group => { group.hidden = group !== target; });
         roleButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.tourRoleButton === role)));
-        selectPage(target, selection.get(target));
+        selectPage(target, selection.get(target), animate);
     }
 
     tour.classList.add('tour-enhanced');
@@ -36,22 +44,31 @@
         group.querySelector('.tour-page-picker').hidden = false;
         group.querySelector('.tour-pagination').hidden = false;
         group.querySelectorAll('[data-tour-page-button]').forEach((button, index) => {
-            button.addEventListener('click', () => selectPage(group, index));
+            button.addEventListener('click', () => selectPage(group, index, true));
         });
-        group.querySelector('[data-tour-prev]').addEventListener('click', () => selectPage(group, selection.get(group) - 1));
-        group.querySelector('[data-tour-next]').addEventListener('click', () => selectPage(group, selection.get(group) + 1));
+        group.querySelector('[data-tour-prev]').addEventListener('click', () => selectPage(group, selection.get(group) - 1, true));
+        group.querySelector('[data-tour-next]').addEventListener('click', () => selectPage(group, selection.get(group) + 1, true));
     });
-    roleButtons.forEach(button => button.addEventListener('click', () => selectRole(button.dataset.tourRoleButton)));
-    selectRole(activeGroup.dataset.tourGroup);
+    roleButtons.forEach(button => button.addEventListener('click', () => selectRole(button.dataset.tourRoleButton, true)));
+    selectRole(activeGroup.dataset.tourGroup, false);
 
     document.querySelectorAll('[data-tour-shortcut]').forEach(link => {
         link.addEventListener('click', () => {
             const page = tour.querySelector(`[data-tour-page="${link.dataset.tourShortcut}"]`);
             if (!page) return;
             const group = page.closest('[data-tour-group]');
-            selectRole(group.dataset.tourGroup);
+            selectRole(group.dataset.tourGroup, true);
             const index = [...group.querySelectorAll('[data-tour-page]')].indexOf(page);
-            selectPage(group, index);
+            selectPage(group, index, true);
+        });
+    });
+
+    document.querySelectorAll('[data-tour-role-jump]').forEach(button => {
+        button.addEventListener('click', () => {
+            const role = button.dataset.tourRoleJump;
+            selectRole(role, true);
+            const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            tour.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
         });
     });
 

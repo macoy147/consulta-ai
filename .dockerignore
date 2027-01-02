@@ -20,7 +20,8 @@ storage/framework/sessions/*
 storage/framework/testing/*
 storage/framework/views/*
 bootstrap/cache/*.php
-docs/*.docx
+*.docx
+docs/MANUSCRIPT_ORAL_DEFENSE.md
 *.log
 *.pem
 *.key

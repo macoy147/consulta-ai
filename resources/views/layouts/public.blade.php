@@ -27,6 +27,7 @@
             <a class="public-nav-link" href="#capabilities">Capabilities</a>
             <a class="public-nav-link" href="#roles">Roles</a>
             <a class="public-nav-link" href="#walkthrough">Walkthrough</a>
+            <a class="public-nav-link" href="#faq">FAQ</a>
         @else
             <a class="public-nav-link" href="{{ route('landing') }}">System overview</a>
         @endif

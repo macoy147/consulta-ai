@@ -51,3 +51,7 @@ Thumbs.db
 /tools/trocr/__pycache__/
 /tools/concern-ai/__pycache__/
 /tools/session-summary/__pycache__/
+
+# Private manuscripts and local extracts containing personal information (CVs, signatures).
+/IORequiem*.docx
+/docs/MANUSCRIPT_ORAL_DEFENSE.md
