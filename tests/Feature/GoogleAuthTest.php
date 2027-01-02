@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Database\Seeders\ConsultaDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -90,6 +91,13 @@ class GoogleAuthTest extends TestCase
             ->withArgs(fn (string $message, array $context): bool => $message === 'Google OAuth callback failed.'
                 && ($context['exception'] ?? null) === \RuntimeException::class
                 && str_contains((string) ($context['message'] ?? ''), 'cURL error 60'));
+
+        $audit = DB::table('audit_logs')
+            ->where('action', 'account.google_login_rejected')
+            ->orderByDesc('id')
+            ->first();
+        $this->assertNotNull($audit);
+        $this->assertSame('provider_error', json_decode((string) $audit->facts, true)['rejection_reason'] ?? null);
     }
 
     public function test_callback_rejects_unverified_google_email(): void
@@ -491,6 +499,36 @@ class GoogleAuthTest extends TestCase
                 ->assertSessionHasErrors('school_id_number');
         } finally {
             User::flushEventListeners();
+        }
+    }
+
+    public function test_onboarding_double_submit_is_rejected_while_lock_is_held(): void
+    {
+        $pending = [
+            'google_sub' => 'google-sub-locked-onboarding',
+            'email' => 'locked.student@gmail.com',
+            'name' => 'Locked Student',
+            'avatar' => null,
+            'expires_at' => now()->addMinutes(10)->timestamp,
+        ];
+
+        $lock = Cache::lock('google-onboarding:'.sha1($pending['google_sub']), 10);
+        $this->assertTrue($lock->get());
+
+        try {
+            $this->withSession(['google_pending_registration' => $pending])
+                ->post(route('auth.google.onboarding.store'), [
+                    'name' => 'Locked Student',
+                    'school_id_number' => '20267777',
+                ])
+                ->assertRedirect(route('auth.google.onboarding'))
+                ->assertSessionHasErrors('google')
+                ->assertSessionHas('google_pending_registration', $pending);
+
+            $this->assertGuest();
+            $this->assertDatabaseCount('users', 0);
+        } finally {
+            $lock->release();
         }
     }
 

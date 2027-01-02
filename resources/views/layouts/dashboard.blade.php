@@ -294,9 +294,6 @@ try {
                                 <a class="sidebar-nav-item {{ ($item['active'] ?? false) ? 'active' : '' }}" href="{{ route($item['route']) }}" data-guide-target="{{ $item['guide'] }}" title="{{ $item['label'] }}">
                                     @include('partials.icon', ['name' => $item['icon']])
                                     <span class="nav-label">{{ $item['label'] }}</span>
-                                    @if(($item['count'] ?? 0) > 0)
-                                        <span class="nav-count"><span aria-hidden="true">{{ $item['count'] }}</span><span class="visually-hidden">{{ $item['count'] }} unread notifications</span></span>
-                                    @endif
                                 </a>
                             @endif
                         @endforeach

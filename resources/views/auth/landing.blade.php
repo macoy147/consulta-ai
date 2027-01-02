@@ -30,7 +30,7 @@
             @endguest
         </div>
 
-        <div class="hero-preview-shell" aria-label="Illustrative consultation workflow sample">
+        <div class="hero-preview-shell" role="region" aria-label="Illustrative consultation workflow sample">
             <div class="auth-preview-head">
                 <div>
                     <span class="code-mono auth-preview-ref">SAMPLE · CR-260918-0001 · IT311</span>
@@ -123,7 +123,7 @@
                         <span>Private office notes kept separate from updates shared with students and referring staff</span>
                     </li>
                 </ul>
-                <div class="engine-pills" aria-label="Core assurances">
+                <div class="engine-pills" role="group" aria-label="Core assurances">
                     <span>Verified Routing</span>
                     <span>Zero Slot Overlap</span>
                     <span>Human-Approved Triage</span>
@@ -131,7 +131,7 @@
                 </div>
             </div>
 
-            <div class="triage-proof-card" aria-label="Illustrative faculty intake review example">
+            <div class="triage-proof-card" role="region" aria-label="Illustrative faculty intake review example">
                 <div class="triage-proof-head">
                     <div>
                         <span class="code-mono text-muted">SAMPLE · CR-260918-0001</span>

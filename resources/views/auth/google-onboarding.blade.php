@@ -14,7 +14,7 @@
     <span>{{ $pending['email'] }}</span>
 </div>
 
-<form method="POST" action="{{ route('auth.google.onboarding.store') }}">
+<form method="POST" action="{{ route('auth.google.onboarding.store') }}" onsubmit="const btn=this.querySelector('button[type=submit]'); if(btn){btn.disabled=true;}">
     @csrf
     <div class="auth-step-head">
         <span class="auth-step-num">1</span>

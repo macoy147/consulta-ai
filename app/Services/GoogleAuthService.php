@@ -88,8 +88,16 @@ class GoogleAuthService
                 ];
             }
 
-            $user = DB::transaction(function () use ($bySub, $avatar): User {
-                $locked = User::whereKey($bySub->id)->lockForUpdate()->firstOrFail();
+            $user = DB::transaction(function () use ($bySub, $avatar): ?User {
+                $locked = User::withTrashed()->whereKey($bySub->id)->lockForUpdate()->first();
+                if (! $locked || $locked->trashed() || $locked->account_status !== 'active') {
+                    if ($locked) {
+                        $this->audit->log('account.login_inactive', $locked, $locked, ['auth_method' => 'google']);
+                    }
+
+                    return null;
+                }
+
                 $updates = ['last_login_at' => now()];
                 if ($avatar !== null) {
                     $updates['google_avatar'] = $avatar;
@@ -102,6 +110,13 @@ class GoogleAuthService
 
                 return $locked;
             }, 3);
+
+            if (! $user) {
+                return [
+                    'outcome' => 'error',
+                    'message' => 'This account is inactive.',
+                ];
+            }
 
             return ['outcome' => 'authenticated', 'user' => $user];
         }

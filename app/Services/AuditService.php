@@ -99,7 +99,7 @@ class AuditService
                 $safe[$key] = $value;
             } elseif ($key === 'auth_method' && in_array($value, ['local', 'google', 'hybrid'], true)) {
                 $safe[$key] = $value;
-            } elseif ($key === 'rejection_reason' && in_array($value, ['unverified_email', 'domain_not_allowed', 'google_sub_conflict', 'invalid_state', 'cancelled'], true)) {
+            } elseif ($key === 'rejection_reason' && in_array($value, ['unverified_email', 'domain_not_allowed', 'google_sub_conflict', 'invalid_state', 'cancelled', 'provider_error'], true)) {
                 $safe[$key] = $value;
             } elseif ($key === 'changed_fields' && is_array($value)) {
                 $safe[$key] = array_values(array_unique(array_filter($value, fn ($field) => is_string($field) && in_array($field,

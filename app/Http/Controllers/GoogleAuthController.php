@@ -7,6 +7,7 @@ use App\Services\GoogleAuthService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -71,7 +72,7 @@ class GoogleAuthController extends Controller
             ]);
             $this->audit->log('account.google_login_rejected', null, null, [
                 'auth_method' => 'google',
-                'rejection_reason' => 'invalid_state',
+                'rejection_reason' => 'provider_error',
             ]);
 
             return redirect()->route('login')->withErrors([
@@ -140,6 +141,13 @@ class GoogleAuthController extends Controller
             'school_id_number.digits' => 'The Student ID must contain exactly 8 digits.',
         ]);
 
+        $lock = Cache::lock('google-onboarding:'.sha1($pending['google_sub']), 10);
+        if (! $lock->get()) {
+            return redirect()->route('auth.google.onboarding')->withErrors([
+                'google' => 'Account setup is already in progress. Please wait a moment and try again.',
+            ]);
+        }
+
         try {
             $user = $this->googleAuth->completeStudentOnboarding($pending, $validated);
         } catch (ValidationException $exception) {
@@ -150,6 +158,8 @@ class GoogleAuthController extends Controller
             }
 
             throw $exception;
+        } finally {
+            $lock->release();
         }
 
         $request->session()->forget(GoogleAuthService::PENDING_SESSION_KEY);
